@@ -12,6 +12,19 @@ Kaggle 대회 작업공간. 아래 규칙은 대회 종료까지 유지된다.
 
 미확인 항목에 의존하는 결정을 내리기 전에 먼저 확인한다.
 
+## 실행 환경
+
+- 로컬 노트북에서 학습한다: Ryzen 7 250 (8코어 16스레드), RAM 15GB, RTX 5060 Laptop (8GB, Blackwell sm_120)
+- Python 3.12 + uv. 의존성은 `pyproject.toml`과 `uv.lock`에 고정한다. 패키지는 `uv add`로만 추가한다
+- uv는 PATH에 없다. `~/.local/bin/uv.exe run python <스크립트>` 형태로 실행한다
+- `.venv`에 전부 설치되어 있다(torch 포함, `uv sync --group nn`). torch를 쓰는 `03-nn` 그룹도 들어 있으므로, 다시 동기화할 때 `--group nn`을 빼면 torch가 지워진다
+- torch는 CUDA 12.8 빌드(`pytorch-cu128` 인덱스)다. 이보다 낮은 CUDA 빌드는 이 GPU를 지원하지 않는다
+- GPU는 XGBoost(`device="cuda"`), CatBoost(`task_type="GPU"`), torch에서 동작을 확인했다. XGBoost GPU로 예측할 때 입력이 CPU 배열이면 장치가 다르다는 경고가 나오는데, 동작에는 문제가 없다
+- Avast의 HTTPS 스캔이 켜져 있으면 uv가 인증서 오류(`UnknownIssuer`)를 낸다. 패키지를 추가할 때는 `--system-certs`를 붙인다
+- 학교 Wi-Fi(Smart-CAU_5G)는 실측 0.3 MB/s라 큰 다운로드(데이터·패키지)에는 맞지 않는다
+- RAM이 가장 빠듯한 자원이다. float32로 읽고, 다 쓴 DataFrame은 바로 해제한다
+- Smart App Control이 켜져 있다. 새로 만든 실행 파일이 처음 실행될 때 잠깐 차단되면 다시 실행한다. 패키지를 새로 설치한 직후 첫 import는 DLL 검사 때문에 수 분 걸릴 수 있고, 두 번째부터는 정상 속도다
+
 ---
 
 ## 차단 규칙

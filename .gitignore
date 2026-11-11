@@ -229,3 +229,4 @@ sub/
 __pycache__/
 *.pyc
 .claude/settings.local.json
+catboost_info/

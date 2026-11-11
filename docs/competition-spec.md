@@ -100,3 +100,4 @@ public LB 상위권이 매우 촘촘하다: 2026-11-11 기준 1위 0.95369이고
 | 실험 축 7개: data, feature, encoding, model, objective, training, ensemble | 세팅 때 사용자가 확정 |
 | 대표 점수는 전체 OOF AUC(소수 5자리)로 하고, fold별 AUC도 같이 기록한다 | AUC는 순위 기반이라 fold 평균과 전체 OOF 값이 다르다. LB 차이가 다섯째 자리에서 갈린다 |
 | 분할 산출물은 `folds.csv` (id, fold) | 행 순서가 바뀌어도 id로 맞출 수 있다 |
+| Kaggle Notebook 대신 로컬 노트북에서 학습한다 (uv + Python 3.12) | CPU 코어가 Kaggle의 2배라 GBDT 반복이 빠르고, `exp/` 산출물이 로컬에 남아 git으로 관리된다 |

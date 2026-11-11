@@ -1,0 +1,38 @@
+[project]
+name = "credit-card-anomaly-detection"
+version = "0.1.0"
+description = "Kaggle Playground S6E11 — Predicting Credit Card Fraud"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # 데이터 처리
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "pyyaml",
+    # 01-gbdt
+    "lightgbm",
+    "xgboost",
+    "catboost",
+    # 02-linear, 분할·지표
+    "scikit-learn",
+    # EDA·데이터 다운로드
+    "matplotlib",
+    "ipykernel",
+    "kaggle",
+]
+
+[dependency-groups]
+# 03-nn 전용. torch(CUDA 빌드)가 2.6 GB라 기본 설치에서 뺐다.
+# 설치: uv sync --group nn  (RTX 5060 = Blackwell sm_120 → CUDA 12.8 이상 빌드 필요)
+nn = ["torch"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
