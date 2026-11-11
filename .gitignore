@@ -218,3 +218,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- 대회 프로젝트 규칙 ---
+# EDA.md, exp/*.md, pipelines/*.md는 기록의 원본이므로 반드시 추적한다.
+data/raw/
+data/processed/
+exp/*/ckpt/
+exp/*/*.npy
+sub/
+__pycache__/
+*.pyc
+.claude/settings.local.json
