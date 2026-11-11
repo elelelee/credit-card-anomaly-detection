@@ -1,0 +1,135 @@
+"""config.yaml 하나로 folds.csv 기준 k-fold 학습을 돌린다. 모델 종류의 차이는 config에만 둔다.
+
+실행: uv run python src/train.py exp/<exp_id>/config.yaml
+산출물: exp/<exp_id>/{oof.npy, pred.npy, metrics.json}, sub/<exp_id>.csv
+
+seeds가 여러 개면 첫 seed의 결과가 대표값(oof.npy, pred.npy, OOF AUC)이고
+나머지는 변동폭 측정용으로 metrics.json의 seed별 OOF AUC에만 남긴다.
+"""
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from data import ROOT, load_features, load_test_ids  # noqa: E402
+from metric import competition_metric  # noqa: E402
+
+
+def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
+    """모델 1개를 학습하고 (valid 예측, test 예측, 사용한 트리 수)를 돌려준다."""
+    kind = cfg["type"]
+    params = dict(cfg.get("params", {}))
+    es = cfg.get("early_stopping_rounds")
+
+    if kind == "lgbm":
+        import lightgbm as lgb
+
+        m = lgb.LGBMClassifier(**params, random_state=seed, verbose=-1)
+        m.fit(X_tr, y_tr, eval_set=[(X_va, y_va)], eval_metric="auc",
+              callbacks=[lgb.early_stopping(es, first_metric_only=True, verbose=False)])
+        return m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1], int(m.best_iteration_)
+
+    if kind == "xgb":
+        import xgboost as xgb
+
+        m = xgb.XGBClassifier(**params, random_state=seed, device="cuda", tree_method="hist",
+                              enable_categorical=True, eval_metric="auc", early_stopping_rounds=es)
+        m.fit(X_tr, y_tr, eval_set=[(X_va, y_va)], verbose=False)
+        return m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1], int(m.best_iteration) + 1
+
+    if kind == "cat":
+        from catboost import CatBoostClassifier, Pool
+
+        def pool(X, y=None):  # CatBoost는 범주를 문자열로 받는다
+            X = X.copy()
+            for c in cat_cols:
+                X[c] = X[c].astype(str)
+            return Pool(X, y, cat_features=cat_cols)
+
+        m = CatBoostClassifier(**params, random_seed=seed, task_type="GPU", eval_metric="AUC",
+                               od_type="Iter", od_wait=es, use_best_model=True, verbose=0)
+        m.fit(pool(X_tr, y_tr), eval_set=pool(X_va, y_va))
+        return m.predict_proba(pool(X_va))[:, 1], m.predict_proba(pool(X_te))[:, 1], int(m.best_iteration_) + 1
+
+    if kind == "rf":
+        from sklearn.ensemble import RandomForestClassifier
+
+        def codes(X):  # sklearn 트리는 category를 직접 못 받으므로 정수 코드로 바꾼다
+            X = X.copy()
+            for c in cat_cols:
+                X[c] = X[c].cat.codes.astype(np.int8)
+            return X
+
+        m = RandomForestClassifier(**params, random_state=seed)
+        m.fit(codes(X_tr), y_tr)
+        return m.predict_proba(codes(X_va))[:, 1], m.predict_proba(codes(X_te))[:, 1], len(m.estimators_)
+
+    raise ValueError(f"알 수 없는 model.type: {kind}")
+
+
+def run_seed(cfg, seed, X, y, fold, X_te, cat_cols):
+    n_folds = int(fold.max()) + 1
+    oof = np.zeros(len(X), dtype=np.float64)
+    pred = np.zeros(len(X_te), dtype=np.float64)
+    fold_auc, iters = [], []
+    t0 = time.time()
+    for k in range(n_folds):
+        tr_idx, va_idx = np.where(fold != k)[0], np.where(fold == k)[0]
+        p_va, p_te, it = fit_predict(cfg["model"], seed, X.iloc[tr_idx], y[tr_idx],
+                                     X.iloc[va_idx], y[va_idx], X_te, cat_cols)
+        oof[va_idx] = p_va
+        pred += p_te / n_folds
+        fold_auc.append(competition_metric(y[va_idx], p_va))
+        iters.append(it)
+        print(f"  seed {seed} fold {k}: AUC {fold_auc[-1]:.5f} · iters {it} · {time.time() - t0:.0f}s", flush=True)
+    return oof, pred, fold_auc, iters, time.time() - t0
+
+
+def main(config_path):
+    config_path = Path(config_path).resolve()
+    cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    exp_dir = config_path.parent
+    exp_id = cfg["exp_id"]
+    assert exp_dir.name == exp_id, f"config의 exp_id({exp_id})와 디렉토리명({exp_dir.name})이 다르다"
+
+    X, y, fold, X_te, cat_cols = load_features()
+    print(f"{exp_id}: train {X.shape}, test {X_te.shape}, cat {cat_cols}", flush=True)
+
+    seeds = cfg.get("seeds", [42])
+    runs = []
+    for s in seeds:
+        oof, pred, fold_auc, iters, sec = run_seed(cfg, s, X, y, fold, X_te, cat_cols)
+        auc = competition_metric(y, oof)
+        print(f"seed {s}: OOF AUC {auc:.5f} · fold std {np.std(fold_auc):.5f} · {sec / 60:.1f}분", flush=True)
+        runs.append(dict(seed=s, oof_auc=auc, fold_auc=fold_auc, fold_std=float(np.std(fold_auc)),
+                         iters=iters, minutes=round(sec / 60, 2)))
+        if len(runs) == 1:  # 대표값은 첫 seed
+            np.save(exp_dir / "oof.npy", oof.astype(np.float32))
+            np.save(exp_dir / "pred.npy", pred.astype(np.float32))
+            sub_dir = ROOT / "sub"
+            sub_dir.mkdir(exist_ok=True)
+            pd.DataFrame({"id": load_test_ids(), "is_fraud": pred}).to_csv(sub_dir / f"{exp_id}.csv", index=False)
+
+    main_run = runs[0]
+    metrics = dict(
+        exp_id=exp_id,
+        oof_auc=round(main_run["oof_auc"], 5),
+        fold_auc=[round(a, 5) for a in main_run["fold_auc"]],
+        fold_std=round(main_run["fold_std"], 5),
+        minutes=main_run["minutes"],
+        iters=main_run["iters"],
+        seeds=[dict(seed=r["seed"], oof_auc=round(r["oof_auc"], 5), minutes=r["minutes"]) for r in runs],
+    )
+    if len(runs) > 1:
+        metrics["seed_std"] = round(float(np.std([r["oof_auc"] for r in runs], ddof=1)), 5)
+    (exp_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(metrics, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

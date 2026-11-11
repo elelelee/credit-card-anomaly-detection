@@ -24,15 +24,19 @@
 
 | 파일 | 행 | 열 | 비고 |
 |---|---|---|---|
-| | | | |
+| train.csv | 699,960 | 26 | id 0~699959, 피처 24 + `is_fraud` |
+| test.csv | 299,984 | 25 | id 699960~999943 |
+| sample_submission.csv | 299,984 | 2 | test와 id 순서 동일(오름차순). ASCII, BOM 없음, LF. 값은 train 사기율 상수 0.0167 |
+
+피처 24개: 수치 13 (`amount_usd`, `hours_since_last_txn`, `txn_count_last_24h`, `distance_from_home_km`, `card_age_months`, `customer_age`, `account_balance_usd`, `cvv_retry_count`, `velocity_score`, `time_of_day_hour`, `day_of_week`, `merchant_risk_score`, `prior_disputes`), 문자열 범주 5 (`merchant_category` 12종, `card_type` 5, `auth_method` 5, `channel` 5, `device_type` 8), bool 6 (`is_foreign_transaction`, `is_new_merchant`, `used_vpn`, `ip_country_mismatch`, `billing_shipping_mismatch`, `is_ai_generated_scam_attempt`).
 
 ### 행의 단위
 
-한 행이 무엇을 의미하는가.
+카드 거래 1건. 카드·고객·가맹점을 식별하는 ID 컬럼이 없다.
 
 ### 조인 키
 
-파일 간 결합에 쓰는 키와 카디널리티.
+`id` 하나. train/test/sample_submission 사이에서만 쓰인다.
 
 ## 구조
 
@@ -40,61 +44,53 @@ fold 설계에 직접 쓰이는 범주다.
 
 ### 그룹 축
 
-같은 개체가 여러 행에 걸치는가. 어떤 컬럼인가. 개체당 평균 행 수.
+없음. 개체 ID 컬럼이 없고, 24개 피처 전체가 같은 행이 train 안에 0건이라 피처 조합으로 개체를 재구성할 단서도 없다.
 
 ### 시간 축
 
-시간 컬럼 유무, train 범위, test 범위, test가 미래인가.
+절대 시각이 없다. `time_of_day_hour`(0~23)와 `day_of_week`(0~6)는 순환값이라 train/test 사이 선후 관계를 만들지 않는다. id 10분위별 사기율이 1.59%~1.73%로 평평해 id가 시간 순서를 담고 있다는 흔적도 없다.
 
 ### 계층
 
-지역·카테고리 등 중첩 구조.
+범주형 5개는 서로 독립된 속성이고 중첩 구조(지역 → 매장 등)는 없다.
 
 ### 중복 행
 
-완전 중복 건수와 비율. 근사 중복(리사이즈본, 미세 변형) 여부.
+24개 피처 기준 완전 중복: train 0건, test 0건, test 행이 train에 그대로 나오는 경우 0건.
 
 ## train / test 관계
 
 ### ID 교집합
 
-건수와 비율. 없으면 test가 새 개체이므로 group split이 필요하다.
+0건. id 범위가 train 0~699959, test 699960~999943으로 겹치지 않고, 개체 ID가 없으므로 개체 단위 교집합은 정의되지 않는다.
 
 ### 분포 차이
 
-기간·지역·카테고리별 비율 비교.
+범주형·bool 11개 모두 범주별 비율 차이가 0.25%p 이하 (예: `auth_method` No Authentication 9.58% vs 9.35%가 최대).
 
 ### adversarial validation
 
-수행했으면 AUC와 상위 기여 피처. 해석은 `docs/validation-design.md` 3절.
+LightGBM(300 trees, 5-fold) AUC 0.50049. train과 test를 구분하지 못한다. 상위 gain 피처는 연속형 6개(`account_balance_usd`, `merchant_risk_score`, …)가 비슷한 값으로 나란해 특정 피처가 차이를 끌고 가지 않는다. → 무작위 분할(StratifiedKFold)이 타당하다.
 
 ## 타깃
 
 ### 분포
 
-분류면 클래스별 건수·비율, 회귀면 요약통계와 치우침.
+`is_fraud` 0: 688,271 / 1: 11,689. 값은 float(0.0/1.0)로 저장돼 있다.
 
 ### 불균형
 
-소수 클래스 비율, 최소 클래스 절대 건수.
-
-### 이상치·절단
-
-상하한 절단 여부, 극단값 처리 필요성.
+양성 비율 1.670%. 5-fold면 fold당 양성 약 2,338건이라 RepeatedStratifiedKFold가 필요한 수준은 아니다.
 
 ## 결측·이상치
 
 ### 결측 패턴
 
-| 변수 | 결측률 | 패턴 |
-|---|---|---|
-| | | |
-
-결측이 무작위인지, 특정 조건에서만 발생하는지 적는다. 후자면 결측 자체가 신호다.
+train·test 모두 24개 피처 결측 0.
 
 ### 이상치
 
-변수별 이상치 판정 기준과 건수.
+`amount_usd` 중앙값 27.25 / 최대 6,872.69, `account_balance_usd` 중앙값 1,382.74 / 최대 99,701.39로 오른쪽 꼬리가 길다. 트리 계열에는 처리 불필요, 선형·NN 파이프라인에서는 log 변환 후보.
 
 ## 원본 데이터와의 관계
 
@@ -116,28 +112,36 @@ train/test는 원본 데이터셋(Credit Card Fraud Detection 2026)을 바탕으
 
 전 변수를 나열하지 않는다. 타깃과의 관계가 뚜렷하거나 처리가 필요한 것만 `###`으로 추가한다.
 
+### cvv_retry_count
+
+사기율이 값에 따라 급변한다: 0 → 0.93% (642,088건), 1 → 8.75% (55,942), 2 → 41.73% (1,905), 3 → 36% (25). 단일 피처로 가장 강한 신호.
+
+### txn_count_last_24h
+
+0 → 0.23%, 3 → 1.66%, 6 → 3.51%, 10 → 12.3%로 단조 증가. 9 이상은 452건뿐이라 꼬리 추정은 불안정하다.
+
 ## leak 후보
 
 `docs/validation-design.md` 2절 체크리스트에 대응한다.
 
 ### ID·행 순서
 
-인덱스와 타깃의 상관, 데이터가 타깃 순으로 정렬됐는지.
+corr(id, is_fraud) = -0.00064. id 10분위별 사기율 1.59%~1.73% (전체 1.67%). 행 순서에 타깃 정보 없음.
 
 ### 미래 정보
 
-미래 시점에만 알 수 있는 변수.
+`prior_disputes`(과거 분쟁 수)는 이름상 거래 이전 정보다. 거래 이후에만 알 수 있는 변수는 보이지 않는다. `is_ai_generated_scam_attempt`는 사후 판정 라벨일 가능성이 있으나 test에도 있으므로 대회 안에서는 leak이 아니다.
 
 ### 메타데이터
 
-파일명, 타임스탬프, 파일 크기 등에 담긴 정보.
+CSV 3개뿐이고 파일 단위 메타데이터에 행별 정보가 없다.
 
 ## 열린 질문
 
-아직 답하지 못한 것. 답이 나오면 해당 `###`으로 옮기고 여기서 지운다.
+- 원본 데이터(Credit Card Fraud Detection 2026)와 컬럼·분포가 얼마나 같은가. 아직 내려받지 않았다.
 
 ## 확인했으나 특이사항 없음
 
 **이 범주만 누적한다.** 같은 확인을 반복하지 않기 위한 기록이다. 한 줄씩 적고 `###`을 만들지 않는다.
 
-- 예) 매장 ID와 타깃의 상관: -0.01, 무의미
+- `time_of_day_hour`별 사기율 1.44%~1.83%, `day_of_week`별 1.58%~1.78%: 전체 1.67% 근처로 주변분포상 신호 약함 (상호작용은 미확인)

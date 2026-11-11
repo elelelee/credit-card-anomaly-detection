@@ -8,7 +8,7 @@ Kaggle 대회 작업공간. 아래 규칙은 대회 종료까지 유지된다.
 - 제출 제한: 하루 10회, 최종 선택 2개
 - 최종 제출 마감: 2026-11-30 23:59 UTC (한국 시간 12-01 08:59). 팀 병합 마감도 같은 날
 - 외부 데이터·사전학습: 허용 (공개되어 있고 누구나 무료로 접근할 수 있는 것). 원본 Credit Card Fraud Detection 2026 데이터셋 사용 가능
-- 미확인 항목: train/test 행 수, public/private 분할 기준, 최종 제출 선택 마감이 따로 있는지, 제출 ID 순서·인코딩 요구, 데이터 구조(그룹 축·시간 축·train/test ID 교집합)
+- 미확인 항목: public/private 분할 기준, 최종 제출 선택 마감이 따로 있는지
 
 미확인 항목에 의존하는 결정을 내리기 전에 먼저 확인한다.
 
@@ -21,6 +21,7 @@ Kaggle 대회 작업공간. 아래 규칙은 대회 종료까지 유지된다.
 - torch는 CUDA 12.8 빌드(`pytorch-cu128` 인덱스)다. 이보다 낮은 CUDA 빌드는 이 GPU를 지원하지 않는다
 - GPU는 XGBoost(`device="cuda"`), CatBoost(`task_type="GPU"`), torch에서 동작을 확인했다. XGBoost GPU로 예측할 때 입력이 CPU 배열이면 장치가 다르다는 경고가 나오는데, 동작에는 문제가 없다
 - Avast의 HTTPS 스캔이 켜져 있으면 uv가 인증서 오류(`UnknownIssuer`)를 낸다. 패키지를 추가할 때는 `--system-certs`를 붙인다
+- Kaggle API: `kaggle.exe`는 Smart App Control이 막으므로 `uv run python -c "import sys; from kaggle.cli import main; sys.argv=['kaggle', ...]; main()"`로 부른다. Avast가 심는 `SSLKEYLOGFILE` 때문에 OpenSSL이 `OPENSSL_Uplink`로 죽으므로 `env -u SSLKEYLOGFILE`로 빼고, 인증서 오류는 certifi 번들에 Windows 루트 저장소(`ssl.enum_certificates`)를 합친 PEM을 `REQUESTS_CA_BUNDLE`로 넘겨 해결한다
 - 학교 Wi-Fi(Smart-CAU_5G)는 실측 0.3 MB/s라 큰 다운로드(데이터·패키지)에는 맞지 않는다
 - RAM이 가장 빠듯한 자원이다. float32로 읽고, 다 쓴 DataFrame은 바로 해제한다
 - Smart App Control이 켜져 있다. 새로 만든 실행 파일이 처음 실행될 때 잠깐 차단되면 다시 실행한다. 패키지를 새로 설치한 직후 첫 import는 DLL 검사 때문에 수 분 걸릴 수 있고, 두 번째부터는 정상 속도다

@@ -1,0 +1,5 @@
+exp_id: 006-ens-3model
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members: [001-lgbm-base, 002-xgb-base, 003-cat-base]   # 005에서 004-rf-base만 뺐다
+# 결합 방식은 src/blend.py의 combine() (동일 가중 rank 평균, 005와 같음)

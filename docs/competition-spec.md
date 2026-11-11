@@ -12,7 +12,7 @@
 | 플랫폼 | Kaggle (Playground Prediction Competition, 상품은 굿즈 · 포인트/메달 없음) |
 | 대회 URL | https://www.kaggle.com/competitions/playground-series-s6e11 |
 | 과제 유형 | 테이블 이진분류 (타깃 `is_fraud`) |
-| 데이터 규모 (train/test 행 수) | 미확인 — 확인 필요 (sample_submission.csv 8.4 MB, test id가 699960부터 시작) |
+| 데이터 규모 (train/test 행 수) | train 699,960 / test 299,984 (2026-11-11 데이터로 확인) |
 
 데이터 출처: 합성 데이터이며 "inspired by the Credit Card Fraud Detection 2026" 원본 데이터셋에서 생성됐다. 피처 분포는 원본과 비슷하지만 완전히 같지는 않다 (Data 탭 문구). 원본: https://www.kaggle.com/datasets/uditjain13/credit-card-fraud-detection-2026
 
@@ -23,7 +23,7 @@
 - 평균 방식: 해당 없음 (이진분류 단일 AUC)
 - 입력 형태: 확률 (`is_fraud`에 대한 예측 확률). AUC는 순위 기반이라 값의 크기는 순서에만 영향을 준다
 - 구현 위치: `src/metric.py`
-- 검증 여부: 미검증 — 완전 예측·상수 예측으로 확인 필요
+- 검증 여부: 검증됨 (2026-11-11) — 완전 예측 1.0, 상수 예측 0.5, 역순 0.0, 일반·동점 사례 0.75가 손계산과 일치. `python src/metric.py`로 재확인
 
 ## 제출
 
@@ -31,9 +31,9 @@
 |---|---|
 | 파일 형식 | CSV, 헤더 포함 |
 | 컬럼명 | `id,is_fraud` |
-| 행 수 | test.csv의 행 수와 같음 (정확한 값은 미확인 — 확인 필요) |
-| ID 순서 요구 | 미확인 — 확인 필요 (sample_submission의 id 순서를 따르는 것이 안전) |
-| 인코딩 | 미확인 — 확인 필요 (UTF-8로 가정하지 말고 sample_submission으로 확인) |
+| 행 수 | 299,984 (test.csv와 같음) |
+| ID 순서 요구 | 규정 명시 없음. sample_submission은 test.csv와 같은 id 오름차순이므로 그 순서로 낸다 |
+| 인코딩 | sample_submission 기준 ASCII, BOM 없음, 줄바꿈 LF |
 | 일일 제출 제한 | 10회 ("You may submit a maximum of ten (10) Submissions per day.") |
 | 총 제출 제한 | 별도 명시 없음 (일일 제한만 있음) |
 | 최종 선택 제출 개수 | 2개 ("You may select up to two (2) Final Submissions for judging.") |
@@ -63,22 +63,22 @@ id,is_fraud
 ## 테스트셋 구조
 
 - public/private 비율: public 약 20% / private 약 80% ("This leaderboard is calculated with approximately 20% of the test data.")
-- 분할 기준 (무작위 / 시간 / 그룹): 미확인 — 확인 필요
+- 분할 기준 (무작위 / 시간 / 그룹): 미확인 — 확인 필요 (규정 표기 없음. 데이터에 그룹·시간 축이 없고 adversarial AUC 0.50049라 무작위로 추정)
 - private가 다른 기간·분포인지: 미확인 — 확인 필요
-- test가 train보다 미래인지: 미확인 — 확인 필요 (데이터 확보 후 EDA.md에서 확인)
-- train/test ID 교집합 유무: 미확인 — 확인 필요
+- test가 train보다 미래인지: 해당 없음 — 절대 시각 컬럼이 없다 (`EDA.md` 시간 축)
+- train/test ID 교집합 유무: 없음 — id 범위가 겹치지 않고 개체 ID 컬럼이 없다
 
 분할 기준이 시간이면 public 점수에 맞춰 튜닝하는 것이 위험하다. `docs/cv-lb-diagnosis.md` 3-2절 참조.
 
-public LB 상위권이 매우 촘촘하다: 2026-11-11 기준 1위 0.95369이고, 30위까지 0.0003 안에 들어 있다. public은 test의 20%뿐이라 public 순위 차이 상당수가 노이즈다.
+public LB 상위권이 매우 촘촘하다: 2026-11-11 기준 1위 0.95369이고, 30위까지 0.0003 안에 들어 있다. public은 test의 20%뿐이라 public 순위 차이 상당수가 노이즈다. public은 약 6만 행·양성 약 1,000건이라 한 모델의 public AUC는 표준오차가 약 0.0035다 (`006-ens-3model` OOF로 DeLong 추정). 다만 같은 public 행으로 매긴 두 모델의 점수 차이는 서로 상관돼 있어 이보다 덜 흔들린다.
 
 ## 데이터 구조 (요약)
 
 상세 관찰은 `EDA.md`에 있다. 여기에는 대회 페이지에 명시된 것과 한 줄 요약만 둔다.
 
-- 데이터 규모: 미확인 — 확인 필요
-- 한 행의 단위: 미확인 — 확인 필요 (카드 거래 1건으로 추정되지만 데이터를 보고 확인)
-- 그룹 축 / 시간 축 유무: 미확인 — 상세는 `EDA.md`
+- 데이터 규모: train 699,960 × 26 / test 299,984 × 25, 결측 0
+- 한 행의 단위: 카드 거래 1건. 카드·고객 ID 없음
+- 그룹 축 / 시간 축 유무: 둘 다 없음 → `folds.csv` v1은 StratifiedKFold 5 (seed 42). 상세는 `EDA.md`
 
 ## 일정
 

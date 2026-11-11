@@ -1,0 +1,19 @@
+exp_id: 001-lgbm-base
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train            # train | train+orig
+features: raw          # 원본 피처 24개 그대로 (문자열 5개는 category)
+seeds: [42, 43, 44]    # 첫 베이스라인: 변동폭 측정용 3-seed. 대표값은 42
+model:
+  type: lgbm
+  early_stopping_rounds: 200   # valid fold AUC 기준
+  params:
+    n_estimators: 5000
+    learning_rate: 0.05
+    num_leaves: 63
+    min_child_samples: 100
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+    n_jobs: 8
