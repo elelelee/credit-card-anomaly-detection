@@ -1,0 +1,31 @@
+exp_id: 062-tabm-fe
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 055에서 바꾼 것: 피처. 047(041에서 orig를 뺀 것)의 피처·target encoding 중 047 중요도 표에서 난수 열보다 gain이 크고
+# 5개 fold 모두에서 쓰인 것 + 원본 24개 (122열: target encoding 59, 원본 24, 나머지 파생 39). 모델 설정은 055와 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: tabm
+    k: 32
+    hidden: [256, 256, 256]
+    d_num: 16
+    n_bins: 32
+    dropout: 0.1
+    emb_dim_max: 8
+    lr: 0.001
+    weight_decay: 0.0003
+    batch_size: 2048
+    predict_batch_size: 2048   # 입력이 약 1,900차원이라 (행 × 32 × 차원) 활성값이 커진다
+    max_epochs: 40
+    onehot_max_unique: 30
