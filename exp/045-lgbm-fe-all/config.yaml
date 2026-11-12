@@ -1,0 +1,23 @@
+exp_id: 045-lgbm-fe-all
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 041에서 바꾼 것: model만 (얕은 XGBoost → 얕은 LightGBM, 설정은 022와 같다). 피처와 target encoding은 041과 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, orig, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: lgbm              # 스태킹 멤버: 041과 같은 입력을 leaf-wise 트리로 다르게 나누는 모델
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 8000
+    learning_rate: 0.05
+    num_leaves: 7
+    min_child_samples: 200
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+    n_jobs: 8

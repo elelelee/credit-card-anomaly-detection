@@ -1,0 +1,12 @@
+exp_id: 046-stack-lgbm-fe
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members: [001-lgbm-base, 002-xgb-base, 003-cat-base, 007-fe-ratio, 008-fe-freq, 009-fe-catcombo, 010-lgbm-fe, 011-xgb-fe, 012-cat-fe, 014-lgbm-esll, 015-xgb-esll, 016-cat-esll, 020-lr-base, 021-mlp-base, 022-lgbm-shallow, 023-lgbm-deep, 024-xgb-deep, 025-cat-deep, 026-knn-k200, 031-xgb-shallow, 032-cat-shallow, 041-xgb-fe-all, 045-lgbm-fe-all]   # 043에서 이것만 변경: 041과 같은 피처를 쓴 얕은 LightGBM 멤버 추가 (22 → 23개)
+method: stack_lr
+C: 1.0
+meta_features: [digit]   # 039와 같음
+meta_te:   # 043과 같음: bool을 뺀 원본 18개 컬럼의 값별 사기율 logit을 nested OOF로 메타 LR에 추가
+  cols: [amount_usd, hours_since_last_txn, distance_from_home_km, account_balance_usd, velocity_score, merchant_risk_score,
+         txn_count_last_24h, cvv_retry_count, prior_disputes, customer_age, card_age_months, time_of_day_hour, day_of_week,
+         merchant_category, card_type, auth_method, channel, device_type]
+  smooth: 200

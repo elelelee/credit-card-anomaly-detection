@@ -33,7 +33,7 @@ early stopping 지점을 valid fold에서 고르므로 OOF AUC는 약간 낙관�
 
 ## 현재 상태
 
-- best: `043-stack-fe-member` (채택). 합성 흔적 피처(자릿수·target encoding) 없는 best는 `033-stack-l2-lr-shallow` (채택) — 최종 제출 2개를 나눠 고를 때의 짝. 단일 모델 best는 `041-xgb-fe-all` (채택)
+- best: `046-stack-lgbm-fe` (진행중) — 채택된 구조 `043-stack-fe-member`와 변동폭 안의 차이라 현재 구조는 043 그대로다. 합성 흔적 피처(자릿수·target encoding) 없는 best는 `033-stack-l2-lr-shallow` (채택) — 최종 제출 2개를 나눠 고를 때의 짝. 단일 모델 best는 `041-xgb-fe-all` (채택)
 - 기준: `001-lgbm-base`
 - 변동폭: 0.00014 — `001-lgbm-base` seed 42/43/44의 OOF AUC 표준편차(ddof=1). 1 run 1.3분 < 15분이라 3-seed 방식. folds.csv는 고정하고 모델 seed만 바꿨다
 - early stopping 편향: 약 +0.0002 — `001-lgbm-base` seed 42 곡선에서 fold마다 자기 best iteration의 AUC와 나머지 4개 fold best iteration 중앙값에서의 AUC를 비교한 차이(fold별 +0.00007~+0.00028, 평균 +0.00018). 변동폭과 같은 성격의 평가 방식 수치라 여기에 둔다. AUC 기준 early stopping일 때의 값이고, logloss 기준(현재)에서는 AUC 최고점 선택이 빠져 이보다 작다(정확한 크기는 미측정)
@@ -43,7 +43,7 @@ early stopping 지점을 valid fold에서 고르므로 OOF AUC는 약간 낙관�
 
 - [ ] 041 피처 추리기 (feature) — 난수 열보다 많이 쓰인 피처가 540개 중 78개다. config `feature_keep`으로 추린 재학습이 같은 점수를 내는지, 커진 과적합 폭(학습셋과 검증 fold의 차)이 줄어드는지 본다
 - [ ] 041 피처 그룹별 기여 분리 (feature) — 15개 그룹을 한꺼번에 넣어 어느 그룹이 이득을 냈는지 모른다. gain이 몰린 target encoding만, 원본 참조(`orig`)만 넣은 재학습으로 가른다
-- [ ] 파생 피처 멤버를 다른 라이브러리로 (ensemble) — 얕은 LightGBM·CatBoost에 041과 같은 피처를 넣어 멤버로 더한다. 원본 24개에서는 세 라이브러리가 각각 가중치를 받았다(`033`)
+- [ ] 입력이 다른 파생 피처 멤버 (ensemble) — 041과 같은 피처를 LightGBM에 넣은 멤버는 041과 같은 정보를 한 번 더 줄 뿐이었다(`045`, `046`). 041의 예측을 지배하는 `orig`나 target encoding 중 한쪽을 뺀 멤버처럼 입력을 바꿔 다르게 틀리게 만든다. 아래 '그룹별 기여 분리'의 재학습 결과를 그대로 멤버로 쓸 수 있다. 같은 피처의 CatBoost는 같은 이유로 우선순위를 낮춘다
 - [ ] 메타 target encoding의 두 무리 분해 (encoding) — `042`의 계수가 양(값 단위 신호: 잔고·시간·금액·나이·가맹점 위험)과 음(약한 저카디널리티 변수 수축)으로 갈렸다. 둘을 따로 넣어 이득이 어디서 오는지 본다. 수축 쪽이 크면 멤버 단 규제(범주 처리·L2) 강화로 옮긴다
 - [ ] OOF 차이가 뚜렷한 실험(예: `004-rf-base`, `001-lgbm-base`) 추가 제출로 (OOF, LB) 쌍 보강 — 패턴 A 판정에 쓴 5개는 모두 앙상블·스태킹이라 OOF 범위가 좁다
 - [ ] 얕은 모델 튜닝 (training) — 세 라이브러리 모두 얕게 하면 5개 fold 모두 좋아졌다(`022`, `031`, `032`). 더 얕게(LGBM 리프 3~4, XGB 깊이 2, CAT 깊이 3)와 학습률·규제 조정
