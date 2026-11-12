@@ -12,6 +12,9 @@ BOOL_COLS = ["is_foreign_transaction", "is_new_merchant", "used_vpn", "ip_countr
              "billing_shipping_mismatch", "is_ai_generated_scam_attempt"]
 FREQ_COLS = ["amount_usd", "account_balance_usd", "distance_from_home_km", "hours_since_last_txn",
              "velocity_score", "merchant_risk_score"]
+# 소수 자릿수 (EDA.md `소수 자릿수`). 컬럼 → 자리 이름과 10의 지수(1: 소수 첫째 자리, -1: 십의 자리)
+DIGIT_COLS = {"hours_since_last_txn": ("dec1", 1), "amount_usd": ("dec1", 1),
+              "distance_from_home_km": ("dec1", 1), "account_balance_usd": ("tens", -1)}
 
 
 def _ratio(df, cat_cols):
@@ -47,7 +50,20 @@ def _catcombo(df, cat_cols):
     return f, new
 
 
-GROUPS = {"ratio": _ratio, "freq": _freq, "catcombo": _catcombo}
+def _digit(df, cat_cols):
+    """고정 위치 자릿수(0~9). 값 크기와 무관한 합성 흔적이라 트리가 원값 분할로는 잡기 어렵다.
+
+    값은 소수 2자리라 센트 단위 정수로 바꾼 뒤 자리를 뽑는다. float32로 읽은 값도 반올림으로 복원된다
+    (잔고 최대 약 10만에서 float32 오차 < 0.004 < 0.005).
+    """
+    f = pd.DataFrame(index=df.index)
+    for c, (name, k) in DIGIT_COLS.items():
+        cents = np.round(df[c].to_numpy(np.float64) * 100).astype(np.int64)
+        f[f"{c}_{name}"] = ((cents // 10 ** (2 - k)) % 10).astype(np.float32)
+    return f, []
+
+
+GROUPS = {"ratio": _ratio, "freq": _freq, "catcombo": _catcombo, "digit": _digit}
 
 
 def add_features(X, X_te, cat_cols, groups):

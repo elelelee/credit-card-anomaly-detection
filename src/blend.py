@@ -1,7 +1,8 @@
 """여러 실험의 oof.npy/pred.npy를 결합한다. 재학습은 하지 않는다.
 
 실행: uv run python src/blend.py exp/<exp_id>/config.yaml
-config 키: exp_id, pipeline, members(결합할 exp_id 목록), method(rank_mean 기본 | weight_auc | stack_lr), C(stack_lr 규제)
+config 키: exp_id, pipeline, members(결합할 exp_id 목록), method(rank_mean 기본 | weight_auc | stack_lr), C(stack_lr 규제),
+meta_features(stack_lr 전용, src/features.py의 피처 그룹 목록. 값을 원-핫으로 바꿔 멤버 logit 옆에 붙인다)
 산출물: exp/<exp_id>/{oof.npy, pred.npy, metrics.json}, sub/<exp_id>.csv
 
 모든 멤버가 같은 folds.csv로 학습됐다는 전제다. 그래서 oof.npy의 행 i는 모든 멤버에서 같은 거래다.
@@ -66,13 +67,29 @@ def weight_auc(oofs, preds, y, step=0.05):
     return w @ R, w @ Rt, {"method": "weight_auc", "step": step, "weights": w.round(4).tolist()}
 
 
-def stack_lr(oofs, preds, y, fold, C=1.0):
+def meta_onehot(groups):
+    """메타 모델에 붙일 피처. 그룹 피처 값을 원-핫으로 바꿔 (train, test, 열 이름)을 돌려준다. 타깃은 보지 않는다."""
+    from data import load_features
+    from features import GROUPS
+
+    X, _, _, X_te, cat_cols = load_features("train")
+    both = pd.concat([X, X_te], ignore_index=True)
+    del X, X_te
+    F = pd.concat([GROUPS[g](both, cat_cols)[0] for g in groups], axis=1).astype(np.int64)
+    del both
+    D = pd.get_dummies(F, columns=list(F.columns), dtype=np.float64)  # train+test 합집합 수준으로 열을 맞춘다
+    n = len(load_target()[0])
+    return D.iloc[:n].to_numpy(), D.iloc[n:].to_numpy(), list(D.columns)
+
+
+def stack_lr(oofs, preds, y, fold, C=1.0, extra=None):
     """로지스틱 회귀 스태킹. 입력은 멤버 확률의 logit, 출력은 메타 모델의 확률.
 
     2단계 OOF: fold k의 메타 예측은 fold k를 뺀 행의 멤버 OOF로 학습한 LR이 낸다.
     test: OOF 전체로 학습한 LR에 멤버 test 예측을 넣는다.
     주의: fold k 밖의 멤버 OOF를 만든 1단계 모델은 fold k 행으로 학습했다. 같은 분할을 두 단계에 쓰는
     표준 방식이고, 메타 모델 파라미터가 (멤버 수 + 1)개뿐이라 이 누출은 무시할 수준이다.
+    extra: (train 배열, test 배열, 열 이름) — 멤버 logit 옆에 붙일 메타 피처(meta_onehot). 없으면 None
     """
     from sklearn.linear_model import LogisticRegression
 
@@ -81,6 +98,9 @@ def stack_lr(oofs, preds, y, fold, C=1.0):
         return np.log(a / (1 - a)).T  # (n, n_members)
 
     Z, Zt = logit(oofs), logit(preds)
+    n_members = Z.shape[1]
+    if extra is not None:
+        Z, Zt = np.hstack([Z, extra[0]]), np.hstack([Zt, extra[1]])
     oof = np.zeros(len(y))
     fold_coef = []
     for k in range(int(fold.max()) + 1):
@@ -91,9 +111,15 @@ def stack_lr(oofs, preds, y, fold, C=1.0):
     lr = LogisticRegression(C=C, max_iter=1000).fit(Z, y)
     pred = lr.predict_proba(Zt)[:, 1]
     coef = lr.coef_[0]
+    member_coef = coef[:n_members]
     info = {"method": "stack_lr", "input": "logit", "C": C,
-            "coef": coef.round(4).tolist(), "intercept": round(float(lr.intercept_[0]), 4),
-            "coef_share": (coef / coef.sum()).round(4).tolist(), "fold_coef": fold_coef}
+            "coef": member_coef.round(4).tolist(), "intercept": round(float(lr.intercept_[0]), 4),
+            "coef_share": (member_coef / member_coef.sum()).round(4).tolist(),
+            "fold_coef": [c[:n_members] for c in fold_coef]}
+    if extra is not None:
+        info["meta_feature_coef"] = dict(zip(extra[2], coef[n_members:].round(4).tolist()))
+        info["meta_feature_fold_coef"] = {name: [c[n_members + i] for c in fold_coef]
+                                          for i, name in enumerate(extra[2])}
     return oof, pred, info
 
 
@@ -122,7 +148,8 @@ def main(config_path):
     elif method == "weight_auc":
         blend_oof, blend_pred, info = weight_auc(oofs, preds, y, step=cfg.get("step", 0.05))
     elif method == "stack_lr":
-        blend_oof, blend_pred, info = stack_lr(oofs, preds, y, fold, C=cfg.get("C", 1.0))
+        extra = meta_onehot(cfg["meta_features"]) if cfg.get("meta_features") else None
+        blend_oof, blend_pred, info = stack_lr(oofs, preds, y, fold, C=cfg.get("C", 1.0), extra=extra)
     else:
         raise ValueError(f"알 수 없는 method: {method}")
     n_folds = int(fold.max()) + 1

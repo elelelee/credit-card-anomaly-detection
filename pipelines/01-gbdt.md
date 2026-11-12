@@ -12,7 +12,7 @@
 
 - 사용 데이터: 대회 train만 (원본 데이터 미사용). 분할은 `folds.csv` v1
 - 전처리: 수치 13개 float32, bool 6개 int8, 문자열 5개는 train+test 합집합으로 범주를 고정한 category. 결측이 없어 대체 없음. 스케일링 없음
-- 피처: 원본 24개 그대로 (`EDA.md` 파일과 규모). 파생 피처 없음
+- 피처: 1단계 주력 멤버는 원본 24개 그대로 (`EDA.md` 파일과 규모). 2단계 메타 LR에는 소수 자릿수 4개(`hours_since_last_txn`·`amount_usd`·`distance_from_home_km`의 소수 첫째 자리, `account_balance_usd`의 십의 자리)를 숫자 0~9 원-핫 40열로 더한다(`src/features.py` `digit` 그룹, config `meta_features`). 값 크기와 무관한 합성 흔적이라 트리가 원값 분할로 잡지 못하는 신호다(`EDA.md` `소수 자릿수`)
 - 모델별 범주 처리: LightGBM·XGBoost는 category 직접 입력, CatBoost는 문자열로 바꿔 `cat_features`, RandomForest는 정수 코드(순서 의미 없음)
 
 ## 모델
@@ -26,21 +26,22 @@
 - RandomForest: sklearn, early stopping 없음
 - 학습 곡선: fold마다 학습셋·검증 fold의 AUC와 logloss를 iteration별로 기록해 `curves.npz`, `curves.png`로 남긴다(`src/curves.py`). 학습셋 지표는 기록용이고 early stopping은 검증 fold로만 한다. LightGBM은 학습셋 AUC 계산 때문에 학습 시간이 약 2배다. CatBoost는 학습셋 AUC를 계산하지 않는다
 - 앙상블: 멤버의 `oof.npy`/`pred.npy`를 `src/blend.py`로 결합. 재학습 없음
-- 현재 구조: 1단계 21개 모델(얕은 LightGBM·XGBoost·CatBoost가 주력, 기본·깊은 GBDT, FE 변형, 로지스틱 회귀, MLP, KNN)의 OOF logit을 2단계 로지스틱 회귀가 결합하는 스태킹 (`033-stack-l2-lr-shallow`). 2단계 트리·NN 메타와 3단계 평균은 LR 메타보다 약해 쓰지 않는다. 이전 구조는 3모델 동일 가중 rank 평균(`017-ens-esll`). RandomForest는 동일 가중으로 넣으면 손해라 제외. 개별 모델은 앙상블 멤버로 다루고 단일 모델끼리의 우열로 판정하지 않는다
+- 현재 구조: 1단계 21개 모델(얕은 LightGBM·XGBoost·CatBoost가 주력, 기본·깊은 GBDT, FE 변형, 로지스틱 회귀, MLP, KNN)의 OOF logit과 소수 자릿수 원-핫 40열을 2단계 로지스틱 회귀가 결합하는 스태킹 (`039-stack-digit`). 1단계 멤버와 메타 설정은 `033-stack-l2-lr-shallow`와 같고 자릿수 열만 더했다. 2단계 트리·NN 메타와 3단계 평균은 LR 메타보다 약해 쓰지 않는다. 이전 구조는 자릿수 없는 LR 스태킹(`033`), 그 전은 3모델 동일 가중 rank 평균(`017-ens-esll`). RandomForest는 동일 가중으로 넣으면 손해라 제외. 개별 모델은 앙상블 멤버로 다루고 단일 모델끼리의 우열로 판정하지 않는다
 
 early stopping 지점을 valid fold에서 고르므로 OOF AUC는 약간 낙관적이다. 크기는 `현재 상태`의 `early stopping 편향`에 있다. 모든 GBDT 실험이 같은 방식이라 실험 간 비교에서는 대부분 상쇄된다.
 
 ## 현재 상태
 
-- best: `033-stack-l2-lr-shallow` (채택). 단일 모델 best는 `031-xgb-shallow` (채택)
+- best: `039-stack-digit` (채택). 자릿수 없는 best는 `033-stack-l2-lr-shallow` (채택) — 최종 제출 2개를 나눠 고를 때의 짝. 단일 모델 best는 `031-xgb-shallow` (채택)
 - 기준: `001-lgbm-base`
 - 변동폭: 0.00014 — `001-lgbm-base` seed 42/43/44의 OOF AUC 표준편차(ddof=1). 1 run 1.3분 < 15분이라 3-seed 방식. folds.csv는 고정하고 모델 seed만 바꿨다
 - early stopping 편향: 약 +0.0002 — `001-lgbm-base` seed 42 곡선에서 fold마다 자기 best iteration의 AUC와 나머지 4개 fold best iteration 중앙값에서의 AUC를 비교한 차이(fold별 +0.00007~+0.00028, 평균 +0.00018). 변동폭과 같은 성격의 평가 방식 수치라 여기에 둔다. AUC 기준 early stopping일 때의 값이고, logloss 기준(현재)에서는 AUC 최고점 선택이 빠져 이보다 작다(정확한 크기는 미측정)
-- LB: `006-ens-3model`, `030-stack-l2-lr`, `033-stack-l2-lr-shallow` 제출함 (수치는 `exp/ensemble.md`). (OOF, LB) 쌍 3개 — OOF 순서와 LB 순서가 모두 같다. 패턴 판정(`docs/cv-lb-diagnosis.md`)에는 4~5개 필요
+- LB: `006-ens-3model`, `030-stack-l2-lr`, `033-stack-l2-lr-shallow` (수치는 `exp/ensemble.md`), `039-stack-digit` (`exp/feature.md`) 제출함. (OOF, LB) 쌍 4개 — OOF 순서와 LB 순서가 모두 같다. 패턴 판정(`docs/cv-lb-diagnosis.md`)에는 4~5개 필요
 
 ## 다음 후보
 
-- [ ] OOF 차이가 뚜렷한 실험(예: `004-rf-base`, `001-lgbm-base`) 추가 제출로 (OOF, LB) 쌍 4~5개 확보 — CV-LB 패턴 판정용
+- [ ] 자릿수 피처를 1단계 멤버에 (feature) — `039`는 메타 LR에 주효과로만 넣었고 그 잔차는 다 흡수했다. 자릿수와 다른 피처의 상호작용은 `031-xgb-shallow`를 features [raw, digit]로 재학습해 본다
+- [ ] OOF 차이가 뚜렷한 실험(예: `004-rf-base`, `001-lgbm-base`) 추가 제출로 (OOF, LB) 쌍 확보 — CV-LB 패턴 판정용. 지금 4개는 모두 앙상블·스태킹이라 OOF 범위가 좁다
 - [ ] 얕은 모델 튜닝 (training) — 세 라이브러리 모두 얕게 하면 5개 fold 모두 좋아졌다(`022`, `031`, `032`). 더 얕게(LGBM 리프 3~4, XGB 깊이 2, CAT 깊이 3)와 학습률·규제 조정
 - [ ] MLP 멤버를 seed 평균으로 (training) — seed 잡음이 커서 메타 모델 가중치가 작다
 - [ ] 다른 계열 멤버 추가 (ensemble) — GBDT 셋은 LR 스태킹(`018`)이 거의 균등한 가중치를 줄 만큼 비슷하고, RF는 가중치를 학습해도 기여가 없다(`019`). 앙상블 이득은 오차 구조가 다른 `02-linear`·`03-nn` 멤버에서 찾는다
