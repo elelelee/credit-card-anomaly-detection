@@ -3,7 +3,8 @@
 실행: uv run python src/blend.py exp/<exp_id>/config.yaml
 config 키: exp_id, pipeline, members(결합할 exp_id 목록), method(rank_mean 기본 | weight_auc | stack_lr), C(stack_lr 규제),
 meta_features(stack_lr 전용, src/features.py의 피처 그룹 목록. 값을 원-핫으로 바꿔 멤버 logit 옆에 붙인다),
-meta_te(stack_lr 전용, {cols: 원본 컬럼 목록, smooth: 평활 m}. 컬럼 값별 사기율의 logit을 nested OOF로 붙인다)
+meta_te(stack_lr 전용, {cols: 원본 컬럼 목록, smooth: 평활 m}. 컬럼 값별 사기율의 logit을 nested OOF로 붙인다),
+prune(stack_lr 전용, 규칙 dict. 1차 적합의 fold별 멤버 계수로 prune_members가 멤버를 고르고 남은 멤버로 다시 적합한다)
 산출물: exp/<exp_id>/{oof.npy, pred.npy, metrics.json}, sub/<exp_id>.csv
 
 모든 멤버가 같은 folds.csv로 학습됐다는 전제다. 그래서 oof.npy의 행 i는 모든 멤버에서 같은 거래다.
@@ -198,6 +199,27 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None):
     return oof, pred, info
 
 
+def prune_members(fold_coef, names, rule):
+    """스태킹 1차 적합의 fold별 멤버 계수를 보고, 2차 적합에 남길 멤버를 고른다.
+
+    fold_coef: (n_folds, n_members) 배열. 메타 fold k의 LR이 멤버 k번째 logit에 준 계수 (stack_lr의 info["fold_coef"])
+    names:     멤버 exp_id 목록 (fold_coef 열 순서와 같다)
+    rule:      config의 prune dict. 임계값 등 규칙의 매개변수를 여기에 둔다
+    반환:      남길 exp_id 목록 (names 순서 유지)
+
+    참고:
+    - 음수 계수는 잡음이 아닐 수 있다. 043에서 025 깊은 CatBoost는 5개 fold 모두 −0.13~−0.18로, 과적합 멤버의 몫을
+      빼는 보정 역할이었다. 부호만 보고 버리면 이런 멤버가 빠진다.
+    - 계수 크기는 멤버 logit의 스케일에 따라 다르다 (얕은 GBDT와 KNN의 logit 분산이 다르다).
+    - 같은 정보를 가진 멤버 둘은 계수를 나눠 갖는다 (046에서 041 0.455 → 041 0.252 + 045 0.274).
+      둘 다 작아 보여도 하나를 빼면 다른 하나가 계수를 되찾는다.
+    - 고르는 데 쓴 계수는 메타 fold 4개씩의 행으로 학습한 것이라, 고른 뒤의 OOF AUC는 약간 낙관적이다.
+    """
+    fold_coef = np.asarray(fold_coef)
+    # TODO(user): 남길 멤버를 고르는 규칙. 예) 5개 fold 부호 일치, |평균 계수| 하한, 평균/표준편차 비
+    raise NotImplementedError
+
+
 def main(config_path):
     config_path = Path(config_path).resolve()
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
@@ -227,6 +249,15 @@ def main(config_path):
         te_cfg = cfg.get("meta_te")
         te = MetaTE(te_cfg["cols"], y, fold, te_cfg.get("smooth", 200.0)) if te_cfg else None
         blend_oof, blend_pred, info = stack_lr(oofs, preds, y, fold, C=cfg.get("C", 1.0), extra=extra, te=te)
+        if cfg.get("prune"):  # 1차 적합의 fold별 계수로 멤버를 고르고, 남은 멤버로 다시 적합한다
+            kept = prune_members(info["fold_coef"], members, cfg["prune"])
+            idx = [members.index(m) for m in kept]
+            first = {"oof_auc": round(competition_metric(y, blend_oof), 5), "coef": info["coef"]}
+            blend_oof, blend_pred, info = stack_lr(oofs[idx], preds[idx], y, fold, C=cfg.get("C", 1.0),
+                                                   extra=extra, te=te)
+            info["prune"] = {"rule": cfg["prune"], "kept": kept, "dropped": [m for m in members if m not in kept],
+                             "first_fit": first}
+            print(f"prune: {len(members)} → {len(kept)}개, 뺀 멤버 {info['prune']['dropped']}")
     else:
         raise ValueError(f"알 수 없는 method: {method}")
     n_folds = int(fold.max()) + 1

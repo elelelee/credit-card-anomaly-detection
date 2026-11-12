@@ -1,0 +1,64 @@
+{
+  "exp_id": "048-xgb-fe-note",
+  "oof_auc": 0.94681,
+  "fold_auc": [
+    0.94531,
+    0.94762,
+    0.95143,
+    0.94669,
+    0.94334
+  ],
+  "fold_std": 0.00269,
+  "minutes": 3.65,
+  "iters": [
+    1629,
+    974,
+    1019,
+    1608,
+    1264
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94681,
+      "minutes": 3.65
+    }
+  ],
+  "n_features": 399,
+  "group_gain_share": {
+    "orig": 0.6436,
+    "unsup": 0.07331,
+    "raw": 0.05103,
+    "count": 0.04535,
+    "arith": 0.03629,
+    "rowstat": 0.02855,
+    "grpstat": 0.02065,
+    "ratio": 0.01907,
+    "digitx": 0.01602,
+    "resid": 0.01601,
+    "digit_all": 0.01456,
+    "flag": 0.01422,
+    "freq": 0.00871,
+    "cyc": 0.00564,
+    "noise": 0.00528,
+    "digit": 0.00171
+  },
+  "group_n_features": {
+    "arith": 51,
+    "count": 55,
+    "cyc": 9,
+    "digit": 4,
+    "digit_all": 26,
+    "digitx": 37,
+    "flag": 13,
+    "freq": 6,
+    "grpstat": 32,
+    "noise": 5,
+    "orig": 54,
+    "ratio": 7,
+    "raw": 24,
+    "resid": 12,
+    "rowstat": 42,
+    "unsup": 22
+  }
+}

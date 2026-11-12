@@ -6,6 +6,7 @@ curves.png는 대표 seed의 fold별 학습 곡선(검증·학습 AUC, logloss)�
 
 seeds가 여러 개면 첫 seed의 결과가 대표값(oof.npy, pred.npy, OOF AUC)이고
 나머지는 변동폭 측정용으로 metrics.json의 seed별 OOF AUC에만 남긴다.
+seed_avg: true면 대표값이 모든 seed의 확률 평균이다 (예측 잡음을 줄인 스태킹 멤버용).
 
 피처 관련 config 키:
 - features: 타깃을 보지 않는 피처 그룹 목록 (src/features.py GROUPS)
@@ -113,12 +114,14 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         max_u = cfg.get("onehot_max_unique", 30)
         num = [c for c in X_tr.columns if c not in cat_cols and X_tr[c].nunique() > max_u]
         disc = [c for c in X_tr.columns if c not in num]
+        # 구간화는 결측을 받지 않는다. 파생 피처의 결측은 학습 fold 중앙값 구간에 넣는다 (원본 24개는 결측이 없다)
+        med = X_tr[num].median()
         kb = KBinsDiscretizer(n_bins=cfg.get("n_bins", 20), encode="onehot", strategy="quantile",
-                              subsample=None).fit(X_tr[num])
+                              subsample=None).fit(X_tr[num].fillna(med))
         oh = OneHotEncoder(handle_unknown="ignore").fit(X_tr[disc].astype(str))
 
         def enc(X):
-            return sparse.hstack([kb.transform(X[num]), oh.transform(X[disc].astype(str))]).tocsr()
+            return sparse.hstack([kb.transform(X[num].fillna(med)), oh.transform(X[disc].astype(str))]).tocsr()
 
         m = LogisticRegression(**params, random_state=seed).fit(enc(X_tr), y_tr)
         return m.predict_proba(enc(X_va))[:, 1], m.predict_proba(enc(X_te))[:, 1], int(m.n_iter_[0]), None
@@ -215,17 +218,20 @@ def main(config_path):
           f"cat {cat_cols}", flush=True)
 
     seeds = cfg.get("seeds", [42])
-    runs, imp = [], None
+    # seed_avg: true면 대표값이 첫 seed가 아니라 모든 seed의 확률 평균이다 (OOF·test 모두). 학습 곡선·중요도는 첫 seed
+    seed_avg = bool(cfg.get("seed_avg", False))
+    runs, imp, saved = [], None, None
+    oof_sum, pred_sum = 0.0, 0.0
     for s in seeds:
         oof, pred, fold_auc, iters, fold_curves, sec, gains = run_seed(cfg, s, X, y, fold, X_te, cat_cols, te, keep)
         oof = oof[:n]
+        oof_sum, pred_sum = oof_sum + oof, pred_sum + pred
         auc = competition_metric(y[:n], oof)
         print(f"seed {s}: OOF AUC {auc:.5f} · fold std {np.std(fold_auc):.5f} · {sec / 60:.1f}분", flush=True)
         runs.append(dict(seed=s, oof_auc=auc, fold_auc=fold_auc, fold_std=float(np.std(fold_auc)),
                          iters=iters, minutes=round(sec / 60, 2)))
-        if len(runs) == 1:  # 대표값은 첫 seed
-            np.save(exp_dir / "oof.npy", oof.astype(np.float32))
-            np.save(exp_dir / "pred.npy", pred.astype(np.float32))
+        if len(runs) == 1:  # 대표값은 첫 seed (seed_avg면 아래에서 평균으로 바꾼다)
+            saved = (oof, pred)
             if col_group and all(gains):
                 imp = importance_table(gains, col_group)
                 imp.to_csv(exp_dir / "importance.csv", index=False)
@@ -234,12 +240,22 @@ def main(config_path):
                 stop = cfg["model"].get("early_stopping_metric", "auc")
                 curves.plot(fold_curves, iters, f"{exp_id} · seed {s} · stop on valid {stop} · OOF AUC {auc:.5f}",
                             exp_dir / "curves.png")
-            if exp_dir.parent == ROOT / "exp":  # exp/ 밖에서 돌린 검증용 실행은 제출 파일을 만들지 않는다
-                sub_dir = ROOT / "sub"
-                sub_dir.mkdir(exist_ok=True)
-                pd.DataFrame({"id": load_test_ids(), "is_fraud": pred}).to_csv(sub_dir / f"{exp_id}.csv", index=False)
 
     main_run = runs[0]
+    if seed_avg:
+        saved = (oof_sum / len(seeds), pred_sum / len(seeds))
+        n_folds = int(fold.max()) + 1
+        fa = [competition_metric(y[:n][fold[:n] == k], saved[0][fold[:n] == k]) for k in range(n_folds)]
+        main_run = dict(main_run, oof_auc=competition_metric(y[:n], saved[0]), fold_auc=fa,
+                        fold_std=float(np.std(fa)), minutes=round(sum(r["minutes"] for r in runs), 2))
+        print(f"seed 평균 {len(seeds)}개: OOF AUC {main_run['oof_auc']:.5f}", flush=True)
+    np.save(exp_dir / "oof.npy", saved[0].astype(np.float32))
+    np.save(exp_dir / "pred.npy", saved[1].astype(np.float32))
+    if exp_dir.parent == ROOT / "exp":  # exp/ 밖에서 돌린 검증용 실행은 제출 파일을 만들지 않는다
+        sub_dir = ROOT / "sub"
+        sub_dir.mkdir(exist_ok=True)
+        pd.DataFrame({"id": load_test_ids(), "is_fraud": saved[1]}).to_csv(sub_dir / f"{exp_id}.csv", index=False)
+
     metrics = dict(
         exp_id=exp_id,
         oof_auc=round(main_run["oof_auc"], 5),
@@ -249,6 +265,8 @@ def main(config_path):
         iters=main_run["iters"],
         seeds=[dict(seed=r["seed"], oof_auc=round(r["oof_auc"], 5), minutes=r["minutes"]) for r in runs],
     )
+    if seed_avg:
+        metrics["seed_avg"] = len(seeds)
     if imp is not None:
         metrics["n_features"] = len(imp)
         metrics["group_gain_share"] = {g: round(float(v), 5) for g, v in

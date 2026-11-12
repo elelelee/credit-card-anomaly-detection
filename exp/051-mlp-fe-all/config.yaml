@@ -1,0 +1,22 @@
+exp_id: 051-mlp-fe-all
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 041에서 바꾼 것: model만 (얕은 XGBoost → 021의 MLP, 설정은 021과 같다). 피처와 target encoding은 041과 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, orig, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: nn               # src/nn.py. 결측(orig_te_x* 6열)은 변환 뒤 0
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    hidden: [256, 128]
+    dropout: 0.3
+    emb_dim_max: 8
+    lr: 0.002
+    weight_decay: 0.00001
+    batch_size: 4096
+    max_epochs: 40
+    onehot_max_unique: 30
