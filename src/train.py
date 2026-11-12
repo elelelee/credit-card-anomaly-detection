@@ -6,6 +6,12 @@ curves.png는 대표 seed의 fold별 학습 곡선(검증·학습 AUC, logloss)�
 
 seeds가 여러 개면 첫 seed의 결과가 대표값(oof.npy, pred.npy, OOF AUC)이고
 나머지는 변동폭 측정용으로 metrics.json의 seed별 OOF AUC에만 남긴다.
+
+피처 관련 config 키:
+- features: 타깃을 보지 않는 피처 그룹 목록 (src/features.py GROUPS)
+- target_enc: {smooth: 30} — fold 안에서 다시 계산하는 target encoding을 붙인다 (src/target_enc.py)
+- feature_keep: {from: exp/<exp_id>/importance.csv, ...} — 그 중요도 표에서 고른 피처만 쓴다 (src/features.py select_features)
+GBDT는 fold 평균 피처 중요도(gain)를 importance.csv로 남기고, 그룹별 비중을 metrics.json에 적는다.
 """
 import json
 import sys
@@ -19,15 +25,16 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import curves  # noqa: E402
 from data import ROOT, load_features, load_stack_features, load_test_ids  # noqa: E402
-from features import add_features  # noqa: E402
+from features import add_features, select_features  # noqa: E402
 from metric import competition_metric  # noqa: E402
 
 
-def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
+def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
     """모델 1개를 학습하고 (valid 예측, test 예측, 사용한 트리 수, 학습 곡선)을 돌려준다.
 
     early stopping은 검증 fold로만 판단하고, 기준 지표는 config의 early_stopping_metric(auc 기본 | logloss)이다.
     학습셋 곡선은 기록용이고 멈추는 데 쓰지 않는다.
+    out에 dict를 넘기면 GBDT는 out["gain"]에 {피처: 그 피처로 나눈 분할들의 gain 합}을 담는다.
     """
     kind = cfg["type"]
     params = dict(cfg.get("params", {}))
@@ -45,6 +52,8 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
               # first_metric_only: 목록의 첫 지표로 멈춘다
               eval_metric="auc" if es_metric == "auc" else ["binary_logloss", "auc"],
               callbacks=[lgb.early_stopping(es, first_metric_only=True, verbose=False)])
+        if out is not None:
+            out["gain"] = dict(zip(m.feature_name_, m.booster_.feature_importance("gain").tolist()))
         return (m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1], int(m.best_iteration_),
                 curves.from_lgbm(m.evals_result_))
 
@@ -56,6 +65,8 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
                               eval_metric=["logloss", "auc"] if es_metric == "auc" else ["auc", "logloss"])
         # XGBoost는 마지막 eval set(검증)의 마지막 지표로 early stopping한다
         m.fit(X_tr, y_tr, eval_set=[(X_tr, y_tr), (X_va, y_va)], verbose=False)
+        if out is not None:  # 한 번도 쓰이지 않은 피처는 빠져 있다
+            out["gain"] = m.get_booster().get_score(importance_type="total_gain")
         return (m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1], int(m.best_iteration) + 1,
                 curves.from_xgb(m.evals_result()))
 
@@ -126,23 +137,44 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
     raise ValueError(f"알 수 없는 model.type: {kind}")
 
 
-def run_seed(cfg, seed, X, y, fold, X_te, cat_cols):
+def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None):
+    """te: NestedTE. 있으면 fold마다 target encoding 열을 다시 계산해 붙인다. keep: 남길 열 이름 집합."""
     n_folds = int(fold.max()) + 1
     oof = np.zeros(len(X), dtype=np.float64)
     pred = np.zeros(len(X_te), dtype=np.float64)
-    fold_auc, iters, fold_curves = [], [], []
+    fold_auc, iters, fold_curves, gains = [], [], [], []
     t0 = time.time()
     for k in range(n_folds):
         tr_idx, va_idx = np.where(fold != k)[0], np.where(fold == k)[0]
-        p_va, p_te, it, cv = fit_predict(cfg["model"], seed, X.iloc[tr_idx], y[tr_idx],
-                                     X.iloc[va_idx], y[va_idx], X_te, cat_cols)
+        X_tr, X_va, X_te_k = X.iloc[tr_idx], X.iloc[va_idx], X_te
+        if te is not None:
+            T_tr, T_va, T_te = te.fold_features(k, keep)
+            X_tr = pd.concat([X_tr.reset_index(drop=True), T_tr], axis=1)
+            X_va = pd.concat([X_va.reset_index(drop=True), T_va], axis=1)
+            X_te_k = pd.concat([X_te, T_te], axis=1)
+            del T_tr, T_va, T_te
+        out = {}
+        p_va, p_te, it, cv = fit_predict(cfg["model"], seed, X_tr, y[tr_idx], X_va, y[va_idx], X_te_k, cat_cols,
+                                         out=out)
+        del X_tr, X_va, X_te_k
         oof[va_idx] = p_va
         pred += p_te / n_folds
         fold_auc.append(competition_metric(y[va_idx], p_va))
         iters.append(it)
         fold_curves.append(cv)
+        gains.append(out.get("gain"))
         print(f"  seed {seed} fold {k}: AUC {fold_auc[-1]:.5f} · iters {it} · {time.time() - t0:.0f}s", flush=True)
-    return oof, pred, fold_auc, iters, fold_curves, time.time() - t0
+    return oof, pred, fold_auc, iters, fold_curves, time.time() - t0, gains
+
+
+def importance_table(gains, col_group):
+    """fold별 gain을 비중으로 바꿔 평균한 표. 열: feature, group, gain_share, n_folds(그 피처를 쓴 fold 수)."""
+    rows = []
+    for name, group in col_group.items():
+        share = [g.get(name, 0.0) / sum(g.values()) for g in gains]
+        rows.append(dict(feature=name, group=group, gain_share=float(np.mean(share)),
+                         n_folds=int(sum(s > 0 for s in share))))
+    return pd.DataFrame(rows).sort_values("gain_share", ascending=False).reset_index(drop=True)
 
 
 def main(config_path):
@@ -152,18 +184,35 @@ def main(config_path):
     exp_id = cfg["exp_id"]
     assert exp_dir.name == exp_id, f"config의 exp_id({exp_id})와 디렉토리명({exp_dir.name})이 다르다"
 
+    te, keep, col_group = None, None, {}
     if "stack" in cfg:  # 스태킹 2단계: 입력이 1단계 멤버의 OOF 예측 (src/data.py load_stack_features)
         X, y, fold, X_te, cat_cols = load_stack_features(cfg["stack"])
     else:
         X, y, fold, X_te, cat_cols = load_features(cfg.get("data", "train"))
-        X, X_te, cat_cols = add_features(X, X_te, cat_cols, cfg.get("features", "raw"))
+        if "target_enc" in cfg:  # 키는 원본 24개에서만 만든다. 파생 열을 붙이기 전에 fold별 합·개수 표를 만들어 둔다
+            from target_enc import NestedTE
+
+            te = NestedTE(pd.concat([X, X_te], ignore_index=True), y, fold, cfg["target_enc"].get("smooth", 30.0))
+        X, X_te, cat_cols, col_group = add_features(X, X_te, cat_cols, cfg.get("features", "raw"),
+                                                    return_groups=True)
+        if te is not None:
+            col_group.update({c: "te" for c in te.columns})
+        if "feature_keep" in cfg:
+            rule = cfg["feature_keep"]
+            keep = set(select_features(pd.read_csv(ROOT / rule["from"]), rule))
+            X, X_te = X[[c for c in X.columns if c in keep]], X_te[[c for c in X_te.columns if c in keep]]
+            cat_cols = [c for c in cat_cols if c in keep]
+            col_group = {c: g for c, g in col_group.items() if c in keep}
+            (exp_dir / "features.txt").write_text("\n".join(col_group) + "\n", encoding="utf-8")
     n = int((fold >= 0).sum())  # 대회 행 수. 원본 행(fold -1)은 뒤에 붙어 학습에만 쓰이고 OOF·점수에서 빠진다
-    print(f"{exp_id}: train {X.shape}, test {X_te.shape}, cat {cat_cols}", flush=True)
+    n_te_cols = sum(g == "te" for g in col_group.values())
+    print(f"{exp_id}: train {X.shape}, test {X_te.shape}, fold마다 붙는 target encoding 열 {n_te_cols}, "
+          f"cat {cat_cols}", flush=True)
 
     seeds = cfg.get("seeds", [42])
-    runs = []
+    runs, imp = [], None
     for s in seeds:
-        oof, pred, fold_auc, iters, fold_curves, sec = run_seed(cfg, s, X, y, fold, X_te, cat_cols)
+        oof, pred, fold_auc, iters, fold_curves, sec, gains = run_seed(cfg, s, X, y, fold, X_te, cat_cols, te, keep)
         oof = oof[:n]
         auc = competition_metric(y[:n], oof)
         print(f"seed {s}: OOF AUC {auc:.5f} · fold std {np.std(fold_auc):.5f} · {sec / 60:.1f}분", flush=True)
@@ -172,6 +221,9 @@ def main(config_path):
         if len(runs) == 1:  # 대표값은 첫 seed
             np.save(exp_dir / "oof.npy", oof.astype(np.float32))
             np.save(exp_dir / "pred.npy", pred.astype(np.float32))
+            if col_group and all(gains):
+                imp = importance_table(gains, col_group)
+                imp.to_csv(exp_dir / "importance.csv", index=False)
             if any(fold_curves):
                 curves.save(fold_curves, exp_dir / "curves.npz")
                 stop = cfg["model"].get("early_stopping_metric", "auc")
@@ -192,6 +244,11 @@ def main(config_path):
         iters=main_run["iters"],
         seeds=[dict(seed=r["seed"], oof_auc=round(r["oof_auc"], 5), minutes=r["minutes"]) for r in runs],
     )
+    if imp is not None:
+        metrics["n_features"] = len(imp)
+        metrics["group_gain_share"] = {g: round(float(v), 5) for g, v in
+                                       imp.groupby("group")["gain_share"].sum().sort_values(ascending=False).items()}
+        metrics["group_n_features"] = {g: int(v) for g, v in imp.groupby("group").size().items()}
     if len(runs) > 1:
         metrics["seed_std"] = round(float(np.std([r["oof_auc"] for r in runs], ddof=1)), 5)
     (exp_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")

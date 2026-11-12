@@ -1,12 +1,19 @@
 """파생 피처 그룹. config.yaml의 `features` 목록으로 고른다 (예: [raw, ratio, freq]).
 
 `raw`는 원본 24개 그대로이고 항상 포함된다. 나머지 그룹은 원본 위에 열을 덧붙인다.
-모든 그룹은 타깃을 보지 않는다. freq는 train+test 합집합에서 값 등장 횟수를 센다.
+이 파일의 그룹은 대회 타깃을 보지 않는다 (train+test 합집합의 값·빈도만 쓴다). `orig` 그룹만 원본 데이터셋의
+타깃을 쓰는데, 대회 행의 타깃이 아니므로 fold 누출이 없다.
+대회 타깃을 쓰는 target encoding은 fold마다 다시 계산해야 하므로 여기 두지 않고 `src/target_enc.py`에 둔다.
+그쪽이 쓰는 그룹 키(범주·자릿수·구간 조합)는 이 파일의 `te_keys`가 만든다.
 """
 from itertools import combinations
 
 import numpy as np
 import pandas as pd
+
+from data import ROOT, RAW
+
+PROC = ROOT / "data" / "processed"
 
 BOOL_COLS = ["is_foreign_transaction", "is_new_merchant", "used_vpn", "ip_country_mismatch",
              "billing_shipping_mismatch", "is_ai_generated_scam_attempt"]
@@ -16,6 +23,112 @@ FREQ_COLS = ["amount_usd", "account_balance_usd", "distance_from_home_km", "hour
 DIGIT_COLS = {"hours_since_last_txn": ("dec1", 1), "amount_usd": ("dec1", 1),
               "distance_from_home_km": ("dec1", 1), "account_balance_usd": ("tens", -1)}
 
+CATS = ["merchant_category", "card_type", "auth_method", "channel", "device_type"]
+CENT2 = ["amount_usd", "hours_since_last_txn", "distance_from_home_km", "account_balance_usd"]  # 소수 2자리
+SCORE1 = ["velocity_score", "merchant_risk_score"]  # 소수 1자리
+CONT = CENT2 + SCORE1
+INT_COLS = ["txn_count_last_24h", "cvv_retry_count", "prior_disputes", "customer_age", "card_age_months",
+            "time_of_day_hour", "day_of_week"]
+RAW24 = CONT + INT_COLS + CATS + BOOL_COLS
+S = {"amount_usd": "amt", "hours_since_last_txn": "hrs", "distance_from_home_km": "dist",
+     "account_balance_usd": "bal", "velocity_score": "vel", "merchant_risk_score": "mrisk",
+     "txn_count_last_24h": "txn", "cvv_retry_count": "cvv", "prior_disputes": "disp", "customer_age": "age",
+     "card_age_months": "cardage", "time_of_day_hour": "hour", "day_of_week": "dow",
+     "merchant_category": "mcat", "card_type": "card", "auth_method": "auth", "channel": "chan",
+     "device_type": "dev"}
+INV_S = {v: k for k, v in S.items()}
+# 자릿수 위치: 값을 최소 단위 정수(센트, 0.1점, 1)로 바꾼 뒤의 자리 번호. 이름의 m2는 10^-2 자리, p1은 10^1 자리
+DIGIT_POS = {"amount_usd": [0, 1, 2, 3, 4], "hours_since_last_txn": [0, 1, 2, 3],
+             "distance_from_home_km": [0, 1, 2, 3], "account_balance_usd": [0, 1, 2, 3, 4, 5, 6],
+             "velocity_score": [0, 1, 2], "merchant_risk_score": [0, 1, 2],
+             "customer_age": [0, 1], "card_age_months": [0, 1]}
+KEY4 = ["hrs_dg_m1", "amt_dg_m1", "dist_dg_m1", "bal_dg_p1"]  # `digit` 그룹의 4개와 같은 자리
+
+
+# ---------------------------------------------------------------- 공용 부품
+
+def _units(df, c):
+    """값을 최소 단위 정수로. 소수 2자리는 센트, 소수 1자리 점수는 0.1점 단위. float32 오차는 반올림으로 사라진다."""
+    x = df[c].to_numpy(np.float64)
+    if c in CENT2:
+        return np.round(x * 100).astype(np.int64)
+    if c in SCORE1:
+        return np.round(x * 10).astype(np.int64)
+    return np.round(x).astype(np.int64)
+
+
+def _digit_name(c, p):
+    e = p - (2 if c in CENT2 else 1 if c in SCORE1 else 0)
+    return f"{S[c]}_dg_{'m' if e < 0 else 'p'}{abs(e)}"
+
+
+def _qbin(x, q):
+    """train+test 분위수 q구간 번호. 같은 값이 몰린 경계는 합친다."""
+    edges = np.unique(np.quantile(x, np.linspace(0, 1, q + 1)[1:-1]))
+    return np.searchsorted(edges, x, side="right").astype(np.int32)
+
+
+class _Parts(dict):
+    """조합 키를 만들 때 쓰는 정수 코드 부품. 이름으로 꺼낼 때 처음 한 번만 계산한다.
+
+    mcat 등 범주 약칭 · txn 등 정수 약칭 · boolpat(bool 6개의 2진 패턴) · <약칭>_dg_<자리> ·
+    <약칭>_frac2(소수 두 자리 00~99) · q<구간 수>_<약칭>(분위수 구간) · x_<약칭>(값 그대로)
+    """
+
+    def __init__(self, df):
+        super().__init__()
+        self.df = df
+
+    def __missing__(self, name):
+        df = self.df
+        if name == "boolpat":
+            v = sum(df[b].to_numpy(np.int32) << i for i, b in enumerate(BOOL_COLS))
+        elif "_dg_" in name:
+            s, place = name.split("_dg_")
+            c = INV_S[s]
+            e = int(place[1:]) * (-1 if place[0] == "m" else 1)
+            p = e + (2 if c in CENT2 else 1 if c in SCORE1 else 0)
+            v = (_units(df, c) // 10 ** p) % 10
+        elif name.endswith("_frac2"):
+            v = _units(df, INV_S[name[:-6]]) % 100
+        elif name.startswith("x_"):
+            v = np.unique(_units(df, INV_S[name[2:]]), return_inverse=True)[1]
+        elif name[0] == "q" and name[1].isdigit():
+            q, s = name[1:].split("_", 1)
+            v = _qbin(df[INV_S[s]].to_numpy(np.float64), int(q))
+        elif INV_S[name] in CATS:
+            v = df[INV_S[name]].cat.codes.to_numpy()
+        else:
+            v = _units(df, INV_S[name])
+        self[name] = v = np.asarray(v).astype(np.int32)
+        return v
+
+    def combo(self, names):
+        """부품 여러 개를 하나의 정수 코드로 (혼합 기수)."""
+        code = np.zeros(len(self.df), dtype=np.int64)
+        for nm in names:
+            a = self[nm]
+            code = code * (int(a.max()) + 1) + a
+        return code
+
+
+def _frame(d, index):
+    return pd.DataFrame({k: np.asarray(v, dtype=np.float32) for k, v in d.items()}, index=index)
+
+
+def _cached(name, df, build):
+    """느린 그룹(모델·군집 기반)은 data/processed/에 저장해 두고 다시 쓴다. 행 수가 다르면 따로 저장한다."""
+    path = PROC / f"fe_{name}_{len(df)}.npz"  # parquet은 Smart App Control이 pyarrow DLL을 막아 쓰지 못한다
+    if path.exists():
+        z = np.load(path)
+        return pd.DataFrame(z["values"], columns=list(z["columns"]), index=df.index)
+    f = build()
+    PROC.mkdir(parents=True, exist_ok=True)
+    np.savez(path, values=f.to_numpy(np.float32), columns=np.array(f.columns, dtype=str))
+    return f
+
+
+# ---------------------------------------------------------------- 기존 그룹 (007~012, 039가 쓴다. 바꾸지 않는다)
 
 def _ratio(df, cat_cols):
     """도메인 비율·곱. 트리가 여러 분할로 근사해야 하는 관계를 열 하나로 준다."""
@@ -63,11 +176,420 @@ def _digit(df, cat_cols):
     return f, []
 
 
-GROUPS = {"ratio": _ratio, "freq": _freq, "catcombo": _catcombo, "digit": _digit}
+# ---------------------------------------------------------------- 자릿수
+
+def _digit_all(df, cat_cols):
+    """`digit`의 4개를 뺀 나머지 모든 자리 숫자 26개 (센트 자리부터 만의 자리까지, 점수·나이·카드 나이 포함)."""
+    p = _Parts(df)
+    names = [_digit_name(c, k) for c, ks in DIGIT_POS.items() for k in ks]
+    return _frame({n: p[n] for n in names if n not in KEY4}, df.index), []
 
 
-def add_features(X, X_te, cat_cols, groups):
-    """train/test에 같은 방식으로 그룹 피처를 붙인다. (X, X_te, cat_cols)를 돌려준다."""
+def _digitx(df, cat_cols):
+    """자릿수에서 파생한 값. 숫자를 고르는 기준에 타깃을 쓰지 않는다 (어느 숫자가 위험한지는 target encoding이 배운다)."""
+    p = _Parts(df)
+    f = {}
+    for c in CENT2:
+        s, u = S[c], _units(df, c)
+        f[f"{s}_frac2"] = u % 100                                    # 소수 두 자리 00~99
+        f[f"{s}_cents0"] = u % 10 == 0                               # 센트 자리 0
+        f[f"{s}_whole"] = u % 100 == 0                               # 소수부 .00
+        f[f"{s}_rep"] = u % 10 == (u // 10) % 10                     # 소수 두 자리가 같은 숫자
+        f[f"{s}_dgsum"] = sum((u // 10 ** k) % 10 for k in range(8))  # 모든 자리 숫자의 합
+        f[f"{s}_tz"] = sum(u % 10 ** k == 0 for k in range(1, 7))     # 끝에 붙은 0의 개수
+    ub = _units(df, "account_balance_usd")
+    f["bal_int2"] = (ub // 100) % 100    # 잔고 정수부 끝 두 자리
+    f["bal_int3"] = (ub // 100) % 1000   # 잔고 정수부 끝 세 자리
+    k4 = np.stack([p[n] for n in KEY4], axis=1)
+    srt = np.sort(k4, axis=1)
+    f["k4_sum"], f["k4_max"], f["k4_min"] = k4.sum(1), k4.max(1), k4.min(1)
+    f["k4_nuniq"] = 1 + (np.diff(srt, axis=1) != 0).sum(1)
+    f["k4_eqpairs"] = sum(k4[:, i] == k4[:, j] for i, j in combinations(range(4), 2))
+    f["k4_even"] = (k4 % 2 == 0).sum(1)
+    f["k4_ge5"] = (k4 >= 5).sum(1)
+    cents = np.stack([p[_digit_name(c, 0)] for c in CENT2], axis=1)
+    dec1 = np.stack([p[_digit_name(c, 1)] for c in CENT2], axis=1)
+    f["cents_sum"] = cents.sum(1)
+    f["frac_sum"] = cents.sum(1) + dec1.sum(1)
+    f["cents0_cnt"] = (cents == 0).sum(1)
+    f["whole_cnt"] = ((cents == 0) & (dec1 == 0)).sum(1)
+    return _frame(f, df.index), []
+
+
+# ---------------------------------------------------------------- 산술·순환·경계
+
+def _arith(df, cat_cols):
+    """수치 7개의 모든 쌍 곱·비율(`ratio`에 이미 있는 쌍 제외)과 횟수 변수와의 곱."""
+    cols = ["amount_usd", "account_balance_usd", "distance_from_home_km", "hours_since_last_txn",
+            "velocity_score", "merchant_risk_score", "txn_count_last_24h"]
+    eps = {"hours_since_last_txn": 0.01, "distance_from_home_km": 0.01, "velocity_score": 0.1,
+           "merchant_risk_score": 0.1, "txn_count_last_24h": 1.0, "account_balance_usd": 0.0}
+    x = {c: df[c].to_numpy(np.float64) for c in cols + ["cvv_retry_count", "prior_disputes", "customer_age",
+                                                        "card_age_months"]}
+    in_ratio = {("amount_usd", "account_balance_usd"), ("distance_from_home_km", "hours_since_last_txn"),
+                ("hours_since_last_txn", "txn_count_last_24h"), ("amount_usd", "txn_count_last_24h")}
+    f = {}
+    for a, b in combinations(cols, 2):
+        if (a, b) != ("velocity_score", "merchant_risk_score"):
+            f[f"{S[a]}_x_{S[b]}"] = x[a] * x[b]
+        if (a, b) not in in_ratio:
+            f[f"{S[a]}_div_{S[b]}"] = x[a] / (x[b] + eps[b])
+    for k in ["cvv_retry_count", "prior_disputes"]:
+        for c in ["amount_usd", "velocity_score", "merchant_risk_score", "distance_from_home_km",
+                  "txn_count_last_24h"]:
+            f[f"{S[k]}_x_{S[c]}"] = x[k] * x[c]
+    f["bal_minus_amt"] = x["account_balance_usd"] - x["amount_usd"]
+    f["amt_gt_bal"] = x["amount_usd"] > x["account_balance_usd"]
+    f["cvv_plus_disp"] = x["cvv_retry_count"] + x["prior_disputes"]
+    f["age_at_card_open"] = x["customer_age"] - x["card_age_months"] / 12
+    return _frame(f, df.index), []
+
+
+def _cyc(df, cat_cols):
+    """시각·요일의 순환 표현과 주간 시각(0~167)."""
+    h = df["time_of_day_hour"].to_numpy(np.float64)
+    d = df["day_of_week"].to_numpy(np.float64)
+    hw = d * 24 + h
+    f = {"hour_sin": np.sin(2 * np.pi * h / 24), "hour_cos": np.cos(2 * np.pi * h / 24),
+         "dow_sin": np.sin(2 * np.pi * d / 7), "dow_cos": np.cos(2 * np.pi * d / 7),
+         "hourweek": hw, "hourweek_sin": np.sin(2 * np.pi * hw / 168), "hourweek_cos": np.cos(2 * np.pi * hw / 168),
+         "hour_block6": h // 6, "is_night": h < 6}
+    return _frame(f, df.index), []
+
+
+def _flag(df, cat_cols):
+    """경계값 몰림(EDA.md `경계값 몰림`) 지시변수와 bool·횟수 조합 코드."""
+    p = _Parts(df)
+    f = {"vel_is0": df["velocity_score"] == 0, "mrisk_is0": df["merchant_risk_score"] == 0,
+         "mrisk_is100": df["merchant_risk_score"] == 100,
+         "hrs_is_min": _units(df, "hours_since_last_txn") == 1, "amt_is_min": _units(df, "amount_usd") == 100,
+         "cvv_pos": df["cvv_retry_count"] > 0, "cvv_ge2": df["cvv_retry_count"] >= 2,
+         "disp_pos": df["prior_disputes"] > 0, "txn_is0": df["txn_count_last_24h"] == 0,
+         "boolpat": p["boolpat"], "cvv_disp": p.combo(["cvv", "disp"]),
+         "cvv_boolpat": p.combo(["cvv", "boolpat"])}
+    f["boundary_cnt"] = sum(np.asarray(f[k], dtype=np.int32) for k in
+                            ["vel_is0", "mrisk_is0", "mrisk_is100", "hrs_is_min", "amt_is_min", "txn_is0"])
+    return _frame(f, df.index), []
+
+
+# ---------------------------------------------------------------- 조합 빈도
+
+def _count_keys():
+    keys = {}
+    cats = [S[c] for c in CATS]
+    cont = [S[c] for c in CONT]
+    for r in (2, 3):
+        for names in combinations(cats, r):
+            keys["_".join(names)] = list(names)
+    keys["cat5"] = cats
+    keys["boolpat"] = ["boolpat"]
+    keys["hour_dow"] = ["hour", "dow"]
+    keys["k4"] = KEY4
+    for c in CENT2:
+        keys[f"{S[c]}_frac2"] = [f"{S[c]}_frac2"]
+    keys["age_cardage"] = ["age", "cardage"]
+    keys["cvv_disp_boolpat"] = ["cvv", "disp", "boolpat"]
+    for a, b in combinations(cont, 2):           # 10×10 구간의 2차원 밀도
+        keys[f"q10{a}_q10{b}"] = [f"q10_{a}", f"q10_{b}"]
+    for a, b in [("hrs", "dist"), ("vel", "mrisk")]:   # 값 그대로의 쌍
+        keys[f"x{a}_x{b}"] = [f"x_{a}", f"x_{b}"]
+    keys["xvel_txn"] = ["x_vel", "txn"]
+    keys["xmrisk_mcat"] = ["x_mrisk", "mcat"]
+    keys["xamt_mcat"] = ["x_amt", "mcat"]
+    for c in cats:
+        keys[f"{c}_hour"] = [c, "hour"]
+    return keys
+
+
+def _count(df, cat_cols):
+    """조합 키의 등장 횟수 (train+test). 범주 조합을 category 열 대신 숫자 하나로 준다 (`009`의 대안)."""
+    p = _Parts(df)
+    f = {}
+    for name, parts in _count_keys().items():
+        _, inv, cnt = np.unique(p.combo(parts), return_inverse=True, return_counts=True)
+        f[f"cnt_{name}"] = cnt[inv]
+    return _frame(f, df.index), []
+
+
+# ---------------------------------------------------------------- 원본 데이터 참조
+
+def _load_orig(df):
+    og = pd.read_csv(RAW / "original" / "credit_card_fraud_2026.csv")
+    y = og["is_fraud"].to_numpy(np.float64)
+    o = pd.DataFrame(index=og.index)
+    for c in RAW24:
+        if c in CATS:
+            o[c] = pd.Categorical(og[c], categories=df[c].cat.categories)
+        elif c in BOOL_COLS:
+            o[c] = og[c].astype(np.int8)
+        else:
+            o[c] = og[c].astype(np.float32)
+    return o, y
+
+
+def _orig(df, cat_cols):
+    """원본 데이터셋(20,000행)을 기준표로 쓴다. 블로그의 'orig_price' 기법.
+
+    값이 원본에 있는가 · 원본에서 그 값(수준)의 사기율 · 대회/원본 밀도 비 · 원본만으로 학습한 모델의 예측 ·
+    원본 행처럼 보이는 정도(대회 대 원본 구분 모델의 fold 밖 확률).
+    """
+    import lightgbm as lgb
+
+    def build():
+        o, yo = _load_orig(df)
+        prior = yo.mean()
+        f = {}
+        for c in CONT:                                   # 값 그대로를 키로
+            s, u, uo = S[c], _units(df, c), _units(o, c)
+            g = pd.DataFrame({"u": uo, "y": yo}).groupby("u")["y"].agg(["sum", "count"])
+            n = pd.Series(u).map(g["count"]).to_numpy()
+            sm = pd.Series(u).map(g["sum"]).to_numpy()
+            f[f"orig_has_{s}"] = ~np.isnan(n)
+            f[f"orig_cnt_{s}"] = np.nan_to_num(n)
+            f[f"orig_te_x{s}"] = (sm + prior * 5) / (n + 5)   # 원본에 없는 값은 NaN으로 둔다
+            edges = np.unique(np.quantile(df[c].to_numpy(np.float64), np.linspace(0, 1, 51)[1:-1]))
+            b, bo = np.searchsorted(edges, df[c].to_numpy(np.float64), side="right"), \
+                np.searchsorted(edges, o[c].to_numpy(np.float64), side="right")
+            share = np.bincount(b, minlength=len(edges) + 1) / len(b)
+            share_o = np.bincount(bo, minlength=len(edges) + 1) / len(bo)
+            f[f"orig_dens_{s}"] = np.log((share + 1e-4) / (share_o + 1e-4))[b]
+
+        def level_te(code, code_o, n_levels, m=20):
+            ok = code_o >= 0
+            sm = np.bincount(code_o[ok], weights=yo[ok], minlength=n_levels)
+            n = np.bincount(code_o[ok], minlength=n_levels)
+            return ((sm + prior * m) / (n + m))[code]
+
+        def codes(frame, c):
+            return frame[c].cat.codes.to_numpy(np.int64) if c in CATS else _units(frame, c)
+
+        for c in CATS + INT_COLS + BOOL_COLS:            # 수준별 원본 사기율
+            a, ao = codes(df, c), codes(o, c)
+            f[f"orig_te_{S.get(c, c)}"] = level_te(a, ao, int(max(a.max(), ao.max())) + 1)
+        for c1, c2 in combinations(CATS, 2):
+            L = len(df[c2].cat.categories)
+            a = codes(df, c1) * L + codes(df, c2)
+            ao = np.where((codes(o, c1) >= 0) & (codes(o, c2) >= 0), codes(o, c1) * L + codes(o, c2), -1)
+            f[f"orig_te_{S[c1]}_{S[c2]}"] = level_te(a, ao, len(df[c1].cat.categories) * L)
+
+        params = dict(n_estimators=300, learning_rate=0.05, num_leaves=7, min_child_samples=50, subsample=0.8,
+                      subsample_freq=1, colsample_bytree=0.7, n_jobs=8, verbose=-1, random_state=0)
+        m = lgb.LGBMClassifier(**params).fit(o[RAW24], yo)
+        f["orig_model_pred"] = m.predict_proba(df[RAW24])[:, 1]
+        # 대회 행 대 원본 행 구분. 대회 행은 5개 묶음으로 나눠 자기 묶음을 빼고 학습한 모델로 예측한다
+        rng = np.random.default_rng(0)
+        part = rng.integers(0, 5, len(df))
+        like = np.zeros(len(df))
+        for j in range(5):
+            tr = np.where(part != j)[0]
+            tr = rng.choice(tr, 100_000, replace=False)
+            Xa = pd.concat([df[RAW24].iloc[tr], o[RAW24]], ignore_index=True)
+            ya = np.r_[np.zeros(len(tr)), np.ones(len(o))]
+            like[part == j] = lgb.LGBMClassifier(**params).fit(Xa, ya).predict_proba(df[RAW24].iloc[part == j])[:, 1]
+        f["orig_likeness"] = like
+        return _frame(f, df.index)
+
+    return _cached("orig_v1", df, build), []
+
+
+# ---------------------------------------------------------------- 그룹 통계
+
+def _grpstat(df, cat_cols, min_eta2=0.002, max_pairs=12):
+    """groupby(키)[값]의 평균과 그 안에서의 상대 위치 (z 점수, 평균 대비 비, 그룹 내 순위).
+
+    이 데이터는 대부분의 컬럼이 서로 독립이라(EDA.md `변수 간 관계`) 모든 (키, 값) 쌍을 만들면 키를 다시 쓴 열만 늘어난다.
+    그래서 키가 값의 분산을 설명하는 비율(eta², 타깃 미사용)이 min_eta2를 넘는 쌍만 남긴다.
+    """
+    p = _Parts(df)
+    keys = [S[c] for c in CATS + INT_COLS] + ["boolpat"] + [f"q20_{S[c]}" for c in CONT]
+    scored = []
+    for c in CONT:
+        x = df[c].to_numpy(np.float64)
+        for k in keys:
+            if k.endswith("_" + S[c]):
+                continue
+            n = np.bincount(p[k])
+            mean = np.bincount(p[k], weights=x) / np.maximum(n, 1)
+            eta2 = (n * (mean - x.mean()) ** 2).sum() / len(x) / x.var()
+            if eta2 >= min_eta2:
+                scored.append((eta2, k, c))
+    f = {}
+    for eta2, k, c in sorted(scored, reverse=True)[:max_pairs]:
+        x, g = df[c].to_numpy(np.float64), p[k]
+        n = np.maximum(np.bincount(g), 1)
+        g_mean = np.bincount(g, weights=x) / n
+        g_std = np.sqrt(np.maximum(np.bincount(g, weights=x * x) / n - g_mean ** 2, 0))
+        mean, std = g_mean[g], g_std[g]
+        name = f"{S[c]}_by_{k}"
+        f[f"gmean_{name}"] = mean
+        f[f"gz_{name}"] = (x - mean) / np.where(std > 0, std, np.nan)
+        f[f"gratio_{name}"] = x / np.where(mean > 0, mean, np.nan)
+        f[f"grank_{name}"] = pd.Series(x).groupby(g).rank(pct=True).to_numpy()
+        print(f"  grpstat: {name} eta2 {eta2:.4f}", flush=True)
+    return _frame(f, df.index), []
+
+
+# ---------------------------------------------------------------- 모델 기반 (타깃 미사용)
+
+def _resid(df, cat_cols):
+    """다른 23개 피처로 한 피처를 예측한 값과 실제 값의 차이. 다른 피처로 설명되지 않는 부분만 남긴다.
+
+    velocity_score는 거래 횟수·경과 시간과, merchant_risk_score는 업종과 묶여 있어(EDA.md `서로 연결된 변수`)
+    원값 분할로는 '묶인 관계에서 벗어난 정도'를 보기 어렵다. 전체 행을 5묶음으로 나눠 자기 묶음을 뺀 모델로 예측한다.
+    """
+    import lightgbm as lgb
+
+    reg = ["velocity_score", "merchant_risk_score", "amount_usd"]
+    binary = ["ip_country_mismatch", "billing_shipping_mismatch", "is_ai_generated_scam_attempt"]
+
+    def build():
+        rng = np.random.default_rng(0)
+        part = rng.integers(0, 5, len(df))
+        f = {}
+        for c in reg + binary:
+            X = df[[r for r in RAW24 if r != c]]
+            t = df[c].to_numpy(np.float64)
+            if c == "amount_usd":
+                t = np.log1p(t)
+            pred = np.zeros(len(df))
+            for j in range(5):
+                tr = rng.choice(np.where(part != j)[0], 250_000, replace=False)
+                kw = dict(n_estimators=200, learning_rate=0.1, num_leaves=31, subsample=0.8, subsample_freq=1,
+                          colsample_bytree=0.8, n_jobs=8, verbose=-1, random_state=0)
+                if c in reg:
+                    pred[part == j] = lgb.LGBMRegressor(**kw).fit(X.iloc[tr], t[tr]).predict(X.iloc[part == j])
+                else:
+                    pred[part == j] = lgb.LGBMClassifier(**kw).fit(X.iloc[tr], t[tr]).predict_proba(
+                        X.iloc[part == j])[:, 1]
+            s = S.get(c, c)
+            f[f"pred_{s}"] = pred
+            f[f"resid_{s}"] = t - pred
+            print(f"  resid: {c} 설명력 corr {np.corrcoef(t, pred)[0, 1]:.4f}", flush=True)
+        return _frame(f, df.index)
+
+    return _cached("resid_v1", df, build), []
+
+
+def _unsup(df, cat_cols):
+    """비지도 표현: PCA 성분, k-means 중심까지의 거리, Mahalanobis 거리, Isolation Forest 이상 점수."""
+    from sklearn.cluster import MiniBatchKMeans
+    from sklearn.decomposition import PCA
+    from sklearn.ensemble import IsolationForest
+
+    def build():
+        Z = {}
+        for c in CONT + ["txn_count_last_24h", "cvv_retry_count", "prior_disputes", "customer_age",
+                         "card_age_months"] + BOOL_COLS:
+            x = df[c].to_numpy(np.float64)
+            if c in CENT2:
+                x = np.log1p(x)
+            Z[c] = (x - x.mean()) / x.std()
+        Z = np.stack(list(Z.values()), axis=1)
+        f = {}
+        pca = PCA(n_components=Z.shape[1], random_state=0).fit(Z)
+        comp = pca.transform(Z)
+        for i in range(6):
+            f[f"pca_{i}"] = comp[:, i]
+        f["mahalanobis"] = np.sqrt((comp ** 2 / pca.explained_variance_).sum(1))
+        km = MiniBatchKMeans(n_clusters=12, random_state=0, n_init=3, batch_size=10_000).fit(Z)
+        dist = km.transform(Z)
+        for i in range(12):
+            f[f"km_dist_{i}"] = dist[:, i]
+        f["km_cluster"] = dist.argmin(1)
+        f["km_dist_min"] = dist.min(1)
+        iso = IsolationForest(n_estimators=100, max_samples=2048, n_jobs=8, random_state=0).fit(Z)
+        f["iso_score"] = iso.score_samples(Z)
+        return _frame(f, df.index)
+
+    return _cached("unsup_v1", df, build), []
+
+
+# ---------------------------------------------------------------- 행 통계
+
+def _rowstat(df, cat_cols):
+    """연속형 6개를 train+test 순위(0~1)로 바꾼 뒤의 행별 통계와 순위 쌍의 합·차, 값 빈도의 행별 요약."""
+    from scipy.stats import rankdata
+
+    R = np.stack([rankdata(df[c].to_numpy(np.float64)) / len(df) for c in CONT], axis=1)
+    srt = np.sort(R, axis=1)
+    f = {"rk_mean": R.mean(1), "rk_max": R.max(1), "rk_min": R.min(1), "rk_std": R.std(1),
+         "rk_top2": srt[:, -2:].sum(1), "rk_gt90": (R > 0.9).sum(1), "rk_gt99": (R > 0.99).sum(1),
+         "rk_lt10": (R < 0.1).sum(1), "rk_lt01": (R < 0.01).sum(1)}
+    risk = [CONT.index(c) for c in ["amount_usd", "distance_from_home_km", "velocity_score", "merchant_risk_score"]]
+    f["rk_risk_gt95"] = (R[:, risk] > 0.95).sum(1) + (rankdata(df["txn_count_last_24h"]) / len(df) > 0.95)
+    for i, j in combinations(range(len(CONT)), 2):
+        a, b = S[CONT[i]], S[CONT[j]]
+        f[f"rk_{a}_plus_{b}"] = R[:, i] + R[:, j]
+        f[f"rk_{a}_minus_{b}"] = R[:, i] - R[:, j]
+    cnt = np.stack([df[c].map(df[c].value_counts()).to_numpy(np.float64) for c in CONT], axis=1)
+    f["valcnt_min"] = cnt.min(1)
+    f["valcnt_unique"] = (cnt == 1).sum(1)
+    return _frame(f, df.index), []
+
+
+def _noise(df, cat_cols):
+    """정보가 없는 난수 열 5개. 피처 선택에서 '이보다 중요도가 낮으면 잡음'이라는 기준선으로만 쓴다."""
+    rng = np.random.default_rng(0)
+    return _frame({f"noise_{i}": rng.standard_normal(len(df)) for i in range(5)}, df.index), []
+
+
+GROUPS = {"ratio": _ratio, "freq": _freq, "catcombo": _catcombo, "digit": _digit,
+          "digit_all": _digit_all, "digitx": _digitx, "arith": _arith, "cyc": _cyc, "flag": _flag,
+          "count": _count, "orig": _orig, "grpstat": _grpstat, "resid": _resid, "unsup": _unsup,
+          "rowstat": _rowstat, "noise": _noise}
+
+
+# ---------------------------------------------------------------- target encoding용 키
+
+def te_keys(df):
+    """target encoding에 쓸 (이름, 정수 코드) 쌍을 하나씩 내놓는다. 인코딩 자체는 src/target_enc.py가 fold 안에서 한다."""
+    p = _Parts(df)
+    cats = [S[c] for c in CATS]
+    ints = [S[c] for c in INT_COLS]
+    cont = [S[c] for c in CONT]
+    digits = [_digit_name(c, k) for c, ks in DIGIT_POS.items() for k in ks]
+    keys = {n: [n] for n in cats + ints + digits}
+    for r in (2, 3):
+        for names in combinations(cats, r):
+            keys["_".join(names)] = list(names)
+    keys.update({"hour_dow": ["hour", "dow"], "cvv_disp": ["cvv", "disp"], "boolpat": ["boolpat"],
+                 "cvv_boolpat": ["cvv", "boolpat"], "age_cardage": ["age", "cardage"]})
+    for c in cats:
+        keys[f"{c}_cvv"] = [c, "cvv"]
+        keys[f"{c}_boolpat"] = [c, "boolpat"]
+    for r in (2, 3, 4):
+        for names in combinations(KEY4, r):
+            keys["k4_" + "_".join(n.split("_")[0] for n in names)] = list(names)
+    for n in KEY4:
+        keys[f"{n}_cvv"] = [n, "cvv"]
+    for c in CENT2:
+        keys[f"{S[c]}_frac2"] = [f"{S[c]}_frac2"]
+    for c in cont:
+        keys[f"x_{c}"] = [f"x_{c}"]          # 값 그대로
+        keys[f"q50_{c}"] = [f"q50_{c}"]      # 50구간
+        keys[f"q20{c}_cvv"] = [f"q20_{c}", "cvv"]
+        keys[f"q20{c}_txn"] = [f"q20_{c}", "txn"]
+        keys[f"q20{c}_mcat"] = [f"q20_{c}", "mcat"]
+    for a, b in combinations(cont, 2):       # 20×20 구간의 2차원 사기율 지도
+        keys[f"q20{a}_q20{b}"] = [f"q20_{a}", f"q20_{b}"]
+    for name, parts in keys.items():
+        yield name, p.combo(parts)
+
+
+# 여러 target encoding 열의 logit 합 (나이브 베이즈 점수). 이름은 te_keys의 키 이름
+TE_SUMS = {
+    "te_nb_main": [S[c] for c in CATS + INT_COLS] + [f"q50_{S[c]}" for c in CONT],
+    "te_nb_k4": KEY4,
+    "te_nb_digits": [_digit_name(c, k) for c, ks in DIGIT_POS.items() for k in ks],
+}
+TE_2D = [f"q20{S[a]}_q20{S[b]}" for a, b in combinations(CONT, 2)]
+
+
+def add_features(X, X_te, cat_cols, groups, return_groups=False):
+    """train/test에 같은 방식으로 그룹 피처를 붙인다. (X, X_te, cat_cols)를 돌려준다.
+
+    return_groups=True면 {열 이름: 그룹 이름}을 네 번째로 돌려준다 (피처 중요도를 그룹별로 모을 때 쓴다).
+    """
     groups = [groups] if isinstance(groups, str) else list(groups)
     unknown = set(groups) - set(GROUPS) - {"raw"}
     if unknown:
@@ -75,15 +597,46 @@ def add_features(X, X_te, cat_cols, groups):
     n = len(X)
     both = pd.concat([X, X_te], ignore_index=True)
     cat_cols = list(cat_cols)
+    col_group = {c: "raw" for c in both.columns}
     added = []
     for g in groups:
         if g == "raw":
             continue
         f, new_cats = GROUPS[g](both, cat_cols if g != "catcombo" else list(cat_cols))
+        f = f.replace([np.inf, -np.inf], np.nan) if g != "catcombo" else f
+        dup = [c for c in f.columns if c in col_group]
+        if dup:
+            raise ValueError(f"그룹 {g}의 열 이름이 겹친다: {dup}")
+        col_group.update({c: g for c in f.columns})
         added.append(f)
         cat_cols += new_cats
     if added:
         both = pd.concat([both] + added, axis=1)
     X_new = both.iloc[:n].reset_index(drop=True)
     X_te_new = both.iloc[n:].reset_index(drop=True)
+    if return_groups:
+        return X_new, X_te_new, cat_cols, col_group
     return X_new, X_te_new, cat_cols
+
+
+def select_features(imp, rule):
+    """피처 중요도 표(importance.csv)에서 남길 피처 이름 목록을 고른다.
+
+    imp 열: feature, group, gain_share(fold 평균 gain 비중), n_folds(그 피처를 한 번이라도 쓴 fold 수).
+    rule 키:
+    - noise_mult: 난수 열(group == "noise") gain_share 최댓값의 몇 배를 넘어야 남길지 (기본 1.0)
+    - min_folds: 최소 몇 개 fold에서 쓰였어야 하는지 (기본: 전체 fold)
+    - top: 위 조건을 통과한 것 중 gain 상위 몇 개까지 (기본: 제한 없음)
+    - always: 조건과 무관하게 남길 그룹 (기본 [raw])
+    """
+    noise = imp.loc[imp["group"] == "noise", "gain_share"]
+    if noise.empty:
+        raise ValueError("난수 열(noise 그룹)이 없는 중요도 표다. 기준선 없이 고를 수 없다.")
+    floor = noise.max() * rule.get("noise_mult", 1.0)
+    cand = imp[(imp["group"] != "noise") & (imp["gain_share"] > floor)
+               & (imp["n_folds"] >= rule.get("min_folds", imp["n_folds"].max()))]
+    cand = cand.sort_values("gain_share", ascending=False)
+    if rule.get("top"):
+        cand = cand.head(rule["top"])
+    always = imp.loc[imp["group"].isin(rule.get("always", ["raw"])), "feature"]
+    return sorted(set(cand["feature"]) | set(always))
