@@ -1,0 +1,20 @@
+exp_id: 023-lgbm-deep
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+features: raw
+seeds: [42]
+model:
+  type: lgbm              # 스태킹 멤버: 리프 255개·열 50%로 상호작용 위주 (014에서 트리 모양만 변경)
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 8000
+    learning_rate: 0.03
+    num_leaves: 255
+    min_child_samples: 50
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.5
+    reg_lambda: 1.0
+    n_jobs: 8

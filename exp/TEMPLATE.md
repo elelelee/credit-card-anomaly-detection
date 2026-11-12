@@ -73,6 +73,8 @@
 | `oof.npy` | train 행 순서의 OOF 예측 확률 (folds.csv의 id 순서) |
 | `pred.npy` | test 행 순서의 예측 확률 (fold 모델 평균) |
 | `metrics.json` | OOF AUC, fold별 AUC, fold std, seed별 결과, 소요 시간 |
+| `curves.npz` | 대표 seed의 fold별 학습 곡선 (iteration별 학습·검증 AUC, logloss). 반복 학습 모델만 |
+| `curves.png` | `curves.npz`의 plot. 결과를 보고할 때 함께 보여준다 |
 
 제출 파일은 `sub/<exp_id>.csv`.
 

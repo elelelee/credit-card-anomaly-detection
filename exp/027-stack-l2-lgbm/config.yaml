@@ -1,0 +1,22 @@
+exp_id: 027-stack-l2-lgbm
+pipeline: 01-gbdt      # 스태킹 2단계. 여러 파이프라인 멤버를 쓰지만 결합 실험은 01-gbdt 앙상블에 둔다
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+seeds: [42]
+stack:                 # 입력: 멤버 OOF logit 19개 + 행별 평균·표준편차 + 원본 피처 24개 (src/data.py load_stack_features)
+  members: [001-lgbm-base, 002-xgb-base, 003-cat-base, 007-fe-ratio, 008-fe-freq, 009-fe-catcombo, 010-lgbm-fe, 011-xgb-fe, 012-cat-fe, 014-lgbm-esll, 015-xgb-esll, 016-cat-esll, 020-lr-base, 021-mlp-base, 022-lgbm-shallow, 023-lgbm-deep, 024-xgb-deep, 025-cat-deep, 026-knn-k200]    # 기각된 004 RF 제외, 판정과 무관하게 OOF가 있는 1단계 모델 전부
+  row_stats: true
+  add_raw: true
+model:
+  type: lgbm
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 5000
+    learning_rate: 0.02
+    num_leaves: 15
+    min_child_samples: 300
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.5
+    reg_lambda: 5.0
+    n_jobs: 8

@@ -1,0 +1,5 @@
+exp_id: 013-ens-fe
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members: [010-lgbm-fe, 011-xgb-fe, 012-cat-fe]   # 006의 멤버(001·002·003)를 features [raw, ratio, freq]로 다시 학습한 것
+# 결합 방식은 006과 같은 동일 가중 rank 평균 (src/blend.py combine)

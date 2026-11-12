@@ -1,0 +1,19 @@
+exp_id: 021-mlp-base
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+features: raw          # 원본 24개. 수치 19개(고유값 30 초과는 분위수→정규, 나머지 표준화) + 범주 5개 임베딩
+seeds: [42, 43, 44]    # 03-nn 첫 베이스라인: 변동폭 측정용. 대표값은 42
+model:
+  type: nn               # src/nn.py
+  early_stopping_rounds: 5          # epoch
+  early_stopping_metric: logloss    # 01-gbdt에서 채택한 기준과 같게
+  params:
+    hidden: [256, 128]
+    dropout: 0.3
+    emb_dim_max: 8
+    lr: 0.002
+    weight_decay: 0.00001
+    batch_size: 4096
+    max_epochs: 40
+    onehot_max_unique: 30

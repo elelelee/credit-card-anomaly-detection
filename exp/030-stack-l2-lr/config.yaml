@@ -1,0 +1,6 @@
+exp_id: 030-stack-l2-lr
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members: [001-lgbm-base, 002-xgb-base, 003-cat-base, 007-fe-ratio, 008-fe-freq, 009-fe-catcombo, 010-lgbm-fe, 011-xgb-fe, 012-cat-fe, 014-lgbm-esll, 015-xgb-esll, 016-cat-esll, 020-lr-base, 021-mlp-base, 022-lgbm-shallow, 023-lgbm-deep, 024-xgb-deep, 025-cat-deep, 026-knn-k200]   # 027과 같은 1단계 멤버 19개
+method: stack_lr   # 027에서 메타 모델만 변경: LightGBM(logit+행 통계+원본 피처) → 로지스틱 회귀(logit만)
+C: 1.0

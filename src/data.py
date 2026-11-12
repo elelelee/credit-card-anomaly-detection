@@ -60,3 +60,36 @@ def load_features():
             te[c] = pd.Categorical(te[c], categories=cats)
             cat_cols.append(c)
     return tr, y, fold, te, cat_cols
+
+
+def load_stack_features(stack_cfg):
+    """스태킹 2단계 입력. (X, y, fold, X_te, cat_cols)를 load_features와 같은 모양으로 돌려준다.
+
+    - 멤버 OOF(train)·pred(test) 확률의 logit, 열 이름 m_<exp_id>
+    - row_stats: 멤버 logit의 행별 평균(합의)·표준편차(불일치)
+    - add_raw: 원본 피처 24개를 앞에 붙인다
+    test 입력은 멤버의 fold 모델 평균 예측이라 OOF(단일 모델)보다 약간 매끈하다. 표준 스태킹과 같은 조건이다.
+    """
+    members = stack_cfg["members"]
+    y, fold = load_target()
+
+    def logit(a):
+        a = np.clip(a.astype(np.float64), 1e-6, 1 - 1e-6)
+        return np.log(a / (1 - a))
+
+    Z = np.stack([logit(np.load(ROOT / "exp" / m / "oof.npy")) for m in members], axis=1)
+    Zt = np.stack([logit(np.load(ROOT / "exp" / m / "pred.npy")) for m in members], axis=1)
+    cols = [f"m_{m}" for m in members]
+    X = pd.DataFrame(Z, columns=cols).astype(np.float32)
+    X_te = pd.DataFrame(Zt, columns=cols).astype(np.float32)
+    if stack_cfg.get("row_stats", True):
+        for df, z in [(X, Z), (X_te, Zt)]:
+            df["m_mean"] = z.mean(axis=1).astype(np.float32)
+            df["m_std"] = z.std(axis=1).astype(np.float32)
+    cat_cols = []
+    if stack_cfg.get("add_raw", True):
+        Xr, y2, fold2, Xr_te, cat_cols = load_features()
+        assert (y2 == y).all() and (fold2 == fold).all()
+        X = pd.concat([Xr, X], axis=1)
+        X_te = pd.concat([Xr_te, X_te], axis=1)
+    return X, y, fold, X_te, cat_cols

@@ -1,0 +1,13 @@
+exp_id: 020-lr-base
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+features: raw          # 원본 24개
+seeds: [42]            # lbfgs는 결정적이라 seed가 결과를 바꾸지 않는다
+model:
+  type: lr               # 고유값 30 초과 수치 열은 학습 fold 분위수 20구간 원핫, 나머지는 값 원핫 (src/train.py)
+  n_bins: 20
+  onehot_max_unique: 30
+  params:
+    C: 1.0
+    max_iter: 3000

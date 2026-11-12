@@ -1,0 +1,6 @@
+exp_id: 019-stack-lr-rf
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members: [014-lgbm-esll, 015-xgb-esll, 016-cat-esll, 004-rf-base]   # 018에서 이것만 변경: RF 멤버 추가
+method: stack_lr
+C: 1.0

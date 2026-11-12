@@ -1,0 +1,6 @@
+exp_id: 029-stack-l3
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members: [027-stack-l2-lgbm, 028-stack-l2-mlp]   # 스태킹 3단계: 2단계 GBDT·NN의 가중 평균
+method: weight_auc    # rank 가중 평균, 가중치는 0.05 격자에서 OOF AUC 최대 (src/blend.py weight_auc)
+step: 0.05

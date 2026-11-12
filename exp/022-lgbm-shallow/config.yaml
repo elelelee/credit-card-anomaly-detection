@@ -1,0 +1,20 @@
+exp_id: 022-lgbm-shallow
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+features: raw
+seeds: [42]
+model:
+  type: lgbm              # 스태킹 멤버: 리프 7개로 가산적인 모델 (014에서 트리 모양만 변경)
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 8000
+    learning_rate: 0.05
+    num_leaves: 7
+    min_child_samples: 200
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+    n_jobs: 8

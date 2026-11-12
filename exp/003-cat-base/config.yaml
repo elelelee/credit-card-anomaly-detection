@@ -5,7 +5,7 @@ data: train
 features: raw          # 001과 동일. 범주 5개는 CatBoost 내부 처리(cat_features)
 seeds: [42]
 model:
-  type: cat              # GPU, eval_metric AUC(GPU 미지원이라 CPU에서 5 iter마다 계산)
+  type: cat              # GPU, eval_metric AUC([정정] 매 iteration 평가. GPU 미지원이라 CPU에서 계산하고, 5 iteration 주기는 출력·Logloss 기록에만 적용)
   early_stopping_rounds: 200
   params:
     iterations: 5000

@@ -19,26 +19,33 @@
 
 코드는 `src/train.py` 하나이고 모델 종류와 파라미터는 각 실험의 `config.yaml`에만 둔다. 실행은 `uv run python src/train.py exp/<exp_id>/config.yaml`.
 
-- LightGBM: CPU 8스레드, valid fold AUC로 early stopping 200
-- XGBoost: GPU(cuda) hist, `enable_categorical`, valid fold AUC로 early stopping 200
-- CatBoost: GPU, AUC(GPU 미지원이라 CPU에서 5 iter마다 계산)로 early stopping 200
+- early stopping 기준은 세 모델 모두 valid fold logloss다(`017-ens-esll`). 새 실험 config에는 `model.early_stopping_metric: logloss`를 적는다. 코드 기본값은 auc로 두어 이전 실험 config가 그대로 재현되게 한다. AUC 기준과 점수는 같고, 확률 과적합 전에 멈추며 AUC 최고점 선택에 의한 OOF 낙관이 빠진다. logloss 기준이 더 일찍 멈추는지는 모델마다 다르다(XGBoost는 더 늦게, CatBoost는 더 일찍)
+- LightGBM: CPU 8스레드, early stopping 200
+- XGBoost: GPU(cuda) hist, `enable_categorical`, early stopping 200
+- CatBoost: GPU, early stopping 200. logloss 기준이면 metric_period 1로 매 iteration 판단하고 AUC는 CPU에서 기록용으로 계산한다
 - RandomForest: sklearn, early stopping 없음
+- 학습 곡선: fold마다 학습셋·검증 fold의 AUC와 logloss를 iteration별로 기록해 `curves.npz`, `curves.png`로 남긴다(`src/curves.py`). 학습셋 지표는 기록용이고 early stopping은 검증 fold로만 한다. LightGBM은 학습셋 AUC 계산 때문에 학습 시간이 약 2배다. CatBoost는 학습셋 AUC를 계산하지 않는다
 - 앙상블: 멤버의 `oof.npy`/`pred.npy`를 `src/blend.py`로 결합. 재학습 없음
+- 현재 구조: LightGBM·XGBoost·CatBoost 3개(logloss 기준 early stopping)를 동일 가중 rank 평균 (`017-ens-esll`). RandomForest는 동일 가중으로 넣으면 손해라 제외. 개별 모델은 앙상블 멤버로 다루고 단일 모델끼리의 우열로 판정하지 않는다
 
-early stopping을 valid fold로 하므로 OOF AUC는 약간 낙관적이다. 모든 실험이 같은 방식이라 실험 간 비교에는 영향이 없다.
+early stopping 지점을 valid fold에서 고르므로 OOF AUC는 약간 낙관적이다. 크기는 `현재 상태`의 `early stopping 편향`에 있다. 모든 GBDT 실험이 같은 방식이라 실험 간 비교에서는 대부분 상쇄된다.
 
 ## 현재 상태
 
-- best: `006-ens-3model` (진행중) — 단일 모델 best는 `002-xgb-base` (진행중)
+- best: `033-stack-l2-lr-shallow` (진행중) — 채택된 구조는 `017-ens-esll`. 단일 모델 best는 `031-xgb-shallow` (진행중(멤버))
 - 기준: `001-lgbm-base`
 - 변동폭: 0.00014 — `001-lgbm-base` seed 42/43/44의 OOF AUC 표준편차(ddof=1). 1 run 1.3분 < 15분이라 3-seed 방식. folds.csv는 고정하고 모델 seed만 바꿨다
-- LB: `006-ens-3model` 제출함 (수치는 `exp/ensemble.md`). (OOF, LB) 쌍 1개
+- early stopping 편향: 약 +0.0002 — `001-lgbm-base` seed 42 곡선에서 fold마다 자기 best iteration의 AUC와 나머지 4개 fold best iteration 중앙값에서의 AUC를 비교한 차이(fold별 +0.00007~+0.00028, 평균 +0.00018). 변동폭과 같은 성격의 평가 방식 수치라 여기에 둔다. AUC 기준 early stopping일 때의 값이고, logloss 기준(현재)에서는 AUC 최고점 선택이 빠져 이보다 작다(정확한 크기는 미측정)
+- LB: `006-ens-3model`, `030-stack-l2-lr`, `033-stack-l2-lr-shallow` 제출함 (수치는 `exp/ensemble.md`). (OOF, LB) 쌍 3개 — OOF 순서와 LB 순서가 모두 같다. 패턴 판정(`docs/cv-lb-diagnosis.md`)에는 4~5개 필요
 
 ## 다음 후보
 
 - [ ] OOF 차이가 뚜렷한 실험(예: `004-rf-base`, `001-lgbm-base`) 추가 제출로 (OOF, LB) 쌍 4~5개 확보 — CV-LB 패턴 판정용
-- [ ] OOF 가중치 최적화 블렌딩 (ensemble) — RF를 작은 가중치로 넣으면 기여하는지도 함께 확인
-- [ ] XGBoost 추가 시드 (model) — `002` 개선이 변동폭 밖인지 재확인
-- [ ] CatBoost depth·lr 조정 (model) — best iteration이 578~1082로 수렴 여유
+- [ ] 얕은 모델 튜닝 (training) — 세 라이브러리 모두 얕게 하면 5개 fold 모두 좋아졌다(`022`, `031`, `032`). 더 얕게(LGBM 리프 3~4, XGB 깊이 2, CAT 깊이 3)와 학습률·규제 조정
+- [ ] 3단계에 LR 메타(`030`) 포함 (ensemble) — 2단계 트리 메타(`027`)가 최고 멤버를 못 넘은 반면 LR 메타는 넘었다
+- [ ] MLP 멤버를 seed 평균으로 (training) — seed 잡음이 커서 메타 모델 가중치가 작다
+- [ ] 다른 계열 멤버 추가 (ensemble) — GBDT 셋은 LR 스태킹(`018`)이 거의 균등한 가중치를 줄 만큼 비슷하고, RF는 가중치를 학습해도 기여가 없다(`019`). 앙상블 이득은 오차 구조가 다른 `02-linear`·`03-nn` 멤버에서 찾는다
+- [ ] CatBoost depth·lr 조정 (training) — best iteration이 578~1082로 수렴 여유
+- [ ] 규제·트리 크기 튜닝 (training) — L2(`reg_lambda`/`l2_leaf_reg`), L1(`reg_alpha`), `num_leaves`·`min_child_samples`·학습률. 지금은 튜닝 없이 기본값 수준이고 L1은 0. lr 0.05에서 트리 200~350개에 멈춰 과적합이 일찍 시작된다. 사기 비율 1.67%라 행당 hessian이 작아 같은 λ라도 작은 리프를 강하게 줄인다
 - [ ] 원본 데이터(Credit Card Fraud Detection 2026) 병합 (data)
-- [ ] 범주 상호작용·비율 파생 피처 (feature)
+- [ ] 범주 조합 재시도 (feature) — `009`는 LightGBM 범주 기본 처리에서 크게 나빠졌다. 범주 규제 강화(cat_smooth·min_data_per_group) 또는 CatBoost에서만 다시 본다. 비율·빈도 피처는 LightGBM 단독(`007`, `008`)과 3모델 앙상블(`013`) 모두에서 효과가 없어 후보에서 뺐다

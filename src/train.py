@@ -1,7 +1,8 @@
 """config.yaml 하나로 folds.csv 기준 k-fold 학습을 돌린다. 모델 종류의 차이는 config에만 둔다.
 
 실행: uv run python src/train.py exp/<exp_id>/config.yaml
-산출물: exp/<exp_id>/{oof.npy, pred.npy, metrics.json}, sub/<exp_id>.csv
+산출물: exp/<exp_id>/{oof.npy, pred.npy, metrics.json, curves.npz, curves.png}, sub/<exp_id>.csv
+curves.png는 대표 seed의 fold별 학습 곡선(검증·학습 AUC, logloss)이다. 곡선 기록은 학습 결과를 바꾸지 않는다.
 
 seeds가 여러 개면 첫 seed의 결과가 대표값(oof.npy, pred.npy, OOF AUC)이고
 나머지는 변동폭 측정용으로 metrics.json의 seed별 OOF AUC에만 남긴다.
@@ -16,31 +17,47 @@ import pandas as pd
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from data import ROOT, load_features, load_test_ids  # noqa: E402
+import curves  # noqa: E402
+from data import ROOT, load_features, load_stack_features, load_test_ids  # noqa: E402
+from features import add_features  # noqa: E402
 from metric import competition_metric  # noqa: E402
 
 
 def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
-    """모델 1개를 학습하고 (valid 예측, test 예측, 사용한 트리 수)를 돌려준다."""
+    """모델 1개를 학습하고 (valid 예측, test 예측, 사용한 트리 수, 학습 곡선)을 돌려준다.
+
+    early stopping은 검증 fold로만 판단하고, 기준 지표는 config의 early_stopping_metric(auc 기본 | logloss)이다.
+    학습셋 곡선은 기록용이고 멈추는 데 쓰지 않는다.
+    """
     kind = cfg["type"]
     params = dict(cfg.get("params", {}))
     es = cfg.get("early_stopping_rounds")
+    es_metric = cfg.get("early_stopping_metric", "auc")
+    if es_metric not in ("auc", "logloss"):
+        raise ValueError(f"early_stopping_metric은 auc 또는 logloss: {es_metric}")
 
     if kind == "lgbm":
         import lightgbm as lgb
 
         m = lgb.LGBMClassifier(**params, random_state=seed, verbose=-1)
-        m.fit(X_tr, y_tr, eval_set=[(X_va, y_va)], eval_metric="auc",
+        # 학습셋을 같은 객체로 넘기면 LightGBM이 학습셋으로 인식해 early stopping 판단에서 뺀다
+        m.fit(X_tr, y_tr, eval_set=[(X_tr, y_tr), (X_va, y_va)], eval_names=["train", "valid"],
+              # first_metric_only: 목록의 첫 지표로 멈춘다
+              eval_metric="auc" if es_metric == "auc" else ["binary_logloss", "auc"],
               callbacks=[lgb.early_stopping(es, first_metric_only=True, verbose=False)])
-        return m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1], int(m.best_iteration_)
+        return (m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1], int(m.best_iteration_),
+                curves.from_lgbm(m.evals_result_))
 
     if kind == "xgb":
         import xgboost as xgb
 
         m = xgb.XGBClassifier(**params, random_state=seed, device="cuda", tree_method="hist",
-                              enable_categorical=True, eval_metric="auc", early_stopping_rounds=es)
-        m.fit(X_tr, y_tr, eval_set=[(X_va, y_va)], verbose=False)
-        return m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1], int(m.best_iteration) + 1
+                              enable_categorical=True, early_stopping_rounds=es,
+                              eval_metric=["logloss", "auc"] if es_metric == "auc" else ["auc", "logloss"])
+        # XGBoost는 마지막 eval set(검증)의 마지막 지표로 early stopping한다
+        m.fit(X_tr, y_tr, eval_set=[(X_tr, y_tr), (X_va, y_va)], verbose=False)
+        return (m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1], int(m.best_iteration) + 1,
+                curves.from_xgb(m.evals_result()))
 
     if kind == "cat":
         from catboost import CatBoostClassifier, Pool
@@ -51,10 +68,47 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
                 X[c] = X[c].astype(str)
             return Pool(X, y, cat_features=cat_cols)
 
-        m = CatBoostClassifier(**params, random_seed=seed, task_type="GPU", eval_metric="AUC",
+        # AUC 기준: metric_period 5는 GPU에서 AUC를 쓸 때의 기본값과 같다(AUC는 매 iteration, Logloss는 5마다 기록).
+        # logloss 기준: 멈출 지점을 매 iteration 판단하도록 metric_period 1
+        if es_metric == "auc":
+            cat_metrics = dict(eval_metric="AUC", custom_metric=["Logloss"], metric_period=5)
+        else:
+            cat_metrics = dict(eval_metric="Logloss", custom_metric=["AUC"], metric_period=1)
+        m = CatBoostClassifier(**params, random_seed=seed, task_type="GPU", **cat_metrics,
                                od_type="Iter", od_wait=es, use_best_model=True, verbose=0)
         m.fit(pool(X_tr, y_tr), eval_set=pool(X_va, y_va))
-        return m.predict_proba(pool(X_va))[:, 1], m.predict_proba(pool(X_te))[:, 1], int(m.best_iteration_) + 1
+        return (m.predict_proba(pool(X_va))[:, 1], m.predict_proba(pool(X_te))[:, 1], int(m.best_iteration_) + 1,
+                curves.from_cat(m.get_evals_result(), period=cat_metrics["metric_period"]))
+
+    if kind == "nn":
+        from nn import fit_predict_nn
+
+        return fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols)
+
+    if kind == "knn":
+        from knn import fit_predict_knn
+
+        return fit_predict_knn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols)
+
+    if kind == "lr":
+        # 02-linear: 고유값이 많은 수치 열은 학습 fold 분위수로 구간화해 원핫, 나머지(범주·bool·저카디널리티 정수)는
+        # 값 그대로 원핫. 구간 경계는 학습 fold에서만 정하므로 검증 fold 정보가 들어가지 않는다
+        from scipy import sparse
+        from sklearn.linear_model import LogisticRegression
+        from sklearn.preprocessing import KBinsDiscretizer, OneHotEncoder
+
+        max_u = cfg.get("onehot_max_unique", 30)
+        num = [c for c in X_tr.columns if c not in cat_cols and X_tr[c].nunique() > max_u]
+        disc = [c for c in X_tr.columns if c not in num]
+        kb = KBinsDiscretizer(n_bins=cfg.get("n_bins", 20), encode="onehot", strategy="quantile",
+                              subsample=None).fit(X_tr[num])
+        oh = OneHotEncoder(handle_unknown="ignore").fit(X_tr[disc].astype(str))
+
+        def enc(X):
+            return sparse.hstack([kb.transform(X[num]), oh.transform(X[disc].astype(str))]).tocsr()
+
+        m = LogisticRegression(**params, random_state=seed).fit(enc(X_tr), y_tr)
+        return m.predict_proba(enc(X_va))[:, 1], m.predict_proba(enc(X_te))[:, 1], int(m.n_iter_[0]), None
 
     if kind == "rf":
         from sklearn.ensemble import RandomForestClassifier
@@ -67,7 +121,7 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
 
         m = RandomForestClassifier(**params, random_state=seed)
         m.fit(codes(X_tr), y_tr)
-        return m.predict_proba(codes(X_va))[:, 1], m.predict_proba(codes(X_te))[:, 1], len(m.estimators_)
+        return m.predict_proba(codes(X_va))[:, 1], m.predict_proba(codes(X_te))[:, 1], len(m.estimators_), None
 
     raise ValueError(f"알 수 없는 model.type: {kind}")
 
@@ -76,18 +130,19 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols):
     n_folds = int(fold.max()) + 1
     oof = np.zeros(len(X), dtype=np.float64)
     pred = np.zeros(len(X_te), dtype=np.float64)
-    fold_auc, iters = [], []
+    fold_auc, iters, fold_curves = [], [], []
     t0 = time.time()
     for k in range(n_folds):
         tr_idx, va_idx = np.where(fold != k)[0], np.where(fold == k)[0]
-        p_va, p_te, it = fit_predict(cfg["model"], seed, X.iloc[tr_idx], y[tr_idx],
+        p_va, p_te, it, cv = fit_predict(cfg["model"], seed, X.iloc[tr_idx], y[tr_idx],
                                      X.iloc[va_idx], y[va_idx], X_te, cat_cols)
         oof[va_idx] = p_va
         pred += p_te / n_folds
         fold_auc.append(competition_metric(y[va_idx], p_va))
         iters.append(it)
+        fold_curves.append(cv)
         print(f"  seed {seed} fold {k}: AUC {fold_auc[-1]:.5f} · iters {it} · {time.time() - t0:.0f}s", flush=True)
-    return oof, pred, fold_auc, iters, time.time() - t0
+    return oof, pred, fold_auc, iters, fold_curves, time.time() - t0
 
 
 def main(config_path):
@@ -97,13 +152,17 @@ def main(config_path):
     exp_id = cfg["exp_id"]
     assert exp_dir.name == exp_id, f"config의 exp_id({exp_id})와 디렉토리명({exp_dir.name})이 다르다"
 
-    X, y, fold, X_te, cat_cols = load_features()
+    if "stack" in cfg:  # 스태킹 2단계: 입력이 1단계 멤버의 OOF 예측 (src/data.py load_stack_features)
+        X, y, fold, X_te, cat_cols = load_stack_features(cfg["stack"])
+    else:
+        X, y, fold, X_te, cat_cols = load_features()
+        X, X_te, cat_cols = add_features(X, X_te, cat_cols, cfg.get("features", "raw"))
     print(f"{exp_id}: train {X.shape}, test {X_te.shape}, cat {cat_cols}", flush=True)
 
     seeds = cfg.get("seeds", [42])
     runs = []
     for s in seeds:
-        oof, pred, fold_auc, iters, sec = run_seed(cfg, s, X, y, fold, X_te, cat_cols)
+        oof, pred, fold_auc, iters, fold_curves, sec = run_seed(cfg, s, X, y, fold, X_te, cat_cols)
         auc = competition_metric(y, oof)
         print(f"seed {s}: OOF AUC {auc:.5f} · fold std {np.std(fold_auc):.5f} · {sec / 60:.1f}분", flush=True)
         runs.append(dict(seed=s, oof_auc=auc, fold_auc=fold_auc, fold_std=float(np.std(fold_auc)),
@@ -111,9 +170,15 @@ def main(config_path):
         if len(runs) == 1:  # 대표값은 첫 seed
             np.save(exp_dir / "oof.npy", oof.astype(np.float32))
             np.save(exp_dir / "pred.npy", pred.astype(np.float32))
-            sub_dir = ROOT / "sub"
-            sub_dir.mkdir(exist_ok=True)
-            pd.DataFrame({"id": load_test_ids(), "is_fraud": pred}).to_csv(sub_dir / f"{exp_id}.csv", index=False)
+            if any(fold_curves):
+                curves.save(fold_curves, exp_dir / "curves.npz")
+                stop = cfg["model"].get("early_stopping_metric", "auc")
+                curves.plot(fold_curves, iters, f"{exp_id} · seed {s} · stop on valid {stop} · OOF AUC {auc:.5f}",
+                            exp_dir / "curves.png")
+            if exp_dir.parent == ROOT / "exp":  # exp/ 밖에서 돌린 검증용 실행은 제출 파일을 만들지 않는다
+                sub_dir = ROOT / "sub"
+                sub_dir.mkdir(exist_ok=True)
+                pd.DataFrame({"id": load_test_ids(), "is_fraud": pred}).to_csv(sub_dir / f"{exp_id}.csv", index=False)
 
     main_run = runs[0]
     metrics = dict(

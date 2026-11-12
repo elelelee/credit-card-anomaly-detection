@@ -1,0 +1,6 @@
+exp_id: 018-stack-lr
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members: [014-lgbm-esll, 015-xgb-esll, 016-cat-esll]   # 017과 같은 멤버
+method: stack_lr   # 017에서 이것만 변경: 동일 가중 rank 평균 → 멤버 logit을 입력으로 한 로지스틱 회귀 (src/blend.py stack_lr)
+C: 1.0

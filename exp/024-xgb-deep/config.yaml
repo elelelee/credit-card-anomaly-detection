@@ -1,0 +1,18 @@
+exp_id: 024-xgb-deep
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+features: raw
+seeds: [42]
+model:
+  type: xgb              # 스태킹 멤버: 깊이 10·열 50% (015에서 트리 모양만 변경)
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 8000
+    learning_rate: 0.03
+    max_depth: 10
+    min_child_weight: 10
+    subsample: 0.7
+    colsample_bytree: 0.5
+    reg_lambda: 1.0

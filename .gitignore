@@ -225,6 +225,7 @@ data/raw/
 data/processed/
 exp/*/ckpt/
 exp/*/*.npy
+exp/*/*.npz
 sub/
 # 스크립트로 똑같이 다시 만들 수 있는 산출물은 추적하지 않고 생성 코드만 둔다.
 # folds.csv: src/make_folds.py(StratifiedKFold 5, seed 42)로 재생성. 새로 클론하면 학습 전에 먼저 실행한다

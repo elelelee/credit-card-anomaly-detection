@@ -30,6 +30,37 @@
 
 피처 24개: 수치 13 (`amount_usd`, `hours_since_last_txn`, `txn_count_last_24h`, `distance_from_home_km`, `card_age_months`, `customer_age`, `account_balance_usd`, `cvv_retry_count`, `velocity_score`, `time_of_day_hour`, `day_of_week`, `merchant_risk_score`, `prior_disputes`), 문자열 범주 5 (`merchant_category` 12종, `card_type` 5, `auth_method` 5, `channel` 5, `device_type` 8), bool 6 (`is_foreign_transaction`, `is_new_merchant`, `used_vpn`, `ip_country_mismatch`, `billing_shipping_mismatch`, `is_ai_generated_scam_attempt`).
 
+### 컬럼별 값 형태
+
+컬럼별 공식 정의는 대회 Data 탭에도 원본 데이터 카드에도 없다. 의미는 이름에서 읽은 것이고, 이름이 암시하는 관계가 데이터에 실제로 있는지는 `변수 간 관계`에 적었다.
+
+| 컬럼 | 형태 | train 범위 | test 범위 | train 고유값 |
+|---|---|---|---|---|
+| `amount_usd` | 연속, 소수 2자리 | 1.00 ~ 6,872.69 | 1.00 ~ 6,098.42 | 13,387 |
+| `hours_since_last_txn` | 연속, 소수 2자리 | 0.01 ~ 51.98 | 0.01 ~ 51.87 | 3,633 |
+| `distance_from_home_km` | 연속, 소수 2자리 | 0.00 ~ 57.93 | 0.00 ~ 60.47 | 4,365 |
+| `account_balance_usd` | 연속, 소수 2자리 | 58.25 ~ 99,701.39 | 58.18 ~ 88,577.93 | 43,317 |
+| `velocity_score` | 점수, 소수 1자리 | 0.0 ~ 72.9 | 0.0 ~ 73.6 | 666 |
+| `merchant_risk_score` | 점수, 소수 1자리 | 0.0 ~ 100.0 | 0.0 ~ 100.0 | 950 |
+| `txn_count_last_24h` | 정수 횟수 | 0 ~ 11 | 0 ~ 10 | 12 |
+| `cvv_retry_count` | 정수 횟수 | 0 ~ 3 | 0 ~ 3 | 4 |
+| `prior_disputes` | 정수 횟수 | 0 ~ 4 | 0 ~ 4 | 5 |
+| `card_age_months` | 정수 | 25 ~ 73 | 24 ~ 72 | 49 |
+| `customer_age` | 정수 | 18 ~ 81 | 18 ~ 81 | 64 |
+| `time_of_day_hour` | 정수, 순환 | 0 ~ 23 | 0 ~ 23 | 24 |
+| `day_of_week` | 정수, 순환 | 0 ~ 6 | 0 ~ 6 | 7 |
+
+범주형 수준(train·test 집합 동일):
+
+- `merchant_category` 12: Crypto Exchange, Electronics, Fuel, Gaming, Gift Cards, Groceries, Healthcare, Online Retail, Restaurants, Streaming, Travel, Utilities
+- `card_type` 5: Amex, Discover, Mastercard, RuPay, Visa
+- `auth_method` 5: 3D Secure, Biometric, No Authentication, OTP, PIN
+- `channel` 5: ATM, Contactless, In-App, Online, POS
+- `device_type` 8: ATM Machine, Android Phone, Mac, POS Terminal, Smart Watch, Tablet, Windows PC, iPhone
+- bool 6개는 True/False 두 값
+
+`customer_age`는 인접 나이끼리 건수가 크게 끊긴다: 21세 2.17% / 22세 0.44%, 29세 1.99% / 30세 0.20% / 31세 0.86%. 실제 인구 분포는 이렇게 끊기지 않으므로 합성 과정의 흔적으로 본다. test도 같은 모양이다(나이별 비율 상관 0.9988, 최대 차이 0.08%p). `card_age_months`는 47~48에 봉우리가 있는 단봉 분포이고 양 끝(25~29, 69~73)은 값마다 수십~수백 건이다. `day_of_week`의 0이 무슨 요일인지는 알 수 없다.
+
 ### 행의 단위
 
 카드 거래 1건. 카드·고객·가맹점을 식별하는 ID 컬럼이 없다.
@@ -57,6 +88,12 @@ fold 설계에 직접 쓰이는 범주다.
 ### 중복 행
 
 24개 피처 기준 완전 중복: train 0건, test 0건, test 행이 train에 그대로 나오는 경우 0건.
+
+### fold 구성
+
+`folds.csv` v1 기준. fold마다 139,992행, 양성 2,337~2,338건으로 사기율이 같다(타깃으로 stratify). 범주·bool 열의 수준별 비율은 fold 간 최대 0.5%p(`auth_method`) 이내, 수치 열 평균의 fold 간 범위는 표준편차의 0.013배 이내로 피처 구성도 고르다.
+
+양성 안의 구성은 표본 크기만큼 흔들린다. 쉽게 잡히는 사기인 `cvv_retry_count > 0`의 비율이 fold 4 47.5% · 0 48.2% · 3 48.7% · 1 49.5% · 2 49.9%이고(양성 2,338건의 비율 표준오차 약 1%p 안), 이 순서가 `001-lgbm-base`의 fold AUC 순서와 정확히 같다. fold AUC 차이(std 약 0.003)는 분할 설계 문제가 아니라 fold마다 들어간 사기의 난이도 구성 차이로 본다.
 
 ## train / test 관계
 
@@ -86,11 +123,41 @@ LightGBM(300 trees, 5-fold) AUC 0.50049. train과 test를 구분하지 못한다
 
 ### 결측 패턴
 
-train·test 모두 24개 피처 결측 0.
+NaN은 train·test 24개 피처 모두 0건이고, 문자열 컬럼의 빈 문자열도 0건이다. 결측 코드로 의심할 만한 값 몰림은 `경계값 몰림`에 적었다. 결측이 아니라 범위를 잘라낸 흔적으로 판단한다.
+
+### 경계값 몰림
+
+범위 끝 값에 건수가 몰린 컬럼. 계산된 값을 범위 안으로 잘라낸(clip) 흔적으로 본다. test에도 같은 비율로 있다(`velocity_score` = 0: test 20,927건, 6.98%).
+
+| 값 | train 건수(비율) | 사기율 | 비고 |
+|---|---|---|---|
+| `velocity_score` = 0 | 48,499 (6.93%) | 0.04% | 바로 위 (0, 2] 구간은 6,809건 |
+| `merchant_risk_score` = 0 | 1,631 (0.23%) | 0% (0건) | |
+| `merchant_risk_score` = 100 | 216 (0.03%) | 12.5% | [99, 100) 구간 0건 |
+| `hours_since_last_txn` = 0.01 | 1,678 (0.24%) | 4.53% | 최솟값 |
+| `amount_usd` = 1.00 | 59 (0.01%) | 1.69% | 최솟값 |
+
+`velocity_score` = 0을 결측 코드가 아니라 하한 절단으로 보는 근거는 둘이다. (1) 사기율이 0 쪽으로 줄어드는 추세를 그대로 잇는다: (10, 15] 0.83% → (5, 10] 0.61% → (2, 5] 0.30% → (0, 2] 0.23% → 0 0.04%. (2) 최근 활동이 적은 행에 몰린다: `txn_count_last_24h`가 0인 행의 51.7%, 1인 행의 25.1%가 0이고, 5 이상에서는 0건이다. 0인 행의 `hours_since_last_txn` 중앙값은 8.88로 나머지(4.49)의 약 2배다. 최근 활동으로 계산한 점수가 0 아래로 내려간 것을 0으로 자른 것과 맞는다(추론). 트리 계열에는 처리가 필요 없고, 선형·NN에서는 `velocity_score == 0` 지시변수가 후보다.
 
 ### 이상치
 
-`amount_usd` 중앙값 27.25 / 최대 6,872.69, `account_balance_usd` 중앙값 1,382.74 / 최대 99,701.39로 오른쪽 꼬리가 길다. 트리 계열에는 처리 불필요, 선형·NN 파이프라인에서는 log 변환 후보.
+불가능한 값은 없다: 음수 0건, 시각 0~23, 요일 0~6, 나이 18~81, 점수 0~100, 횟수는 모두 정수.
+
+IQR 규칙(Q1 − 1.5·IQR 미만, Q3 + 1.5·IQR 초과)은 이 데이터에 맞지 않는다. `cvv_retry_count`·`prior_disputes`는 IQR이 0이라 0이 아닌 값이 전부 이상치로 잡히고(8.27%, 14.51%), 오른쪽 꼬리가 긴 `amount_usd`(skew 7.0)는 10.11%가 잡힌다. log1p 변환 뒤에는 `amount_usd` 8.01%, `account_balance_usd` 0.50%, `distance_from_home_km`·`hours_since_last_txn` 0%다.
+
+이상치로 잡힌 구간은 오류가 아니라 사기 신호를 담는다. 1.5·IQR 기준 이상치 대 나머지의 사기율: `cvv_retry_count` 9.85% vs 0.93%, `merchant_risk_score` 10.00% vs 1.51%, `velocity_score` 9.26% vs 1.62%, `txn_count_last_24h` 4.47% vs 1.66%, `amount_usd` 2.97% vs 1.52%. → 제거하거나 상한을 씌우지 않는다. `amount_usd`(중앙값 27.25 / 최대 6,872.69)와 `account_balance_usd`(중앙값 1,382.74 / 최대 99,701.39, skew 14.4)는 선형·NN 파이프라인에서 log 변환 후보다.
+
+train과 test의 이상치 비율은 13개 수치 변수 모두 0.08%p 이내로 같다(예: `amount_usd` 10.11% vs 10.18%). train 범위 밖 test 값은 2건뿐이다(`card_age_months` 24 1건, `distance_from_home_km` 60.47 1건).
+
+### 극단값 구간 사기율
+
+몇몇 변수는 상위 0.1% 구간의 사기율이 바로 아래 구간보다 낮다.
+
+- `distance_from_home_km` > 51 km: 669건 중 사기 1건(0.15%). 전체 사기율이면 11.2건이 기대되고, 이항분포 P(X ≤ 1) = 1.6e-4다. 49~50 km 2.72%, 50~51 km 1.83%에서 끊긴다. 또 47~48 km 구간은 125건으로 양옆(1,859건 / 2,699건)보다 크게 적다
+- `merchant_risk_score` > 89.4: 6.73%(45/669) vs 72.0~89.4 구간 12.17%
+- `velocity_score` > 55.5: 6.59%(46/698) vs 46.1~55.5 구간 9.01%
+
+여러 구간을 본 뒤 고른 결과라 p값은 낙관적이다. 원본 데이터의 범위 밖으로 생성된 값에서 타깃과의 관계가 약해진 합성 흔적일 수 있다(추론). 원본의 변수별 최댓값과 비교해 확인한다(`열린 질문`).
 
 ## 원본 데이터와의 관계
 
@@ -98,15 +165,40 @@ train/test는 원본 데이터셋(Credit Card Fraud Detection 2026)을 바탕으
 
 ### 원본 파일과 규모
 
-원본 파일 구성, 행 수, 컬럼이 대회 데이터와 같은지.
+`credit_card_fraud_2026.csv` 1개(2.75 MB), 20,000행 × 26열, 사기 339건, 결측 0(데이터셋 페이지 설명). 대회 train(699,960행)의 약 1/35이다. id 컬럼 이름은 `transaction_id`다. 작성자 설명상 NumPy로 생성한 완전 합성 데이터이고, 라이선스는 CC0다. 생성 스크립트(gen.py)는 페이지에 언급만 있고 링크는 없다.
 
 ### 분포 차이
 
-피처별로 원본과 대회 train의 분포를 비교한 결과. 합성 과정에서 생긴 흔적(값이 몰리는 현상, 정밀도 차이 등)이 있는지.
+데이터 카드 미리보기로 본 범위만 적는다. 나머지는 파일을 받아 비교해야 한다.
+
+- `is_foreign_transaction` True: 원본 1,240/20,000 = 6.2%, 대회 train 1.73%
+- `hours_since_last_txn` 최대: 원본 약 87, 대회 train 51.98
+- `txn_count_last_24h` 범위: 원본 0~12, 대회 train 0~11
+- `amount_usd` 범위: 원본 1.00~6,872.69로 대회 train의 최솟값·최댓값과 같다
 
 ### 타깃 비율
 
-원본과 대회 train의 `is_fraud` 비율.
+원본 339/20,000 = 1.695%, 대회 train 1.670%.
+
+## 변수 간 관계
+
+### 이름상 연결돼 보이지만 독립인 조합
+
+- `channel` × `device_type`: 모든 채널에서 기기 비율이 같다. ATM 채널도 Android Phone 34.7%, ATM Machine 2.8%다(다른 채널의 ATM Machine 비율 2.9~3.1%)
+- `channel` × `auth_method`: 채널과 무관하게 비율이 같다. Online에서도 PIN이 22.1%다
+- `is_foreign_transaction` × `distance_from_home_km`: 해외 거래 거리 중앙값 10.18 km, 국내 10.22 km. 99분위도 48.12 vs 47.68 km
+- `used_vpn`: 대면 채널(ATM·POS·Contactless)에서도 3.32~3.43%로 Online(3.37%)과 같다
+
+실제 결제라면 불가능한 조합(ATM 인출인데 기기가 Mac 등)이 흔하다. 생성할 때 각 컬럼을 따로 뽑은 것으로 본다(추론). 이런 조합의 불일치를 이상 징후 피처로 만드는 것은 근거가 없다.
+
+### 서로 연결된 변수
+
+- `velocity_score`: Spearman 상관이 `txn_count_last_24h`와 0.61, `hours_since_last_txn`와 −0.44다. 다른 수치 변수와는 |ρ| ≤ 0.02다
+- `merchant_risk_score`: 업종별 평균이 다르다. Restaurants·Fuel·Travel·Groceries·Online Retail·Utilities·Streaming·Healthcare는 32.1~33.1, Electronics 49.4, Gaming 55.0, Gift Cards 64.2, Crypto Exchange 73.6. `amount_usd`와 ρ = 0.15
+- `ip_country_mismatch`: `is_foreign_transaction` True에서 29.2%(3,531/12,098), False에서 1.13%
+- `billing_shipping_mismatch`: Online 2.81%, 나머지 채널 0.23~0.41%
+- `is_ai_generated_scam_attempt`: Online 0.62%, In-App 0.57%, ATM·POS·Contactless 0.03~0.04%
+- 위에 적지 않은 수치 변수 쌍은 모두 |ρ| ≤ 0.02다
 
 ## 주요 변수 관찰
 
@@ -138,7 +230,8 @@ CSV 3개뿐이고 파일 단위 메타데이터에 행별 정보가 없다.
 
 ## 열린 질문
 
-- 원본 데이터(Credit Card Fraud Detection 2026)와 컬럼·분포가 얼마나 같은가. 아직 내려받지 않았다.
+- 원본 데이터(20,000건, 2.75 MB)의 컬럼·분포가 대회 데이터와 얼마나 같은가. 미리보기로 본 범위는 `원본 데이터와의 관계`에 있고, 전체 비교는 파일을 받아야 한다
+- `극단값 구간 사기율`의 역전과 `customer_age`의 끊긴 분포가 합성 흔적인가. 원본의 범위·분포와 비교해 확인한다
 
 ## 확인했으나 특이사항 없음
 

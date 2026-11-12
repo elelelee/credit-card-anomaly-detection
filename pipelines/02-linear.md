@@ -10,17 +10,23 @@ GBDT와 예측이 덜 겹치는 모델을 확보해 앙상블에 다양성을 �
 
 ## 입력 표현
 
-- 사용 데이터:
-- 전처리:
-- 피처:
+- 사용 데이터: 대회 train만. 분할은 `folds.csv` v1
+- 전처리: 고유값 30 초과 수치 열 8개(`amount_usd`, `hours_since_last_txn`, `distance_from_home_km`, `card_age_months`, `customer_age`, `account_balance_usd`, `velocity_score`, `merchant_risk_score`)는 학습 fold 분위수로 20구간 → 원핫. 나머지 16개(범주 5, bool 6, 저카디널리티 정수 5)는 값 그대로 원핫. 구간 경계와 원핫 수준은 학습 fold에서만 정한다
+- 피처: 원본 24개. 상호작용 항 없음
 
 ## 모델
 
+- LogisticRegression(C=1.0, lbfgs). 코드는 `src/train.py`의 `lr`이고 설정은 config.yaml(`n_bins`, `onehot_max_unique`, `params`)
+- 반복 학습이 아니라 학습 곡선(`curves.png`)이 없다
+- 역할: 단독 최고가 아니라 `01-gbdt`와 다르게 틀리는 스태킹 1단계 멤버
+
 ## 현재 상태
 
-- best: 없음
-- 변동폭: 미측정
+- best: `020-lr-base` (기준)
+- 변동폭: 0 — lbfgs가 결정적이라 seed 반복이 같은 결과를 낸다. 실험 비교는 fold별 짝 비교로 하고, 앙상블 수준의 비교는 `01-gbdt`의 변동폭을 쓴다
 
 ## 다음 후보
 
-- [ ] 
+- [ ] 스태킹 1단계 멤버로 투입 (ensemble)
+- [ ] 규제 C·구간 수 조정 (training)
+- [ ] 주요 피처 상호작용 항 추가, 예: `cvv_retry_count` × 다른 위험 신호 (feature) — 트리와의 차이를 줄이므로 다양성과 맞바꾸게 된다

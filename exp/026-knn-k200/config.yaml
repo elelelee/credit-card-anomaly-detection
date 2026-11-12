@@ -1,0 +1,13 @@
+exp_id: 026-knn-k200
+pipeline: 02-linear     # KNN에 맞는 파이프라인이 없어 목적(GBDT와 다르게 틀리는 비트리 멤버)이 같은 02-linear에 둔다
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+features: raw
+seeds: [42]             # 결정적 (seed는 분위수 변환 표본에만 쓰인다)
+model:
+  type: knn               # src/knn.py, torch GPU 직접 계산
+  params:
+    k: 200
+    cat_weight: 0.5       # 범주 원핫 열의 거리 가중
+    chunk: 512
+    onehot_max_unique: 30

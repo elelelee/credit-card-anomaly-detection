@@ -1,7 +1,7 @@
 """여러 실험의 oof.npy/pred.npy를 결합한다. 재학습은 하지 않는다.
 
 실행: uv run python src/blend.py exp/<exp_id>/config.yaml
-config 키: exp_id, pipeline, members(결합할 exp_id 목록)
+config 키: exp_id, pipeline, members(결합할 exp_id 목록), method(rank_mean 기본 | weight_auc | stack_lr), C(stack_lr 규제)
 산출물: exp/<exp_id>/{oof.npy, pred.npy, metrics.json}, sub/<exp_id>.csv
 
 모든 멤버가 같은 folds.csv로 학습됐다는 전제다. 그래서 oof.npy의 행 i는 모든 멤버에서 같은 거래다.
@@ -42,6 +42,61 @@ def combine(oofs, preds, y):
     return blend_oof, blend_pred, {"method": "rank_mean", "weights": weights.round(4).tolist()}
 
 
+def weight_auc(oofs, preds, y, step=0.05):
+    """rank 가중 평균. 가중치는 합이 1인 격자(step 간격)에서 OOF AUC가 가장 높은 조합을 고른다.
+
+    멤버가 2~3개일 때 쓴다(스태킹 3단계). 고른 가중치로 OOF를 다시 매기므로 약간 낙관적이지만 자유도가 1~2라 작다.
+    """
+    from itertools import product
+
+    def to_rank(a):
+        return np.stack([rankdata(row) / len(row) for row in a])
+
+    R, Rt = to_rank(oofs), to_rank(preds)
+    grid = np.round(np.arange(0, 1 + 1e-9, step), 4)
+    best = None
+    for w in product(grid, repeat=len(oofs) - 1):
+        if sum(w) > 1 + 1e-9:
+            continue
+        w = np.array(list(w) + [1 - sum(w)])
+        auc = competition_metric(y, w @ R)
+        if best is None or auc > best[0]:
+            best = (auc, w)
+    w = best[1]
+    return w @ R, w @ Rt, {"method": "weight_auc", "step": step, "weights": w.round(4).tolist()}
+
+
+def stack_lr(oofs, preds, y, fold, C=1.0):
+    """로지스틱 회귀 스태킹. 입력은 멤버 확률의 logit, 출력은 메타 모델의 확률.
+
+    2단계 OOF: fold k의 메타 예측은 fold k를 뺀 행의 멤버 OOF로 학습한 LR이 낸다.
+    test: OOF 전체로 학습한 LR에 멤버 test 예측을 넣는다.
+    주의: fold k 밖의 멤버 OOF를 만든 1단계 모델은 fold k 행으로 학습했다. 같은 분할을 두 단계에 쓰는
+    표준 방식이고, 메타 모델 파라미터가 (멤버 수 + 1)개뿐이라 이 누출은 무시할 수준이다.
+    """
+    from sklearn.linear_model import LogisticRegression
+
+    def logit(a):
+        a = np.clip(a, 1e-6, 1 - 1e-6)
+        return np.log(a / (1 - a)).T  # (n, n_members)
+
+    Z, Zt = logit(oofs), logit(preds)
+    oof = np.zeros(len(y))
+    fold_coef = []
+    for k in range(int(fold.max()) + 1):
+        tr, va = fold != k, fold == k
+        lr = LogisticRegression(C=C, max_iter=1000).fit(Z[tr], y[tr])
+        oof[va] = lr.predict_proba(Z[va])[:, 1]
+        fold_coef.append(lr.coef_[0].round(4).tolist())
+    lr = LogisticRegression(C=C, max_iter=1000).fit(Z, y)
+    pred = lr.predict_proba(Zt)[:, 1]
+    coef = lr.coef_[0]
+    info = {"method": "stack_lr", "input": "logit", "C": C,
+            "coef": coef.round(4).tolist(), "intercept": round(float(lr.intercept_[0]), 4),
+            "coef_share": (coef / coef.sum()).round(4).tolist(), "fold_coef": fold_coef}
+    return oof, pred, info
+
+
 def main(config_path):
     config_path = Path(config_path).resolve()
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
@@ -57,10 +112,19 @@ def main(config_path):
         print(f"  {m}: {competition_metric(y, o):.5f}")
     print("OOF 예측 Spearman 상관 (1에 가까우면 사실상 같은 모델)")
     corr = spearmanr(oofs, axis=1).statistic
-    corr = np.atleast_2d(corr)
+    if np.ndim(corr) == 0:  # 멤버가 2개면 행렬 대신 상관계수 하나가 나온다
+        corr = np.array([[1.0, corr], [corr, 1.0]])
     print(pd.DataFrame(corr, index=members, columns=members).round(4).to_string())
 
-    blend_oof, blend_pred, info = combine(oofs, preds, y)
+    method = cfg.get("method", "rank_mean")
+    if method == "rank_mean":
+        blend_oof, blend_pred, info = combine(oofs, preds, y)
+    elif method == "weight_auc":
+        blend_oof, blend_pred, info = weight_auc(oofs, preds, y, step=cfg.get("step", 0.05))
+    elif method == "stack_lr":
+        blend_oof, blend_pred, info = stack_lr(oofs, preds, y, fold, C=cfg.get("C", 1.0))
+    else:
+        raise ValueError(f"알 수 없는 method: {method}")
     n_folds = int(fold.max()) + 1
     fold_auc = [competition_metric(y[fold == k], blend_oof[fold == k]) for k in range(n_folds)]
     metrics = dict(

@@ -1,0 +1,15 @@
+exp_id: 025-cat-deep
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+features: raw
+seeds: [42]
+model:
+  type: cat              # 스태킹 멤버: 깊이 8 (016에서 트리 모양만 변경)
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    iterations: 8000
+    learning_rate: 0.06
+    depth: 8
+    l2_leaf_reg: 5.0
