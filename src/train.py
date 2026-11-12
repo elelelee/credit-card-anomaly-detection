@@ -10,6 +10,8 @@ seeds가 여러 개면 첫 seed의 결과가 대표값(oof.npy, pred.npy, OOF AU
 피처 관련 config 키:
 - features: 타깃을 보지 않는 피처 그룹 목록 (src/features.py GROUPS)
 - target_enc: {smooth: 30} — fold 안에서 다시 계산하는 target encoding을 붙인다 (src/target_enc.py)
+  target_enc.screen: {base: <exp_id>, top: 300} — 후보 키 수만 개 중 base 실험의 OOF 잔차를 설명하는 키를 fold마다 골라 더 붙인다
+  (src/key_screen.py)
 - feature_keep: {from: exp/<exp_id>/importance.csv, ...} — 그 중요도 표에서 고른 피처만 쓴다 (src/features.py select_features)
 GBDT는 fold 평균 피처 중요도(gain)를 importance.csv로 남기고, 그룹별 비중을 metrics.json에 적는다.
 """
@@ -24,7 +26,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import curves  # noqa: E402
-from data import ROOT, load_features, load_stack_features, load_test_ids  # noqa: E402
+from data import ROOT, load_features, load_folds, load_stack_features, load_test_ids  # noqa: E402
 from features import add_features, select_features  # noqa: E402
 from metric import competition_metric  # noqa: E402
 
@@ -192,11 +194,14 @@ def main(config_path):
         if "target_enc" in cfg:  # 키는 원본 24개에서만 만든다. 파생 열을 붙이기 전에 fold별 합·개수 표를 만들어 둔다
             from target_enc import NestedTE
 
-            te = NestedTE(pd.concat([X, X_te], ignore_index=True), y, fold, cfg["target_enc"].get("smooth", 30.0))
+            te = NestedTE(pd.concat([X, X_te], ignore_index=True), y, fold, cfg["target_enc"].get("smooth", 30.0),
+                          screen=cfg["target_enc"].get("screen"), exp_dir=exp_dir,
+                          ids=np.r_[load_folds()["id"].to_numpy(), load_test_ids()])
         X, X_te, cat_cols, col_group = add_features(X, X_te, cat_cols, cfg.get("features", "raw"),
                                                     return_groups=True)
         if te is not None:
             col_group.update({c: "te" for c in te.columns})
+            col_group.update({c: "te_screen" for c in te.screen_columns})  # fold마다 고른 키가 달라 합집합을 적는다
         if "feature_keep" in cfg:
             rule = cfg["feature_keep"]
             keep = set(select_features(pd.read_csv(ROOT / rule["from"]), rule))

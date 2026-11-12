@@ -73,16 +73,49 @@ class _Parts(dict):
 
     mcat 등 범주 약칭 · txn 등 정수 약칭 · boolpat(bool 6개의 2진 패턴) · <약칭>_dg_<자리> ·
     <약칭>_frac2(소수 두 자리 00~99) · q<구간 수>_<약칭>(분위수 구간) · x_<약칭>(값 그대로)
+    키 선별(src/key_screen.py)용: <약칭>_mod<k>(최소 단위 정수를 k로 나눈 나머지) · <약칭>_lead(맨 앞 숫자) ·
+    <약칭>_ndig(자릿수 개수) · <약칭>_adj<p>(p번째 자리부터 두 자리) · dd_<자릿수>__<자릿수>(두 자릿수의 차를 10으로 나눈 나머지) ·
+    bool 컬럼 이름 · id_mod<k> · prevsame_<약칭>, preveq_<자릿수>(id 순서로 바로 앞 행과 값이 같은가) · prevsame_cnt
+    ids: train+test 행의 id. id_*와 prev* 부품에만 필요하다.
     """
 
-    def __init__(self, df):
+    def __init__(self, df, ids=None):
         super().__init__()
         self.df = df
+        self.ids = None if ids is None else np.asarray(ids, dtype=np.int64)
+
+    def _prev_equal(self, a):
+        order = np.argsort(self.ids)
+        s = a[order]
+        out = np.zeros(len(a), dtype=np.int32)
+        out[order[1:]] = s[1:] == s[:-1]
+        return out
 
     def __missing__(self, name):
         df = self.df
         if name == "boolpat":
             v = sum(df[b].to_numpy(np.int32) << i for i, b in enumerate(BOOL_COLS))
+        elif name in BOOL_COLS:
+            v = df[name].to_numpy()
+        elif name.startswith("id_mod"):
+            v = self.ids % int(name[6:])
+        elif name == "prevsame_cnt":
+            v = sum(self[f"prevsame_{S[c]}"] for c in CATS)
+        elif name.startswith("prevsame_") or name.startswith("preveq_"):
+            v = self._prev_equal(self[name.split("_", 1)[1]])
+        elif name.startswith("dd_"):
+            a, b = name[3:].split("__")
+            v = (self[a] - self[b]) % 10
+        elif "_mod" in name:
+            s, k = name.split("_mod")
+            v = _units(df, INV_S[s]) % int(k)
+        elif name.endswith("_lead") or name.endswith("_ndig"):
+            u = _units(df, INV_S[name[:-5]])
+            nd = np.floor(np.log10(np.maximum(u, 1))).astype(np.int64)
+            v = u // 10 ** nd if name.endswith("_lead") else nd + 1
+        elif "_adj" in name:
+            s, k = name.split("_adj")
+            v = (_units(df, INV_S[s]) // 10 ** int(k)) % 100
         elif "_dg_" in name:
             s, place = name.split("_dg_")
             c = INV_S[s]
@@ -574,6 +607,44 @@ def te_keys(df):
         keys[f"q20{a}_q20{b}"] = [f"q20_{a}", f"q20_{b}"]
     for name, parts in keys.items():
         yield name, p.combo(parts)
+
+
+# ---------------------------------------------------------------- 키 선별용 부품과 후보 (src/key_screen.py)
+
+SCREEN_MODS = [3, 4, 6, 7, 8, 9, 11, 12, 13]
+SCREEN_ID_MODS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 20, 25, 50, 100, 1000]
+
+
+def screen_part_names():
+    """선별 후보를 만들 부품 이름 전부. 의미가 있어 보이는지로 거르지 않는다 — 자릿수가 그랬듯 고르는 것은 데이터다."""
+    names = [S[c] for c in CATS + INT_COLS] + list(BOOL_COLS) + ["boolpat"]
+    names += [_digit_name(c, k) for c, ks in DIGIT_POS.items() for k in ks]
+    for c in CONT:
+        s = S[c]
+        names += [f"{s}_mod{k}" for k in SCREEN_MODS] + [f"{s}_lead", f"{s}_ndig", f"x_{s}"]
+        names += [f"q{q}_{s}" for q in ((10, 20, 50, 100) if c in CENT2 else (10, 20, 50))]
+        names += [f"{s}_frac2", f"{s}_adj1", f"{s}_adj2"] if c in CENT2 else [f"{s}_adj0"]
+    for c in ["customer_age", "card_age_months", "time_of_day_hour"]:
+        names += [f"{S[c]}_mod{k}" for k in (3, 4, 6, 7)]
+    key8 = KEY4 + [_digit_name(c, 0) for c in CENT2]
+    names += [f"dd_{a}__{b}" for a, b in combinations(key8, 2)]
+    names += [f"id_mod{k}" for k in SCREEN_ID_MODS]
+    names += [f"prevsame_{S[c]}" for c in CATS] + [f"preveq_{d}" for d in KEY4] + ["prevsame_cnt"]
+    return names
+
+
+def screen_candidates(n_levels, max_levels=200_000):
+    """(부품 이름 튜플) 후보 목록: 모든 단독, 수준 수의 곱이 max_levels 이하인 모든 쌍, 핵심 부품 26개의 삼중 조합.
+
+    n_levels: {부품 이름: 수준 수}. 후보를 정하는 데 타깃을 쓰지 않는다.
+    """
+    names = list(n_levels)
+    core = KEY4 + [_digit_name(c, 0) for c in CENT2] + [S[c] for c in CATS] + \
+        ["cvv", "disp", "txn", "hour", "dow", "age", "boolpat"] + [f"q10_{S[c]}" for c in CONT]
+    cands = [(n,) for n in names]
+    cands += [(a, b) for a, b in combinations(names, 2) if n_levels[a] * n_levels[b] <= max_levels]
+    cands += [t for t in combinations(core, 3) if n_levels[t[0]] * n_levels[t[1]] * n_levels[t[2]] <= max_levels]
+    return cands
 
 
 # 여러 target encoding 열의 logit 합 (나이브 베이즈 점수). 이름은 te_keys의 키 이름
