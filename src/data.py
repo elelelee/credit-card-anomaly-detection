@@ -29,12 +29,20 @@ def load_test_ids():
     return pd.read_csv(RAW / "sample_submission.csv", usecols=["id"])["id"].to_numpy()
 
 
-def load_features():
+def load_features(data="train"):
     """(X_train, y, fold, X_test, cat_cols). 수치는 float32, bool은 int8, 문자열은 category.
 
-    범주 집합은 train+test 합집합으로 고정해 두 쪽의 category 코드가 같게 한다.
+    범주 집합은 train+test(+원본) 합집합으로 고정해 category 코드가 같게 한다.
     범주 값만 쓰고 타깃은 보지 않으므로 누출이 아니다.
+
+    data:
+    - "train": 대회 train만
+    - "train+orig": 원본(data/raw/original) 20,000행을 대회 행 뒤에 붙인다. 원본 행의 fold는 -1이라
+      모든 fold의 학습에만 들어가고 검증·OOF에는 들어가지 않는다
+    - "train+orig_flag": 위와 같고 원본 여부 열 is_orig(대회·test 0, 원본 1)를 더한다
     """
+    if data not in ("train", "train+orig", "train+orig_flag"):
+        raise ValueError(f"알 수 없는 data: {data}")
     folds = load_folds()
     tr = pd.read_csv(RAW / "train.csv")
     te = pd.read_csv(RAW / "test.csv")
@@ -45,20 +53,31 @@ def load_features():
     fold = tr.pop("fold").to_numpy(np.int8)
     tr = tr.drop(columns="id")
     te = te.drop(columns="id")
+    frames = [tr, te]
+    if data != "train":
+        og = pd.read_csv(RAW / "original" / "credit_card_fraud_2026.csv")
+        y = np.r_[y, og.pop(TARGET).to_numpy(np.int8)]
+        fold = np.r_[fold, np.full(len(og), -1, dtype=np.int8)]
+        og = og.drop(columns="transaction_id")[tr.columns]
+        frames.append(og)
 
     cat_cols = []
     for c in tr.columns:
         if tr[c].dtype == bool:
-            tr[c] = tr[c].astype(np.int8)
-            te[c] = te[c].astype(np.int8)
+            for f in frames:
+                f[c] = f[c].astype(np.int8)
         elif pd.api.types.is_numeric_dtype(tr[c]):
-            tr[c] = tr[c].astype(np.float32)
-            te[c] = te[c].astype(np.float32)
+            for f in frames:
+                f[c] = f[c].astype(np.float32)
         else:
-            cats = sorted(set(tr[c].unique()) | set(te[c].unique()))
-            tr[c] = pd.Categorical(tr[c], categories=cats)
-            te[c] = pd.Categorical(te[c], categories=cats)
+            cats = sorted(set().union(*(set(f[c].unique()) for f in frames)))
+            for f in frames:
+                f[c] = pd.Categorical(f[c], categories=cats)
             cat_cols.append(c)
+    if data != "train":
+        if data == "train+orig_flag":
+            tr["is_orig"], te["is_orig"], og["is_orig"] = np.int8(0), np.int8(0), np.int8(1)
+        tr = pd.concat([tr, og], ignore_index=True)
     return tr, y, fold, te, cat_cols
 
 

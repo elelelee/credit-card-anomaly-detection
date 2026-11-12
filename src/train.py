@@ -155,15 +155,17 @@ def main(config_path):
     if "stack" in cfg:  # 스태킹 2단계: 입력이 1단계 멤버의 OOF 예측 (src/data.py load_stack_features)
         X, y, fold, X_te, cat_cols = load_stack_features(cfg["stack"])
     else:
-        X, y, fold, X_te, cat_cols = load_features()
+        X, y, fold, X_te, cat_cols = load_features(cfg.get("data", "train"))
         X, X_te, cat_cols = add_features(X, X_te, cat_cols, cfg.get("features", "raw"))
+    n = int((fold >= 0).sum())  # 대회 행 수. 원본 행(fold -1)은 뒤에 붙어 학습에만 쓰이고 OOF·점수에서 빠진다
     print(f"{exp_id}: train {X.shape}, test {X_te.shape}, cat {cat_cols}", flush=True)
 
     seeds = cfg.get("seeds", [42])
     runs = []
     for s in seeds:
         oof, pred, fold_auc, iters, fold_curves, sec = run_seed(cfg, s, X, y, fold, X_te, cat_cols)
-        auc = competition_metric(y, oof)
+        oof = oof[:n]
+        auc = competition_metric(y[:n], oof)
         print(f"seed {s}: OOF AUC {auc:.5f} · fold std {np.std(fold_auc):.5f} · {sec / 60:.1f}분", flush=True)
         runs.append(dict(seed=s, oof_auc=auc, fold_auc=fold_auc, fold_std=float(np.std(fold_auc)),
                          iters=iters, minutes=round(sec / 60, 2)))
