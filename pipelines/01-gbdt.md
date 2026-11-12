@@ -36,12 +36,12 @@ early stopping 지점을 valid fold에서 고르므로 OOF AUC는 약간 낙관�
 - 기준: `001-lgbm-base`
 - 변동폭: 0.00014 — `001-lgbm-base` seed 42/43/44의 OOF AUC 표준편차(ddof=1). 1 run 1.3분 < 15분이라 3-seed 방식. folds.csv는 고정하고 모델 seed만 바꿨다
 - early stopping 편향: 약 +0.0002 — `001-lgbm-base` seed 42 곡선에서 fold마다 자기 best iteration의 AUC와 나머지 4개 fold best iteration 중앙값에서의 AUC를 비교한 차이(fold별 +0.00007~+0.00028, 평균 +0.00018). 변동폭과 같은 성격의 평가 방식 수치라 여기에 둔다. AUC 기준 early stopping일 때의 값이고, logloss 기준(현재)에서는 AUC 최고점 선택이 빠져 이보다 작다(정확한 크기는 미측정)
-- LB: `006-ens-3model`, `030-stack-l2-lr`, `033-stack-l2-lr-shallow` (수치는 `exp/ensemble.md`), `039-stack-digit` (`exp/feature.md`) 제출함. (OOF, LB) 쌍 4개 — OOF 순서와 LB 순서가 모두 같다. 패턴 판정(`docs/cv-lb-diagnosis.md`)에는 4~5개 필요
+- LB: `006-ens-3model`, `030-stack-l2-lr`, `033-stack-l2-lr-shallow` (수치는 `exp/ensemble.md`), `039-stack-digit` (`exp/feature.md`), `042-stack-te` (`exp/encoding.md`) 제출함. (OOF, LB) 쌍 5개 — OOF 순서와 LB 순서가 모두 같아 CV-LB 진단은 패턴 A, 로컬 검증을 계속 신뢰한다(`docs/competition-spec.md` 결정 기록)
 
 ## 다음 후보
 
 - [ ] 자릿수 피처를 1단계 멤버에 (feature) — `039`는 메타 LR에 주효과로만 넣었고 그 잔차는 다 흡수했다. 자릿수와 다른 피처의 상호작용은 `031-xgb-shallow`를 features [raw, digit]로 재학습해 본다
-- [ ] OOF 차이가 뚜렷한 실험(예: `004-rf-base`, `001-lgbm-base`) 추가 제출로 (OOF, LB) 쌍 확보 — CV-LB 패턴 판정용. 지금 4개는 모두 앙상블·스태킹이라 OOF 범위가 좁다
+- [ ] OOF 차이가 뚜렷한 실험(예: `004-rf-base`, `001-lgbm-base`) 추가 제출로 (OOF, LB) 쌍 보강 — 패턴 A 판정에 쓴 5개는 모두 앙상블·스태킹이라 OOF 범위가 좁다
 - [ ] 얕은 모델 튜닝 (training) — 세 라이브러리 모두 얕게 하면 5개 fold 모두 좋아졌다(`022`, `031`, `032`). 더 얕게(LGBM 리프 3~4, XGB 깊이 2, CAT 깊이 3)와 학습률·규제 조정
 - [ ] MLP 멤버를 seed 평균으로 (training) — seed 잡음이 커서 메타 모델 가중치가 작다
 - [ ] 다른 계열 멤버 추가 (ensemble) — GBDT 셋은 LR 스태킹(`018`)이 거의 균등한 가중치를 줄 만큼 비슷하고, RF는 가중치를 학습해도 기여가 없다(`019`). 앙상블 이득은 오차 구조가 다른 `02-linear`·`03-nn` 멤버에서 찾는다
