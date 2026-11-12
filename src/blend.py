@@ -2,7 +2,8 @@
 
 실행: uv run python src/blend.py exp/<exp_id>/config.yaml
 config 키: exp_id, pipeline, members(결합할 exp_id 목록), method(rank_mean 기본 | weight_auc | stack_lr), C(stack_lr 규제),
-meta_features(stack_lr 전용, src/features.py의 피처 그룹 목록. 값을 원-핫으로 바꿔 멤버 logit 옆에 붙인다)
+meta_features(stack_lr 전용, src/features.py의 피처 그룹 목록. 값을 원-핫으로 바꿔 멤버 logit 옆에 붙인다),
+meta_te(stack_lr 전용, {cols: 원본 컬럼 목록, smooth: 평활 m}. 컬럼 값별 사기율의 logit을 nested OOF로 붙인다)
 산출물: exp/<exp_id>/{oof.npy, pred.npy, metrics.json}, sub/<exp_id>.csv
 
 모든 멤버가 같은 folds.csv로 학습됐다는 전제다. 그래서 oof.npy의 행 i는 모든 멤버에서 같은 거래다.
@@ -82,7 +83,69 @@ def meta_onehot(groups):
     return D.iloc[:n].to_numpy(), D.iloc[n:].to_numpy(), list(D.columns)
 
 
-def stack_lr(oofs, preds, y, fold, C=1.0, extra=None):
+class MetaTE:
+    """메타 LR용 nested OOF target encoding. 값별 사기율을 (합 + m·prior) / (개수 + m)로 평활하고 logit으로 준다.
+
+    메타 fold k: 학습 행(fold j ≠ k)은 fold j와 k를 뺀 3개 fold, 검증 행은 fold k를 뺀 4개 fold로 계산한다.
+    test용 최종 모델: 학습 행은 자기 fold를 뺀 4개 fold(보통의 OOF), test 행은 train 전체로 계산한다.
+    어느 행도 자기 타깃이나 자기가 검증받는 fold의 타깃이 들어간 값을 받지 않는다.
+    """
+
+    def __init__(self, cols, y, fold, smooth):
+        from data import load_features
+
+        X, _, _, X_te, cat_cols = load_features("train")
+        both = pd.concat([X, X_te], ignore_index=True)
+        del X, X_te
+        self.cols, self.m, self.n, self.K = list(cols), float(smooth), len(y), int(fold.max()) + 1
+        self.fold_id = fold
+        self.rows = [np.where(fold == j)[0] for j in range(self.K)]
+        yf = y.astype(np.float64)
+        self.ysum = np.array([yf[r].sum() for r in self.rows])
+        self.ycnt = np.array([len(r) for r in self.rows], dtype=np.float64)
+        self.codes, self.S, self.N = [], [], []
+        for c in self.cols:
+            v = both[c].cat.codes.to_numpy() if c in cat_cols else np.round(both[c].to_numpy(np.float64) * 100)
+            code = np.unique(v, return_inverse=True)[1]
+            L = int(code.max()) + 1
+            self.codes.append(code)
+            self.S.append(np.stack([np.bincount(code[r], weights=yf[r], minlength=L) for r in self.rows]))
+            self.N.append(np.stack([np.bincount(code[r], minlength=L) for r in self.rows]).astype(np.float64))
+
+    def _table(self, i, drop):
+        """fold 집합 drop을 뺀 행으로 만든 컬럼 i의 값별 logit 사기율 표."""
+        keep = [j for j in range(self.K) if j not in drop]
+        S, N = self.S[i][keep].sum(0), self.N[i][keep].sum(0)
+        prior = self.ysum[keep].sum() / self.ycnt[keep].sum()
+        p = (S + self.m * prior) / (N + self.m)
+        return np.log(p / (1 - p))
+
+    def fold(self, k):
+        """메타 fold k의 (학습 행, 검증 행) 피처. 학습 행 순서는 np.where(fold != k)와 같다."""
+        tr = np.where(self.fold_id != k)[0]
+        pos = np.empty(self.n, dtype=np.int64)
+        pos[tr] = np.arange(len(tr))
+        a = np.empty((len(tr), len(self.cols)))
+        b = np.empty((len(self.rows[k]), len(self.cols)))
+        for i, code in enumerate(self.codes):
+            b[:, i] = self._table(i, {k})[code[self.rows[k]]]
+            for j in range(self.K):
+                if j != k:
+                    a[pos[self.rows[j]], i] = self._table(i, {j, k})[code[self.rows[j]]]
+        return a, b
+
+    def full(self):
+        """test용 최종 모델의 (train 전체 행, test 행) 피처."""
+        a = np.empty((self.n, len(self.cols)))
+        t = np.empty((len(self.codes[0]) - self.n, len(self.cols)))
+        for i, code in enumerate(self.codes):
+            for j in range(self.K):
+                a[self.rows[j], i] = self._table(i, {j})[code[self.rows[j]]]
+            t[:, i] = self._table(i, set())[code[self.n:]]
+        return a, t
+
+
+def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None):
     """로지스틱 회귀 스태킹. 입력은 멤버 확률의 logit, 출력은 메타 모델의 확률.
 
     2단계 OOF: fold k의 메타 예측은 fold k를 뺀 행의 멤버 OOF로 학습한 LR이 낸다.
@@ -101,13 +164,21 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None):
     n_members = Z.shape[1]
     if extra is not None:
         Z, Zt = np.hstack([Z, extra[0]]), np.hstack([Zt, extra[1]])
+    n_base = Z.shape[1]  # 멤버 logit + extra. te 열은 그 뒤에 fold마다 따로 붙는다
     oof = np.zeros(len(y))
     fold_coef = []
     for k in range(int(fold.max()) + 1):
         tr, va = fold != k, fold == k
-        lr = LogisticRegression(C=C, max_iter=1000).fit(Z[tr], y[tr])
-        oof[va] = lr.predict_proba(Z[va])[:, 1]
+        Ztr, Zva = Z[tr], Z[va]
+        if te is not None:
+            a, b = te.fold(k)
+            Ztr, Zva = np.hstack([Ztr, a]), np.hstack([Zva, b])
+        lr = LogisticRegression(C=C, max_iter=1000).fit(Ztr, y[tr])
+        oof[va] = lr.predict_proba(Zva)[:, 1]
         fold_coef.append(lr.coef_[0].round(4).tolist())
+    if te is not None:
+        a, t = te.full()
+        Z, Zt = np.hstack([Z, a]), np.hstack([Zt, t])
     lr = LogisticRegression(C=C, max_iter=1000).fit(Z, y)
     pred = lr.predict_proba(Zt)[:, 1]
     coef = lr.coef_[0]
@@ -120,6 +191,10 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None):
         info["meta_feature_coef"] = dict(zip(extra[2], coef[n_members:].round(4).tolist()))
         info["meta_feature_fold_coef"] = {name: [c[n_members + i] for c in fold_coef]
                                           for i, name in enumerate(extra[2])}
+    if te is not None:
+        info["meta_te"] = {"smooth": te.m,
+                           "coef": dict(zip(te.cols, coef[n_base:].round(4).tolist())),
+                           "fold_coef": {c: [fc[n_base + i] for fc in fold_coef] for i, c in enumerate(te.cols)}}
     return oof, pred, info
 
 
@@ -149,7 +224,9 @@ def main(config_path):
         blend_oof, blend_pred, info = weight_auc(oofs, preds, y, step=cfg.get("step", 0.05))
     elif method == "stack_lr":
         extra = meta_onehot(cfg["meta_features"]) if cfg.get("meta_features") else None
-        blend_oof, blend_pred, info = stack_lr(oofs, preds, y, fold, C=cfg.get("C", 1.0), extra=extra)
+        te_cfg = cfg.get("meta_te")
+        te = MetaTE(te_cfg["cols"], y, fold, te_cfg.get("smooth", 200.0)) if te_cfg else None
+        blend_oof, blend_pred, info = stack_lr(oofs, preds, y, fold, C=cfg.get("C", 1.0), extra=extra, te=te)
     else:
         raise ValueError(f"알 수 없는 method: {method}")
     n_folds = int(fold.max()) + 1
