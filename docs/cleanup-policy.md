@@ -22,14 +22,23 @@
 | `sub/*.csv` | 제출한 것 전부 | 제출하지 않은 것 |
 | `data/processed/` | 재생성 스크립트가 있으면 최신만 | 중간 산출물 |
 
-**쓰이는 실험**은 다음 셋에서 출발해 참조를 끝까지 따라간 집합이다.
+**쓰이는 실험**은 살아 있는 줄기에서 정한다. 개발은 한 줄로만 가지 않는다. git branch처럼 여러 줄기가 동시에 살아 있을 수 있다 — 채택된 구조를 비교 기준으로 세워 둔 채 그 위에 멤버를 쌓는 줄기를 키우고, 합성 흔적 피처 없이 가는 줄기를 최종 제출의 짝으로 남겨 두는 식이다. `pipelines/*.md` `현재 상태`의 `줄기:` 줄이 각 줄기의 머리(그 줄기의 최신 실험)와 상태를 적는다.
 
-1. `pipelines/*.md` `현재 상태`의 `best:`·`기준:` 줄에 적힌 실험 — 현재 구조, best, 최종 제출 후보, 기준
-2. 아직 판정 전인 실험 — `진행중`, `진행중(멤버)`
-3. 위 실험의 `config.yaml`이 가리키는 실험 — 앙상블·스태킹의 `members`, 다른 실험의 파일을 읽는 키(`feature_keep.from` 등)
+| 머리 상태 | 뜻 | 남기는 디렉토리 |
+|---|---|---|
+| `작업` | 다음 실험이 이 머리를 확장하거나 다시 만든다 | 머리, 그리고 머리의 `config.yaml`이 가리키는 실험을 끝까지 따라간 전부(앙상블·스태킹의 `members`, 다른 실험의 파일을 읽는 키 `feature_keep.from` 등) |
+| `고정` | 결과만 쓴다 — 비교 기준으로 세운 채택 구조, 제출해 둔 최종 후보 | 머리 디렉토리만. 머리의 `oof.npy`·`pred.npy`·`metrics.json`이면 비교와 최종 선택에 충분하다 |
+
+여기에 두 가지를 더한다.
+
+- `기준:` 줄의 실험 — 디렉토리만
+- 판정 전 실험(`진행중`, `진행중(멤버)`) — `작업` 머리처럼 참조를 끝까지 남긴다. 판정하면서 다시 분석할 수 있다
+
+`고정` 머리의 멤버는 `작업` 머리나 판정 전 실험이 함께 쓸 때만 남는다. 그래서 줄기가 여럿이면, 고정 줄기만 쓰던 멤버(채택 구조에는 들어 있지만 작업 줄기에서는 뺀 멤버)는 지워진다. 고정 머리를 다시 키우려면 `작업`으로 바꾸고, 지워진 멤버를 git 이력의 config로 다시 만든다. 머리를 `고정`으로 둘지는 그 줄기를 다시 확장할 가능성과 멤버 재학습 비용을 비교해 사용자와 정한다.
 
 이 집합 밖이면 판정과 무관하게 지운다. `채택`이어도 대체된 옛 구조는 지우고, `보류(유망)`도 지금 쓰이지 않으면 지운다. 다시 볼 때는 축 파일의 기록을 읽고 git 이력에서 config를 꺼내 재실행한다.
-남길 실험을 판정 대신 `현재 상태`로 정하므로, `pipelines/`의 `현재 상태`를 갱신하지 않은 채 정리하면 필요한 디렉토리가 지워진다. 정리 전에 `현재 상태`가 최신인지 먼저 본다.
+
+남길 디렉토리를 판정 대신 `줄기:` 줄로 정하므로, 이 줄이 낡은 채 정리하면 필요한 디렉토리가 지워진다. 줄기를 열고 닫거나 머리가 바뀔 때 바로 고치고, 정리 전에 한 번 더 본다. 아래 스크립트는 `줄기:`·`기준:`에 적혔는데 디렉토리가 없는 실험도 알려 준다 — 이미 지워진 실험을 머리로 가리키고 있다는 뜻이다.
 
 ## 절차
 
@@ -62,21 +71,30 @@ EOF
 python - <<'EOF'
 import re, glob, os
 ID = re.compile(r'\b(\d{3}-[a-z0-9-]+)')
+HEAD = re.compile(r'`(\d{3}-[a-z0-9-]+)`\s*\((작업|고정)')
 exps = {d for d in os.listdir('exp') if os.path.isdir(f'exp/{d}')}
-used = set()
+roots, frozen = set(), set()  # roots: 참조를 끝까지 따라간다 / frozen: 디렉토리만 남긴다
 for f in [x for x in glob.glob('pipelines/*.md') if not x.endswith('TEMPLATE.md')]:
     sec = None
     for line in open(f, encoding='utf-8'):
         if line.startswith('## '):
             sec = line.strip()
-        elif sec == '## 현재 상태' and re.match(r'^- (best|기준):', line):
-            used |= set(ID.findall(line)) & exps
+        elif sec == '## 현재 상태' and line.startswith('- 줄기:'):
+            for e, state in HEAD.findall(line):
+                (roots if state == '작업' else frozen).add(e)
+        elif sec == '## 현재 상태' and line.startswith('- 기준:'):
+            frozen |= set(ID.findall(line))
+logged = set()
 for f in [x for x in glob.glob('exp/*.md') if not x.endswith('TEMPLATE.md')]:
     for line in open(f, encoding='utf-8'):
+        m = re.match(r'^## `([^`]+)`', line)
+        if m:
+            logged.add(m.group(1))
         m = re.match(r'^## `([^`]+)`.*·\s*진행중', line)
         if m:
-            used.add(m.group(1))
-stack = list(used)
+            roots.add(m.group(1))
+gone = sorted((roots | frozen) - exps)
+used, stack = roots & exps, list(roots & exps)
 while stack:  # config.yaml에 적힌 exp_id(members, feature_keep.from 등)를 따라간다
     p = f'exp/{stack.pop()}/config.yaml'
     if os.path.exists(p):
@@ -84,17 +102,24 @@ while stack:  # config.yaml에 적힌 exp_id(members, feature_keep.from 등)를 
         for r in set(ID.findall(text)) & exps - used:
             used.add(r)
             stack.append(r)
-unused = sorted(exps - used)
+used |= frozen & exps
+unlogged = sorted(exps - logged)  # 기록 전: 다른 세션이 지금 만드는 중일 수 있다. 지우지 않는다
+unused = sorted(exps - used - set(unlogged))
 total = 0
 for e in unused:
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(f'exp/{e}') for f in fs) / 1e6
     total += size
     print(f'{size:7.1f} MB  exp/{e}')
-print(f'쓰이는 실험 {len(used)}개 · 쓰이지 않는 실험 {len(unused)}개 · 합계 {total:.1f} MB')
+print(f'작업 머리·판정 전 {len(roots)}개 · 고정 머리·기준 {len(frozen)}개 · 남길 디렉토리 {len(used)}개')
+print(f'쓰이지 않는 실험 {len(unused)}개 · 합계 {total:.1f} MB')
+if gone:
+    print('줄기·기준에 적혔는데 디렉토리가 없음:', gone)
+if unlogged:
+    print('기록 전이라 후보에서 뺀 디렉토리:', unlogged)
 EOF
 ```
 
-출력된 목록을 사용자에게 보여주고 확인받은 뒤 지운다. 추적 파일은 `git rm -r exp/<exp_id>`로, 남은 비추적 파일은 디렉토리째 지운다. 지운 실험을 되살릴 때는 `git checkout $(git rev-list -n 1 HEAD -- exp/<exp_id>/config.yaml)^ -- exp/<exp_id>`로 추적 파일을 꺼내고 그 config로 다시 실행한다.
+출력된 목록을 사용자에게 보여주고 확인받은 뒤 지운다. 축 파일에 아직 기록되지 않은 디렉토리는 후보에서 빠진다 — 여러 세션이 동시에 일하면 다른 세션이 실험을 돌리는 중이라 기록 전일 수 있다. 이런 디렉토리는 1절(기록 누락 탐지)로 따로 다루고, 만든 세션이 끝났는지 확인하기 전에는 지우지 않는다. 추적 파일은 `git rm -r exp/<exp_id>`로, 남은 비추적 파일은 디렉토리째 지운다. 지운 실험을 되살릴 때는 `git checkout $(git rev-list -n 1 HEAD -- exp/<exp_id>/config.yaml)^ -- exp/<exp_id>`로 추적 파일을 꺼내고 그 config로 다시 실행한다.
 
 ### 2-1. 판정 세션
 
@@ -192,7 +217,8 @@ EOF
 - 계약 밖 경로에 결과 파일이 없다
 - 어디에도 쓰이지 않는 실험 디렉토리가 (확인 후) 정리됐다
 - `진행중` 항목이 사용자와 함께 판정됐거나, 판정에 필요한 정보가 제시됐다
-- 쓰이는 실험(현재 구조·best·후보·기준·판정 전, 그리고 그것들이 참조하는 실험)의 디렉토리가 전부 남아 있다
+- `현재 상태`의 `줄기:` 줄이 지금 살아 있는 줄기와 일치한다 (닫은 줄기가 남아 있거나 연 줄기가 빠져 있지 않다)
+- 줄기 머리·기준의 디렉토리와, `작업` 머리·판정 전 실험이 참조하는 실험의 디렉토리가 전부 남아 있다
 - `보류` 목록이 방향별로 전부 제시됐다
 - 시점 기반 헤딩이 없다
 - `pipelines/*.md`의 `##`이 스키마 다섯 개와 일치하고, `pipelines/`·`exp/`에 `###`이 없다
