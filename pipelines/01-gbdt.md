@@ -33,7 +33,7 @@ early stopping 지점을 valid fold에서 고르므로 OOF AUC는 약간 낙관�
 
 ## 현재 상태
 
-- best: `069-stack-prune` (채택) — 현재 구조이자 최종 제출 후보. `067-stack-realmlp`(보류(유망))에서 early stopping을 AUC로 한 멤버 9개를 뺀 22개 스태킹으로, 067과 사실상 같은 모델이다. OOF는 이전 구조 `043-stack-fe-member`보다 분명히 좋고 public LB는 노이즈 범위 안에서 같거나 조금 높다. 합성 흔적 피처(자릿수·target encoding) 없는 best는 `033-stack-l2-lr-shallow` (채택) — 최종 제출 2개를 나눠 고를 때의 짝. 단일 모델 best는 `068-realmlp-nols` (보류(유망), 03-nn), GBDT best는 `047-xgb-fe-noorig` (보류(유망)), 채택된 단일 모델은 `041-xgb-fe-all`
+- best: `069-stack-prune` (채택) — 현재 구조이자 최종 제출 후보. `067-stack-realmlp`(채택)에서 early stopping을 AUC로 한 멤버 9개를 뺀 22개 스태킹으로, 067과 사실상 같은 모델이다. OOF는 이전 구조 `043-stack-fe-member`보다 분명히 좋고 public LB는 노이즈 범위 안에서 같거나 조금 높다. 합성 흔적 피처(자릿수·target encoding) 없는 best는 `033-stack-l2-lr-shallow` (채택) — 최종 제출 2개를 나눠 고를 때의 짝. 단일 모델 best는 `068-realmlp-nols` (채택, 03-nn), GBDT best는 `047-xgb-fe-noorig` (보류(유망)), 채택된 단일 모델은 `041-xgb-fe-all`
 - 줄기: `069-stack-prune` (작업 — 채택 구조. 다음 멤버·메타 실험이 이 머리를 확장한다), `033-stack-l2-lr-shallow` (고정: 합성 흔적 피처 없는 최종 제출 짝)
 - 기준: `001-lgbm-base`
 - 변동폭: 0.00014 — `001-lgbm-base` seed 42/43/44의 OOF AUC 표준편차(ddof=1). 1 run 1.3분 < 15분이라 3-seed 방식. folds.csv는 고정하고 모델 seed만 바꿨다
