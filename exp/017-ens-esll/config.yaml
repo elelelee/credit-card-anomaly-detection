@@ -1,5 +1,0 @@
-exp_id: 017-ens-esll
-pipeline: 01-gbdt
-folds: folds.csv v1 (StratifiedKFold 5, seed 42)
-members: [014-lgbm-esll, 015-xgb-esll, 016-cat-esll]   # 006의 멤버(001·002·003)를 early stopping 기준만 logloss로 바꿔 다시 학습한 것
-# 결합 방식은 006과 같은 동일 가중 rank 평균 (src/blend.py combine)

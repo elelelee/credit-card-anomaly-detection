@@ -1,6 +1,0 @@
-exp_id: 036-stack-l3-3meta
-pipeline: 01-gbdt
-folds: folds.csv v1 (StratifiedKFold 5, seed 42)
-members: [033-stack-l2-lr-shallow, 034-stack-l2-lgbm-21, 035-stack-l2-mlp-21]   # 3단계: 같은 1단계 21개를 쓰는 2단계 메타 3종(LR·LightGBM·MLP)
-method: weight_auc    # rank 가중 평균, 가중치는 0.05 격자(합 1)에서 OOF AUC 최대
-step: 0.05

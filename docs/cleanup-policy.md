@@ -80,7 +80,8 @@ stack = list(used)
 while stack:  # config.yaml에 적힌 exp_id(members, feature_keep.from 등)를 따라간다
     p = f'exp/{stack.pop()}/config.yaml'
     if os.path.exists(p):
-        for r in set(ID.findall(open(p, encoding='utf-8').read())) & exps - used:
+        text = '\n'.join(l.split('#')[0] for l in open(p, encoding='utf-8'))  # 주석의 exp_id는 의존이 아니다
+        for r in set(ID.findall(text)) & exps - used:
             used.add(r)
             stack.append(r)
 unused = sorted(exps - used)

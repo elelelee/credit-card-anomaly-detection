@@ -1,5 +1,0 @@
-exp_id: 005-ens-4model
-pipeline: 01-gbdt
-folds: folds.csv v1 (StratifiedKFold 5, seed 42)
-members: [001-lgbm-base, 002-xgb-base, 003-cat-base, 004-rf-base]
-# 결합 방식은 src/blend.py의 combine()이 정하고 metrics.json의 combine 필드에 기록된다
