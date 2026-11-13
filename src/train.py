@@ -43,8 +43,8 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
     params = dict(cfg.get("params", {}))
     es = cfg.get("early_stopping_rounds")
     es_metric = cfg.get("early_stopping_metric", "auc")
-    if es_metric not in ("auc", "logloss"):
-        raise ValueError(f"early_stopping_metric은 auc 또는 logloss: {es_metric}")
+    if es_metric not in ("auc", "logloss", "recon"):  # recon: 오토인코더의 검증 fold 재구성 오차 (라벨 미사용)
+        raise ValueError(f"early_stopping_metric은 auc, logloss, recon 중 하나: {es_metric}")
 
     if kind == "lgbm":
         import lightgbm as lgb
@@ -103,6 +103,12 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         from knn import fit_predict_knn
 
         return fit_predict_knn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols)
+
+    if kind in ("iforest", "ae"):  # 이상 탐지 멤버 (src/anomaly.py)
+        from anomaly import fit_predict_ae, fit_predict_iforest
+
+        f = fit_predict_iforest if kind == "iforest" else fit_predict_ae
+        return f(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols)
 
     if kind == "lr":
         # 02-linear: 고유값이 많은 수치 열은 학습 fold 분위수로 구간화해 원핫, 나머지(범주·bool·저카디널리티 정수)는

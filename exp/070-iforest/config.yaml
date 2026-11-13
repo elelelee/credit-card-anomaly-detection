@@ -1,0 +1,17 @@
+exp_id: 070-iforest
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 새 모델 계열: Isolation Forest (src/anomaly.py). 학습 fold의 정상 행만으로 맞추고, 이상 점수를 학습 fold 표본의 1차원 LR로 확률로 바꾼다
+# 입력은 원본 24개: 수치·bool 19개는 knn.py 전처리, 범주 5개는 수준 비율의 log 한 열씩 (원본 컬럼 하나 = 한 차원)
+# 같은 계열의 점수가 041의 unsup 그룹에 iso_score로 이미 있다 — 그쪽은 train+test 전체로 맞춘 한 모델이고 범주를 뺐다
+features: [raw]
+seeds: [42]
+model:
+  type: iforest
+  params:
+    fit_on: normal          # normal: 학습 fold의 is_fraud 0 행만 | all: 학습 fold 전체
+    cat_mode: freq
+    n_estimators: 300
+    max_samples: 256        # sklearn 기본(auto)과 같음. 트리마다 256행 표본으로 '빨리 고립되는 행'을 찾는다
+    max_features: 1.0
