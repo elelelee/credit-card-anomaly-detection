@@ -1,0 +1,21 @@
+exp_id: 076-iforest-fe
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 070에서 이것만 변경: 입력을 원본 24개 → 062·068과 같은 입력(047 중요도 표에서 고른 파생 피처·target encoding + 원본 24개, 122열)
+# 범주 5개는 070처럼 수준 비율의 log 한 열씩. 파생 피처의 결측은 변환 뒤 0(src/anomaly.py _inputs)
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: iforest
+  params:
+    fit_on: normal          # normal: 학습 fold의 is_fraud 0 행만 | all: 학습 fold 전체
+    cat_mode: freq
+    n_estimators: 300
+    max_samples: 256        # sklearn 기본(auto)과 같음. 트리마다 256행 표본으로 '빨리 고립되는 행'을 찾는다
+    max_features: 1.0

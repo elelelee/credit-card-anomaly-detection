@@ -25,7 +25,16 @@ from metric import competition_metric
 
 
 def _inputs(X_tr, others, cat_cols, p, seed):
-    """(학습 fold 배열, [다른 배열들], 수치 차원 수). 수치 차원이 앞에, 범주 차원이 뒤에 온다."""
+    """(학습 fold 배열, [다른 배열들], 수치 차원 수). 수치 차원이 앞에, 범주 차원이 뒤에 온다.
+
+    파생 피처의 결측(0 나누기 등)은 변환 뒤 0으로 둔다 — nn.py와 같은 규칙(분위수 정규에서는 중앙값, 표준화에서는 평균 자리).
+    원본 24개에는 결측이 없어 이전 실험(070·071·073)의 값은 그대로다.
+    """
+    ref, outs, n_num = _inputs_raw(X_tr, others, cat_cols, p, seed)
+    return np.nan_to_num(ref, copy=False), [np.nan_to_num(o, copy=False) for o in outs], n_num
+
+
+def _inputs_raw(X_tr, others, cat_cols, p, seed):
     mode = p.pop("cat_mode", "onehot")
     max_u, cw = p.pop("onehot_max_unique", 30), p.pop("cat_weight", 1.0)
     num = [c for c in X_tr.columns if c not in cat_cols]
