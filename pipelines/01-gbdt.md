@@ -33,7 +33,7 @@ early stopping 지점을 valid fold에서 고르므로 OOF AUC는 약간 낙관�
 
 ## 현재 상태
 
-- best: `069-stack-prune` (채택) — 현재 구조이자 최종 제출 후보. `067-stack-realmlp`(채택)에서 early stopping을 AUC로 한 멤버 9개를 뺀 22개 스태킹으로, 067과 사실상 같은 모델이다. OOF는 이전 구조 `043-stack-fe-member`보다 분명히 좋고 public LB는 노이즈 범위 안에서 같거나 조금 높다. target encoding 없는 best는 `080-stack-no-te` (채택) — 최종 제출 2개를 나눠 고를 때의 짝(보험). 자릿수까지 없는 best는 `033-stack-l2-lr-shallow` (채택). 단일 모델 best는 `068-realmlp-nols` (채택, 03-nn), GBDT best는 `047-xgb-fe-noorig` (채택), 채택된 단일 모델은 `041-xgb-fe-all`
+- best: `069-stack-prune` (채택) — 현재 구조이자 최종 제출 후보. `067-stack-realmlp`(채택)에서 early stopping을 AUC로 한 멤버 9개를 뺀 22개 스태킹으로, 067과 사실상 같은 모델이다. OOF는 이전 구조 `043-stack-fe-member`보다 분명히 좋고 public LB는 노이즈 범위 안에서 같거나 조금 높다. target encoding 없는 best는 `080-stack-no-te` (채택) — 최종 제출 2개를 나눠 고를 때의 짝(보험). 자릿수까지 없는 best는 `033-stack-l2-lr-shallow` (채택). 단일 모델 best는 `068-realmlp-nols` (채택, 03-nn), GBDT best는 `093-xgb-te-joint` (진행중(멤버)), 채택된 GBDT best는 `047-xgb-fe-noorig`, 채택된 단일 모델은 `041-xgb-fe-all`. 069에 047의 입력 변형 멤버 4개를 더한 `094-stack-fe-glmm` (진행중)은 069와 다섯째 자리까지 같은 점수라 best를 바꾸지 않는다
 - 줄기: `069-stack-prune` (작업 — 채택 구조. 다음 멤버·메타 실험이 이 머리를 확장한다), `080-stack-no-te` (고정: target encoding 없는 최종 제출 짝(보험). 소수 자릿수는 쓴다)
 - 기준: `001-lgbm-base`
 - 변동폭: 0.00014 — `001-lgbm-base` seed 42/43/44의 OOF AUC 표준편차(ddof=1). 1 run 1.3분 < 15분이라 3-seed 방식. folds.csv는 고정하고 모델 seed만 바꿨다
@@ -42,6 +42,7 @@ early stopping 지점을 valid fold에서 고르므로 OOF AUC는 약간 낙관�
 
 ## 다음 후보
 
+- [ ] 새 입력 표현을 트리가 아닌 멤버에 넣기 (feature·encoding) — 주기 표현(`fourier`), 타깃 미사용 임베딩(`emb`), GLMM 추정(`target_enc.method: glmm`), 가산 혼합 모형 열(`target_enc.joint`)은 얕은 XGBoost에서만 시험했고 069 스태킹 기여가 없었다(`094`). 트리는 표현 차이에 가장 둔감한 계열이라, `068` RealMLP·`062` TabM·`052` LR 입력에 넣은 멤버로 다시 본다. GLMM은 열 이름이 같아 config 한 줄이고, `fourier`·`gj_*`는 `feature_keep`의 중요도 표를 `090`·`093`의 것으로 바꿔야 들어간다
 - [ ] 041 피처 추리기 (feature) — 난수 열보다 많이 쓰인 피처가 540개 중 78개다. config `feature_keep`으로 추린 재학습이 같은 점수를 내는지, 커진 과적합 폭(학습셋과 검증 fold의 차)이 줄어드는지 본다
 - [ ] 041 피처 그룹별 기여 분리 (feature) — 15개 그룹을 한꺼번에 넣어 어느 그룹이 이득을 냈는지 모른다. gain이 몰린 target encoding만, 원본 참조(`orig`)만 넣은 재학습으로 가른다
 - [ ] 메타 target encoding의 두 무리 분해 (encoding) — `042`의 계수가 양(값 단위 신호: 잔고·시간·금액·나이·가맹점 위험)과 음(약한 저카디널리티 변수 수축)으로 갈렸다. 둘을 따로 넣어 이득이 어디서 오는지 본다. 수축 쪽이 크면 멤버 단 규제(범주 처리·L2) 강화로 옮긴다

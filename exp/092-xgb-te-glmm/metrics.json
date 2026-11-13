@@ -1,0 +1,64 @@
+{
+  "exp_id": "092-xgb-te-glmm",
+  "oof_auc": 0.94872,
+  "fold_auc": [
+    0.94779,
+    0.94926,
+    0.95385,
+    0.94828,
+    0.94466
+  ],
+  "fold_std": 0.00297,
+  "minutes": 2.34,
+  "iters": [
+    486,
+    510,
+    688,
+    531,
+    651
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94872,
+      "minutes": 2.34
+    }
+  ],
+  "n_features": 491,
+  "group_gain_share": {
+    "te": 0.78785,
+    "unsup": 0.06025,
+    "flag": 0.02817,
+    "count": 0.02604,
+    "resid": 0.01858,
+    "grpstat": 0.016,
+    "arith": 0.01444,
+    "rowstat": 0.01217,
+    "ratio": 0.01112,
+    "raw": 0.00935,
+    "freq": 0.00471,
+    "digitx": 0.00415,
+    "digit_all": 0.00388,
+    "noise": 0.00204,
+    "cyc": 0.00103,
+    "digit": 0.00021
+  },
+  "group_n_features": {
+    "arith": 51,
+    "count": 55,
+    "cyc": 9,
+    "digit": 4,
+    "digit_all": 26,
+    "digitx": 37,
+    "flag": 13,
+    "freq": 6,
+    "grpstat": 32,
+    "noise": 5,
+    "ratio": 7,
+    "raw": 24,
+    "resid": 12,
+    "rowstat": 42,
+    "te": 146,
+    "unsup": 22
+  }
+}

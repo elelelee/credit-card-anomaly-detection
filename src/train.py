@@ -11,6 +11,8 @@ seed_avg: true면 대표값이 모든 seed의 확률 평균이다 (예측 잡음
 피처 관련 config 키:
 - features: 타깃을 보지 않는 피처 그룹 목록 (src/features.py GROUPS)
 - target_enc: {smooth: 30} — fold 안에서 다시 계산하는 target encoding을 붙인다 (src/target_enc.py)
+  target_enc.method: glmm — 수준별 사기율을 고정 평활(mest, 기본) 대신 키마다 분산을 추정하는 무작위 절편 로지스틱으로 구한다
+  target_enc.joint: {sweeps: 8} — 주효과 키 49개를 한 모형에 넣은 가산 혼합 모형의 부분 효과 열 gj_*를 더 붙인다
   target_enc.screen: {base: <exp_id>, top: 300} — 후보 키 수만 개 중 base 실험의 OOF 잔차를 설명하는 키를 fold마다 골라 더 붙인다
   (src/key_screen.py)
 - feature_keep: {from: exp/<exp_id>/importance.csv, ...} — 그 중요도 표에서 고른 피처만 쓴다 (src/features.py select_features)
@@ -221,12 +223,14 @@ def main(config_path):
 
             te = NestedTE(pd.concat([X, X_te], ignore_index=True), y, fold, cfg["target_enc"].get("smooth", 30.0),
                           screen=cfg["target_enc"].get("screen"), exp_dir=exp_dir,
-                          ids=np.r_[load_folds()["id"].to_numpy(), load_test_ids()])
+                          ids=np.r_[load_folds()["id"].to_numpy(), load_test_ids()],
+                          method=cfg["target_enc"].get("method", "mest"), joint=cfg["target_enc"].get("joint"))
         X, X_te, cat_cols, col_group = add_features(X, X_te, cat_cols, cfg.get("features", "raw"),
                                                     return_groups=True)
         if te is not None:
             col_group.update({c: "te" for c in te.columns})
             col_group.update({c: "te_screen" for c in te.screen_columns})  # fold마다 고른 키가 달라 합집합을 적는다
+            col_group.update({c: "te_joint" for c in te.joint_columns})
         if "feature_keep" in cfg:
             rule = cfg["feature_keep"]
             keep = set(select_features(pd.read_csv(ROOT / rule["from"]), rule))
@@ -262,6 +266,13 @@ def main(config_path):
                 stop = cfg["model"].get("early_stopping_metric", "auc")
                 curves.plot(fold_curves, iters, f"{exp_id} · seed {s} · stop on valid {stop} · OOF AUC {auc:.5f}",
                             exp_dir / "curves.png")
+
+    if te is not None and (te.tau or te.jm is not None):  # GLMM이 키마다 추정한 수준 간 표준편차 τ (fold 조합 평균)
+        tau = {"glmm": {n: round(float(np.mean(v)), 4) for n, v in te.tau.items()}}
+        if te.jm is not None:
+            t = np.sqrt(np.mean([m[2] for m in te._joint_cache.values()], axis=0))
+            tau["joint"] = {c[3:]: round(float(v), 4) for c, v in zip(te.joint_columns, t)}
+        (exp_dir / "glmm_tau.json").write_text(json.dumps(tau, indent=1), encoding="utf-8")
 
     main_run = runs[0]
     if seed_avg:

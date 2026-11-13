@@ -566,10 +566,160 @@ def _noise(df, cat_cols):
     return _frame({f"noise_{i}": rng.standard_normal(len(df)) for i in range(5)}, df.index), []
 
 
+# ---------------------------------------------------------------- 주기 표현 (sin·cos)
+
+def _fourier(df, cat_cols):
+    """`cyc`(시각·요일)가 다루지 않는 세 가지 주기 표현. 타깃을 쓰지 않는다.
+
+    1) 자릿수 위상 `<약칭>_ph<주기>_{s,c}<h>`: 소수 2자리 4개의 값을 주기 1.00(소수부), 0.10(센트 자리)로 감은 각도와
+       잔고를 주기 100.00으로 감은 각도. 자릿수 0~9는 순서가 있는 숫자가 아니라 원 위의 위치라, 깊이 3 트리가
+       숫자 열에서 {0, 4} 대 {6}을 가르려면 분할이 여러 번 필요하다(`040`). sin·cos 조화 h개는 그 원 위의 매끄러운 함수다.
+    2) 분위수 위치의 조화 `rkf_<약칭>_{s,c}<k>`: 연속형 6개의 train+test 순위 r(0~1)에 대한 sin·cos(2πkr), k = 1, 2, 4.
+       분할 한 번으로 가운데 띠(양 끝이 아닌 구간)를 떼어 낼 수 있게 한다.
+    3) 정수 주기: 카드 나이의 12개월 주기, 고객 나이의 10년 주기.
+    """
+    from scipy.stats import rankdata
+
+    f = {}
+
+    def waves(name, theta, harmonics):
+        for h in harmonics:
+            f[f"{name}_s{h}"] = np.sin(2 * np.pi * h * theta)
+            f[f"{name}_c{h}"] = np.cos(2 * np.pi * h * theta)
+
+    for c in CENT2:
+        u = _units(df, c)
+        waves(f"{S[c]}_ph1", (u % 100) / 100.0, (1, 2, 3))    # 소수부: 첫째 자리가 큰 위치, 센트가 그 안의 위치
+        waves(f"{S[c]}_phc", (u % 10) / 10.0, (1,))           # 센트 자리만
+    waves("bal_ph100", (_units(df, "account_balance_usd") % 10000) / 10000.0, (1, 2, 3))   # 십의 자리가 큰 위치
+    for c in CONT:
+        waves(f"rkf_{S[c]}", rankdata(df[c].to_numpy(np.float64)) / len(df), (1, 2, 4))
+    waves("cardage_ph12", (df["card_age_months"].to_numpy(np.float64) % 12) / 12.0, (1,))
+    waves("age_ph10", (df["customer_age"].to_numpy(np.float64) % 10) / 10.0, (1,))
+    return _frame(f, df.index), []
+
+
+# ---------------------------------------------------------------- 임베딩 (타깃 미사용)
+
+def _cooc_embed(codes, blocks, d, min_share=1e-4):
+    """토큰(열 × 수준) 지시변수의 '서로 다른 블록 사이' 상관 행렬을 고유분해한 행 임베딩 (n, d).
+
+    codes: 열마다의 정수 코드 배열. blocks: 열마다의 블록 번호 — 같은 블록(같은 원본 컬럼에서 나온 열) 사이의 상관은 0으로 지운다.
+    한 열 안의 수준들은 서로 배타적이라 그 상관이 행렬을 지배하는데, 보고 싶은 것은 열 사이에 함께 움직이는 구조이기 때문이다.
+    행의 임베딩은 그 행이 가진 토큰들의 적재값(고유벡터 / 토큰 표준편차) 합이다.
+    """
+    n = len(codes[0])
+    L = [int(c.max()) + 1 for c in codes]
+    off = np.r_[0, np.cumsum(L)]
+    mu = np.concatenate([np.bincount(c, minlength=l) / n for c, l in zip(codes, L)])
+    sd = np.sqrt(mu * (1 - mu))
+    ok = mu >= min_share                      # 드문 수준은 표준편차가 작아 적재값이 폭주한다
+    C = np.zeros((off[-1], off[-1]))
+    for a, b in combinations(range(len(codes)), 2):
+        if blocks[a] == blocks[b]:
+            continue
+        joint = np.bincount(codes[a].astype(np.int64) * L[b] + codes[b], minlength=L[a] * L[b]).reshape(L[a], L[b]) / n
+        ia, ib = slice(off[a], off[a + 1]), slice(off[b], off[b + 1])
+        blk = (joint - np.outer(mu[ia], mu[ib])) / np.maximum(np.outer(sd[ia], sd[ib]), 1e-12)
+        blk[~ok[ia]] = 0
+        blk[:, ~ok[ib]] = 0
+        C[ia, ib], C[ib, ia] = blk, blk.T
+    val, vec = np.linalg.eigh(C)
+    top = np.argsort(val)[::-1][:d]
+    W = np.where(ok[:, None], vec[:, top] / np.maximum(sd, 1e-12)[:, None], 0.0)
+    emb = np.zeros((n, d))
+    for i, c in enumerate(codes):
+        emb += W[off[i] + c]
+    return emb, val[top]
+
+
+def _dae_embed(df, d=16, epochs=8, swap=0.15, seed=0):
+    """잡음 제거 오토인코더의 병목 d차원과 행별 복원 오차. 입력의 15%를 다른 행의 값으로 바꿔 넣고 원래 값을 복원시킨다.
+
+    바뀐 칸은 나머지 열에서 추측해야 하므로, 병목은 '열 사이 관계'를 담는 쪽으로 학습된다(그냥 오토인코더는 값을 베끼면 된다).
+    수치 13개는 순위 → 정규 점수, bool은 ±1, 범주는 원-핫. 바꿔 넣는 단위는 컬럼(범주는 원-핫 묶음 전체)이다.
+    """
+    import torch
+    from scipy.stats import norm, rankdata
+
+    cols, gid = [], []
+    for g, c in enumerate(CONT + INT_COLS):
+        r = rankdata(df[c].to_numpy(np.float64)) / (len(df) + 1)
+        cols.append(norm.ppf(r)[:, None])
+        gid.append(g)
+    for c in BOOL_COLS:
+        cols.append((df[c].to_numpy(np.float64) * 2 - 1)[:, None])
+        gid.append(len(gid))
+    g = len(gid)
+    for c in CATS:
+        oh = np.eye(len(df[c].cat.categories))[df[c].cat.codes.to_numpy()]
+        cols.append((oh - oh.mean(0)) / oh.std(0))
+        gid += [g] * oh.shape[1]
+        g += 1
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    torch.manual_seed(seed)
+    X = torch.tensor(np.hstack(cols), dtype=torch.float32, device=dev)
+    gid = torch.tensor(gid, device=dev)
+    D, n = X.shape[1], len(X)
+    enc = torch.nn.Sequential(torch.nn.Linear(D, 128), torch.nn.ReLU(), torch.nn.Linear(128, 64), torch.nn.ReLU(),
+                              torch.nn.Linear(64, d)).to(dev)
+    dec = torch.nn.Sequential(torch.nn.Linear(d, 64), torch.nn.ReLU(), torch.nn.Linear(64, 128), torch.nn.ReLU(),
+                              torch.nn.Linear(128, D)).to(dev)
+    opt = torch.optim.Adam(list(enc.parameters()) + list(dec.parameters()), lr=1e-3)
+    gen = torch.Generator(device=dev).manual_seed(seed)
+    for ep in range(epochs):
+        perm, tot = torch.randperm(n, device=dev, generator=gen), 0.0
+        for i in range(0, n, 2048):
+            xb = X[perm[i:i + 2048]]
+            other = X[torch.randint(0, n, (len(xb),), device=dev, generator=gen)]
+            mask = (torch.rand(len(xb), g, device=dev, generator=gen) < swap)[:, gid]
+            loss = ((dec(enc(torch.where(mask, other, xb))) - xb) ** 2).mean()
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            tot += loss.item() * len(xb)
+        print(f"  emb: dae epoch {ep + 1}/{epochs} 복원 오차 {tot / n:.4f}", flush=True)
+    z, err = [], []
+    with torch.no_grad():
+        for i in range(0, n, 100_000):
+            zb = enc(X[i:i + 100_000])
+            z.append(zb.cpu().numpy())
+            err.append(((dec(zb) - X[i:i + 100_000]) ** 2).mean(1).cpu().numpy())
+    return np.concatenate(z), np.concatenate(err)
+
+
+def _emb(df, cat_cols):
+    """타깃을 보지 않는 임베딩 세 가지. train+test 전체로 한 번 학습하므로 fold 누출이 없고 좌표축이 모든 행에서 같다.
+
+    - `dae_<i>`, `dae_err`: 잡음 제거 오토인코더의 병목 16차원과 복원 오차
+    - `tok_<i>`: 범주 5·정수 7·bool 6·연속형 10구간 6의 열 사이 동시 등장 임베딩 8차원
+    - `dg_<i>`: 자릿수 30자리의 컬럼 사이 동시 등장 임베딩 6차원. 세 컬럼의 자릿수를 함께 움직이는 행 단위 숨은 상태
+      (EDA.md `소수 자릿수`)가 있다면 라벨 없이 이 축에 나타난다
+    타깃으로 학습한 신경망의 은닉층은 쓰지 않는다 — fold마다 따로 학습한 신경망끼리는 좌표축이 맞지 않아 nested로 만들 수 없다.
+    """
+    def build():
+        p = _Parts(df)
+        f = {}
+        z, err = _dae_embed(df)
+        f.update({f"dae_{i}": z[:, i] for i in range(z.shape[1])})
+        f["dae_err"] = err
+        tok = [S[c] for c in CATS + INT_COLS] + list(BOOL_COLS) + [f"q10_{S[c]}" for c in CONT]
+        e, val = _cooc_embed([p[t] for t in tok], list(range(len(tok))), 8)
+        print(f"  emb: tok 고유값 {np.round(val, 4).tolist()}", flush=True)
+        f.update({f"tok_{i}": e[:, i] for i in range(8)})
+        dg = [(_digit_name(c, k), b) for b, (c, ks) in enumerate(DIGIT_POS.items()) for k in ks]
+        e, val = _cooc_embed([p[nm] for nm, _ in dg], [b for _, b in dg], 6)
+        print(f"  emb: dg 고유값 {np.round(val, 4).tolist()}", flush=True)
+        f.update({f"dg_{i}": e[:, i] for i in range(6)})
+        return _frame(f, df.index)
+
+    return _cached("emb_v1", df, build), []
+
+
 GROUPS = {"ratio": _ratio, "freq": _freq, "catcombo": _catcombo, "digit": _digit,
           "digit_all": _digit_all, "digitx": _digitx, "arith": _arith, "cyc": _cyc, "flag": _flag,
           "count": _count, "orig": _orig, "grpstat": _grpstat, "resid": _resid, "unsup": _unsup,
-          "rowstat": _rowstat, "noise": _noise}
+          "rowstat": _rowstat, "noise": _noise, "fourier": _fourier, "emb": _emb}
 
 
 # ---------------------------------------------------------------- target encoding용 키

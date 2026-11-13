@@ -1,0 +1,66 @@
+{
+  "exp_id": "093-xgb-te-joint",
+  "oof_auc": 0.94903,
+  "fold_auc": [
+    0.94845,
+    0.95007,
+    0.95419,
+    0.94863,
+    0.94442
+  ],
+  "fold_std": 0.00315,
+  "minutes": 3.58,
+  "iters": [
+    478,
+    459,
+    794,
+    602,
+    555
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94903,
+      "minutes": 3.58
+    }
+  ],
+  "n_features": 541,
+  "group_gain_share": {
+    "te_joint": 0.49987,
+    "te": 0.29882,
+    "count": 0.06156,
+    "flag": 0.04574,
+    "unsup": 0.03922,
+    "arith": 0.01035,
+    "rowstat": 0.00933,
+    "grpstat": 0.00798,
+    "resid": 0.0072,
+    "raw": 0.00495,
+    "freq": 0.00373,
+    "digitx": 0.00364,
+    "ratio": 0.00274,
+    "noise": 0.0019,
+    "digit_all": 0.00186,
+    "cyc": 0.00095,
+    "digit": 0.00014
+  },
+  "group_n_features": {
+    "arith": 51,
+    "count": 55,
+    "cyc": 9,
+    "digit": 4,
+    "digit_all": 26,
+    "digitx": 37,
+    "flag": 13,
+    "freq": 6,
+    "grpstat": 32,
+    "noise": 5,
+    "ratio": 7,
+    "raw": 24,
+    "resid": 12,
+    "rowstat": 42,
+    "te": 146,
+    "te_joint": 50,
+    "unsup": 22
+  }
+}
