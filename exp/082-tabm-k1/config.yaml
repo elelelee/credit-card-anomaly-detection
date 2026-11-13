@@ -1,0 +1,24 @@
+exp_id: 082-tabm-k1
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+features: raw          # 원본 24개. 전처리는 021·055와 같다
+# 055에서 이것만 변경: k 32 → 1. 멤버 하나뿐인 TabM = PLE 수치 임베딩을 단 MLP(3×256). 055의 이득이 PLE에서 오는지 앙상블에서 오는지 가른다
+seeds: [42]
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: tabm
+    k: 1
+    hidden: [256, 256, 256]
+    d_num: 16
+    n_bins: 32
+    dropout: 0.1
+    emb_dim_max: 8
+    lr: 0.001
+    weight_decay: 0.0003
+    batch_size: 2048
+    max_epochs: 40
+    onehot_max_unique: 30

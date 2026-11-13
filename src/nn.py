@@ -19,11 +19,18 @@ from metric import competition_metric
 
 
 class MLP(torch.nn.Module):
-    def __init__(self, n_num, cards, emb_dim_max, hidden, dropout):
+    """범주 임베딩 + MLP. edges를 주면 수치 열을 TabM과 같은 PLE → 열별 선형 → ReLU 임베딩(d_num차원)으로 바꿔 넣는다.
+    edges가 None이면(기본) 전처리된 수치 값을 그대로 넣는다 — 이전 실험과 같다."""
+
+    def __init__(self, n_num, cards, emb_dim_max, hidden, dropout, edges=None, d_num=16):
         super().__init__()
         self.embs = torch.nn.ModuleList(
             [torch.nn.Embedding(n, min(emb_dim_max, (n + 1) // 2)) for n in cards])
-        d = n_num + sum(e.embedding_dim for e in self.embs)
+        self.ple = PLE(edges) if edges is not None else None
+        if self.ple is not None:
+            self.num_w = torch.nn.Parameter(torch.randn(n_num, self.ple.T, d_num) / np.sqrt(self.ple.T))
+            self.num_b = torch.nn.Parameter(torch.zeros(n_num, d_num))
+        d = (n_num * d_num if self.ple is not None else n_num) + sum(e.embedding_dim for e in self.embs)
         layers = []
         for h in hidden:
             layers += [torch.nn.Linear(d, h), torch.nn.BatchNorm1d(h), torch.nn.ReLU(), torch.nn.Dropout(dropout)]
@@ -32,6 +39,8 @@ class MLP(torch.nn.Module):
         self.net = torch.nn.Sequential(*layers)
 
     def forward(self, xn, xc):
+        if self.ple is not None:
+            xn = torch.relu(torch.einsum("bnt,ntd->bnd", self.ple(xn), self.num_w) + self.num_b).flatten(1)
         parts = [xn] + [emb(xc[:, i]) for i, emb in enumerate(self.embs)]
         return self.net(torch.cat(parts, dim=1)).squeeze(1)
 
@@ -193,8 +202,10 @@ class DeepFM(torch.nn.Module):
 def build_model(p, n_num, cards, tn, seed):
     """config params의 arch(기본 mlp)로 모델을 만든다. tn: 학습 fold의 수치 입력(구간 경계를 정할 때만 쓴다)."""
     arch = p.get("arch", "mlp")
-    if arch == "mlp":
-        return MLP(n_num, cards, p.get("emb_dim_max", 8), p.get("hidden", [256, 128]), p.get("dropout", 0.3))
+    if arch == "mlp":  # num_embedding: ple이면 수치 열을 PLE 임베딩으로 (TabM과 같은 n_bins·d_num)
+        edges = quantile_edges(tn, p.get("n_bins", 32), seed) if p.get("num_embedding") == "ple" else None
+        return MLP(n_num, cards, p.get("emb_dim_max", 8), p.get("hidden", [256, 128]), p.get("dropout", 0.3),
+                   edges=edges, d_num=p.get("d_num", 16))
     if arch == "tabm":
         return TabM(n_num, cards, p.get("emb_dim_max", 8), quantile_edges(tn, p.get("n_bins", 32), seed),
                     p.get("d_num", 16), p.get("hidden", [256, 256, 256]), p.get("dropout", 0.1), p.get("k", 32))
@@ -215,9 +226,10 @@ def _prep(X_tr, X_va, X_te, cat_cols, max_u, seed):
     num = [c for c in X_tr.columns if c not in cat_cols]
     wide = [c for c in num if X_tr[c].nunique() > max_u]
     narrow = [c for c in num if c not in wide]
+    # 변환기에는 numpy 배열로 넘긴다. 파생 피처 열 이름에 str과 np.str_가 섞이면 sklearn이 DataFrame 입력을 거부한다(`083`). 값은 같다
     qt = QuantileTransformer(n_quantiles=1000, output_distribution="normal", subsample=200_000,
-                             random_state=seed).fit(X_tr[wide])
-    ss = StandardScaler().fit(X_tr[narrow].astype(np.float32))
+                             random_state=seed).fit(X_tr[wide].to_numpy())
+    ss = StandardScaler().fit(X_tr[narrow].to_numpy(np.float32))
 
     def enc(X, chunk=100_000):
         # 행 단위로 끊어 float32 배열에 바로 채운다. 열이 수백 개(파생 피처)일 때 float64 중간 배열이 RAM을 넘지 않게 한다.
@@ -226,8 +238,8 @@ def _prep(X_tr, X_va, X_te, cat_cols, max_u, seed):
         xn = np.empty((len(X), len(wide) + len(narrow)), dtype=np.float32)
         for i in range(0, len(X), chunk):
             part = X.iloc[i:i + chunk]
-            xn[i:i + chunk, :len(wide)] = qt.transform(part[wide])
-            xn[i:i + chunk, len(wide):] = ss.transform(part[narrow].astype(np.float32))
+            xn[i:i + chunk, :len(wide)] = qt.transform(part[wide].to_numpy())
+            xn[i:i + chunk, len(wide):] = ss.transform(part[narrow].to_numpy(np.float32))
         np.nan_to_num(xn, copy=False, nan=0.0)
         xc = np.stack([X[c].cat.codes.to_numpy() for c in cat_cols], axis=1).astype(np.int64)
         return xn, xc
