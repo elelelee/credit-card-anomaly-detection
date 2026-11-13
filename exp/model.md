@@ -219,7 +219,7 @@
   모델 자체의 평가는 label smoothing을 끈 `068-realmlp-nols`로 한다.
   → 기각 (2026-11-13): 설정 오류로 2개 fold 모두 062보다 0.007 낮고 best epoch가 1~3에 몰려 중단. 이 설정(use_ls 기본값)은 이 대회의 지표에 맞지 않는다.
 
-## `068-realmlp-nols` — 065에서 label smoothing 끔 (RealMLP-TD, use_ls false) · 진행중(멤버)
+## `068-realmlp-nols` — 065에서 label smoothing 끔 (RealMLP-TD, use_ls false) · 보류(유망)
 
 - 파이프라인: `03-nn`
 - 대조: `062-tabm-fe` (OOF AUC 0.94831, 보류(유망)). 모델 평가는 062 대비로 한다 — 직접 대조인 065는 설정 오류로 기각. 스태킹 멤버라 판정은 `067-stack-realmlp`에서 함께 한다
@@ -232,3 +232,4 @@
   best epoch도 1~3에서 11~23으로 옮겨 갔다. fold 2~4는 best epoch가 22~23으로 24 epoch 끝에 붙어 있어, epoch를 늘리면 더 오를 여지가 있다.
   같은 입력의 TabM·MLP와 비교하면 RealMLP > TabM(0.94831) > MLP(`051`, 0.94492, 다만 545열 입력) 순이다. 표 신경망에서 전처리(robust 스케일·smooth clipping)와
   수치 임베딩, 학습률 스케줄 같은 기본값이 구조보다 크게 작용한다는 RealMLP 논문의 주장과 맞는다. 047과는 순위 상관 0.9748로, 같은 정보를 GBDT와 다르게 쓴다.
+  → 보류(유망) (2026-11-13): `067-stack-realmlp`에서 함께 판정. 메타 계수 +0.261(5개 fold 모두 +0.24~+0.30)로 가장 큰 멤버이고 단일 모델 최고(0.94890)이나, 067이 public LB로 확인되지 않아 같이 보류한다. 해소할 축: seed 반복, epoch 확장(fold 2~4의 best epoch가 24 중 22~23).

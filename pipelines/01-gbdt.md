@@ -33,7 +33,7 @@ early stopping 지점을 valid fold에서 고르므로 OOF AUC는 약간 낙관�
 
 ## 현재 상태
 
-- best: `067-stack-realmlp` (진행중) — 채택된 구조는 `043-stack-fe-member` 그대로다. 067은 `063-stack-tabm-fe`(보류(유망), public LB로 확인되지 않음)에 파생 피처 RealMLP(`068`)를 더한 것으로 판정 전이다. 합성 흔적 피처(자릿수·target encoding) 없는 best는 `033-stack-l2-lr-shallow` (채택) — 최종 제출 2개를 나눠 고를 때의 짝. 단일 모델 best는 `068-realmlp-nols` (진행중(멤버), 03-nn), GBDT best는 `047-xgb-fe-noorig` (진행중(멤버)), 채택된 단일 모델은 `041-xgb-fe-all`
+- best: `067-stack-realmlp` (보류(유망)) — 채택된 구조는 `043-stack-fe-member` 그대로다. 067은 `063-stack-tabm-fe`(보류(유망))에 파생 피처 RealMLP(`068`)를 더한 것으로, OOF는 043보다 분명히 좋지만 public LB가 043과 같아 확인되지 않았다. 최종 제출 2개를 고를 때 043과 짝으로 둘 후보다. 합성 흔적 피처(자릿수·target encoding) 없는 best는 `033-stack-l2-lr-shallow` (채택) — 최종 제출 2개를 나눠 고를 때의 짝. 단일 모델 best는 `068-realmlp-nols` (보류(유망), 03-nn), GBDT best는 `047-xgb-fe-noorig` (진행중(멤버)), 채택된 단일 모델은 `041-xgb-fe-all`
 - 기준: `001-lgbm-base`
 - 변동폭: 0.00014 — `001-lgbm-base` seed 42/43/44의 OOF AUC 표준편차(ddof=1). 1 run 1.3분 < 15분이라 3-seed 방식. folds.csv는 고정하고 모델 seed만 바꿨다
 - early stopping 편향: 약 +0.0002 — `001-lgbm-base` seed 42 곡선에서 fold마다 자기 best iteration의 AUC와 나머지 4개 fold best iteration 중앙값에서의 AUC를 비교한 차이(fold별 +0.00007~+0.00028, 평균 +0.00018). 변동폭과 같은 성격의 평가 방식 수치라 여기에 둔다. AUC 기준 early stopping일 때의 값이고, logloss 기준(현재)에서는 AUC 최고점 선택이 빠져 이보다 작다(정확한 크기는 미측정)
