@@ -103,21 +103,31 @@ class AE(torch.nn.Module):
         return self.dec(self.enc(x))
 
 
-def recon_score(err, ref_err, n_num):
+def recon_score(err, ref_err, n_num, mode):
     """행별 재구성 오차 → 이상 점수 하나 (클수록 이상). 오토인코더 멤버의 출력과 곡선의 AUC가 이 함수로 정해진다.
 
     err: (행, 차원) 제곱 오차 (x − x̂)². 앞 n_num개 차원은 수치·bool(분위수 정규·표준화), 나머지는 범주 원핫(차원 35개)
     ref_err: (차원,) 학습 fold 정상 행의 차원별 평균 제곱 오차 — 그 차원이 '보통' 얼마나 틀리는지
-    돌려줄 값: (행,) float 배열
+    mode (config params.score):
+    - mean: 모든 차원의 평균 제곱 오차. 차원마다 같은 비중이라 원핫 35개가 수로 앞선다. 다른 열과 묶이지 않아 압축되지 않는
+      차원은 오차가 자기 값의 z²에 가까워, 점수가 '중심에서 얼마나 먼가'에 가까워진다
+    - ratio: 차원별로 평소 오차(ref_err)의 몇 배인지를 평균. 평소 잘 복원되는 차원 — 다른 열과 연결돼 압축되는 차원 — 에서
+      오차가 크면, 그 행이 평소의 관계를 깨뜨렸다는 뜻이다. 평소 오차가 거의 0인 차원이 잡음으로 폭주하지 않게 1e-4로 하한을 둔다
+    둘 다 log를 씌운다. 순위(AUC)는 그대로이고, 메타 LR이 받는 선형 항이 긴 꼬리에 끌려가지 않게 한다.
     """
-    # TODO(사용자): 차원별 오차를 점수 하나로 합친다
-    raise NotImplementedError("recon_score를 채운다")
+    if mode == "mean":
+        s = err.mean(1)
+    elif mode == "ratio":
+        s = (err / np.maximum(ref_err, 1e-4)).mean(1)
+    else:
+        raise ValueError(f"score는 mean 또는 ratio: {mode}")
+    return np.log(s + 1e-12)
 
 
 def fit_predict_ae(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
     p = dict(cfg.get("params", {}))
     es = cfg.get("early_stopping_rounds", 3)
-    fit_on = p.pop("fit_on", "normal")
+    fit_on, mode = p.pop("fit_on", "normal"), p.pop("score")
     torch.manual_seed(seed)
     np.random.seed(seed)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -145,7 +155,7 @@ def fit_predict_ae(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
         """표본의 정상 행으로 ref_err를 잡고 각 배열의 이상 점수를 낸다. (표본 점수, [배열별 점수])."""
         e_sub = sq_err(ref[sub])
         ref_err = e_sub[y_tr[sub] == 0].mean(0)
-        return recon_score(e_sub, ref_err, n_num), [recon_score(sq_err(Z), ref_err, n_num) for Z in Zs]
+        return recon_score(e_sub, ref_err, n_num, mode), [recon_score(sq_err(Z), ref_err, n_num, mode) for Z in Zs]
 
     hist = {k: [] for k in ["train_auc", "valid_auc", "train_logloss", "valid_logloss", "train_recon", "valid_recon"]}
     best, best_epoch, best_state, wait = None, 0, None, 0
