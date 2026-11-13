@@ -205,3 +205,30 @@
   041과의 순위 상관 0.9060은 `045`(0.9887)보다 훨씬 낮고, `043` 스태킹과도 0.9126으로 KNN을 빼면 지금까지 가장 낮다. 원본 피처 신경망들(`054`에서
   기여가 없었던 055·056·057·061)과 다른 점은 다르게 틀리면서도 041과 같은 새 정보(target encoding)를 가졌다는 것이다. 기대한 멤버의 모양이다.
   best epoch가 4~7로 이르다 — 540열을 받은 MLP는 빨리 외운다. seed 평균(`053`의 방식)이나 TabM(`062`)으로 단독 점수를 올릴 여지가 있다.
+
+## `065-realmlp-fe` — 062의 모델을 TabM → RealMLP-TD (pytabkit 기본값) · 기각
+
+- 파이프라인: `03-nn`
+- 대조: `062-tabm-fe` (OOF AUC 0.94831, 보류(유망))
+- 바꾼 것: model.type nn(arch tabm) → realmlp (pytabkit 1.8.0 `RealMLP_TD_Classifier`, 라이브러리 기본값에 n_epochs 24·batch 1024·val_metric_name cross_entropy만 지정). 입력은 062와 같다(122열). `src/train.py` realmlp 경로 추가
+- 조건: folds.csv v1 · seed 42 · train만 · GPU · 기본 인터프리터 + venv 패키지로 실행(`064` 조건 참조) · 첫 실행은 target encoding 열 이름 형식(np.str_) 오류로 학습 전에 실패해 코드를 고쳐 다시 돌렸다 · 2개 fold 뒤 중단 · exp/065-realmlp-fe/config.yaml
+- 결과: 완료하지 않음. fold 0 AUC 0.93977(best epoch 3/24, 5.1분), fold 1 AUC 0.94269(best epoch 1/24, 8.8분). 062의 같은 fold [0.94696, 0.94965] 대비 −0.00719, −0.00696
+- 가설: 표 데이터용 기본값을 맞춘 MLP라 같은 입력에서 TabM과 대등하면서 전처리·임베딩이 달라 다르게 틀린다.
+- 해석: 설정 오류다. RealMLP-TD 분류기는 기본으로 label smoothing(ε=0.1)을 켠다(`pytabkit/models/sklearn/default_params.py`). 학습 목표가 0.05/0.95로 당겨지면 학습이
+  진행될수록 실제 정답에 대한 cross-entropy가 나빠지므로, 그 값으로 best epoch를 고르면 첫 1~3 epoch가 뽑힌다. 라이브러리 문서도 AUC·logloss 지표에서는 use_ls=False를 권한다.
+  모델 자체의 평가는 label smoothing을 끈 `068-realmlp-nols`로 한다.
+  → 기각 (2026-11-13): 설정 오류로 2개 fold 모두 062보다 0.007 낮고 best epoch가 1~3에 몰려 중단. 이 설정(use_ls 기본값)은 이 대회의 지표에 맞지 않는다.
+
+## `068-realmlp-nols` — 065에서 label smoothing 끔 (RealMLP-TD, use_ls false) · 진행중(멤버)
+
+- 파이프라인: `03-nn`
+- 대조: `062-tabm-fe` (OOF AUC 0.94831, 보류(유망)). 모델 평가는 062 대비로 한다 — 직접 대조인 065는 설정 오류로 기각. 스태킹 멤버라 판정은 `067-stack-realmlp`에서 함께 한다
+- 바꾼 것: 065에서 params.use_ls 기본(true, ε 0.1) → false. 062 대비로는 모델만 TabM → RealMLP-TD (pytabkit 1.8.0, n_epochs 24·batch 1024·val_metric_name cross_entropy, 나머지 기본값). 입력은 062와 같다(122열)
+- 조건: folds.csv v1 · seed 42 · train만 · GPU · best epoch는 검증 fold cross-entropy로 고른다(GBDT의 logloss early stopping과 같은 기준) · pytabkit이 epoch별 곡선을 내지 않아 curves.png 없음 · 기본 인터프리터 + venv 패키지로 실행(`064` 조건 참조) · exp/068-realmlp-nols/config.yaml
+- 결과: OOF AUC 0.94890 · fold별 [0.94750, 0.95028, 0.95377, 0.94919, 0.94391] · fold std 0.00324 · 17.3분 · best epoch [11, 11, 23, 23, 22] / 24 · 062 대비 +0.00059, fold별 [+0.00054, +0.00063, +0.00051, +0.00067, +0.00051] (5/5) · OOF logloss 0.045112 → 0.044876 (5개 fold 모두 하락) · 참고: `047` 대비 +0.00014, fold별 [−0.00035, +0.00071, +0.00001, +0.00093, −0.00067] (3/5) · 065 같은 fold 대비 +0.00773(fold 0), +0.00759(fold 1) · OOF Spearman: 062 0.9745, 047 0.9748, 041 0.9690, `051-mlp-fe-all` 0.9085, `063-stack-tabm-fe` 0.9767
+- 가설: `065`의 낮은 점수는 label smoothing으로 학습한 모델을 실제 정답 cross-entropy로 고른 설정 문제다. 끄면 표 데이터용 기본값이 맞춰진 MLP로서 TabM과 대등하면서 다르게 틀린다.
+- 해석: 단일 모델 최고다(041 0.94833, 047 0.94876보다 높음). 062 대비 +0.00059는 03-nn 변동폭(0.00034)의 1.7배이고 5개 fold 모두 +0.0005~+0.0007로
+  고르게 올랐으며 logloss도 5개 fold 모두 내려갔다. fold std는 그대로다. 세 신호가 같은 쪽이다. 같은 fold에서 065보다 0.0077 높아 설정 문제라는 진단이 맞았고,
+  best epoch도 1~3에서 11~23으로 옮겨 갔다. fold 2~4는 best epoch가 22~23으로 24 epoch 끝에 붙어 있어, epoch를 늘리면 더 오를 여지가 있다.
+  같은 입력의 TabM·MLP와 비교하면 RealMLP > TabM(0.94831) > MLP(`051`, 0.94492, 다만 545열 입력) 순이다. 표 신경망에서 전처리(robust 스케일·smooth clipping)와
+  수치 임베딩, 학습률 스케줄 같은 기본값이 구조보다 크게 작용한다는 RealMLP 논문의 주장과 맞는다. 047과는 순위 상관 0.9748로, 같은 정보를 GBDT와 다르게 쓴다.

@@ -698,7 +698,8 @@ def select_features(imp, rule):
     - noise_mult: 난수 열(group == "noise") gain_share 최댓값의 몇 배를 넘어야 남길지 (기본 1.0)
     - min_folds: 최소 몇 개 fold에서 쓰였어야 하는지 (기본: 전체 fold)
     - top: 위 조건을 통과한 것 중 gain 상위 몇 개까지 (기본: 제한 없음)
-    - always: 조건과 무관하게 남길 그룹 (기본 [raw])
+    - always: 조건과 무관하게 남길 그룹 (기본 [raw]). []이면 조건을 통과한 피처만 남는다
+    - groups: 이 그룹의 피처만 후보로 삼는다 (기본: 전체). 예) [te] — target encoding 열만
     """
     noise = imp.loc[imp["group"] == "noise", "gain_share"]
     if noise.empty:
@@ -706,6 +707,8 @@ def select_features(imp, rule):
     floor = noise.max() * rule.get("noise_mult", 1.0)
     cand = imp[(imp["group"] != "noise") & (imp["gain_share"] > floor)
                & (imp["n_folds"] >= rule.get("min_folds", imp["n_folds"].max()))]
+    if rule.get("groups"):
+        cand = cand[cand["group"].isin(rule["groups"])]
     cand = cand.sort_values("gain_share", ascending=False)
     if rule.get("top"):
         cand = cand.head(rule["top"])

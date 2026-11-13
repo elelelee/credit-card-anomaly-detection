@@ -13,12 +13,14 @@ def _features(X_tr, others, cat_cols, max_u, cat_weight, seed):
     num = [c for c in X_tr.columns if c not in cat_cols]
     wide = [c for c in num if X_tr[c].nunique() > max_u]
     narrow = [c for c in num if c not in wide]
+    # 입력이 target encoding 열뿐일 때처럼 한쪽 묶음이 비어 있을 수 있다 (sklearn 변환기는 열 0개를 받지 않는다)
     qt = QuantileTransformer(n_quantiles=1000, output_distribution="normal", subsample=200_000,
-                             random_state=seed).fit(X_tr[wide])
-    ss = StandardScaler().fit(X_tr[narrow].astype(np.float32))
+                             random_state=seed).fit(X_tr[wide]) if wide else None
+    ss = StandardScaler().fit(X_tr[narrow].astype(np.float32)) if narrow else None
 
     def enc(X):
-        parts = [qt.transform(X[wide]), ss.transform(X[narrow].astype(np.float32))]
+        parts = ([qt.transform(X[wide])] if wide else []) + \
+                ([ss.transform(X[narrow].astype(np.float32))] if narrow else [])
         for c in cat_cols:
             parts.append(np.eye(len(X_tr[c].cat.categories), dtype=np.float32)[X[c].cat.codes.to_numpy()] * cat_weight)
         return np.hstack(parts).astype(np.float32)

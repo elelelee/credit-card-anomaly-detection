@@ -126,6 +126,22 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         m = LogisticRegression(**params, random_state=seed).fit(enc(X_tr), y_tr)
         return m.predict_proba(enc(X_va))[:, 1], m.predict_proba(enc(X_te))[:, 1], int(m.n_iter_[0]), None
 
+    if kind == "realmlp":
+        # RealMLP-TD (pytabkit, Holzmüller et al. 2024): 표 데이터용 기본값을 맞춘 MLP. 전처리(robust 스케일·smooth clipping),
+        # 수치 열 PBLD 임베딩, 학습률 스케줄, label smoothing이 라이브러리 기본값에 들어 있다.
+        # 검증 fold로 best epoch를 고른다(val_metric_name, 기본 cross_entropy — GBDT의 logloss early stopping과 같은 기준).
+        # epoch별 곡선은 라이브러리가 내지 않아 기록하지 않는다
+        from pytabkit import RealMLP_TD_Classifier
+
+        def str_cols(X):  # target encoding 열 이름이 np.str_라 sklearn이 이름 형식이 섞였다고 거부한다
+            return X.set_axis([str(c) for c in X.columns], axis=1)
+
+        params.setdefault("val_metric_name", "cross_entropy")
+        m = RealMLP_TD_Classifier(**params, random_state=seed, device="cuda", verbosity=0)
+        m.fit(str_cols(X_tr), y_tr, X_val=str_cols(X_va), y_val=y_va, cat_col_names=[str(c) for c in cat_cols])
+        stop = m.fit_params_["stop_epoch"][params["val_metric_name"]]
+        return (m.predict_proba(str_cols(X_va))[:, 1], m.predict_proba(str_cols(X_te))[:, 1], int(stop), None)
+
     if kind == "rf":
         from sklearn.ensemble import RandomForestClassifier
 
