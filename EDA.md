@@ -109,6 +109,15 @@ fold 설계에 직접 쓰이는 범주다.
 
 LightGBM(300 trees, 5-fold) AUC 0.50049. train과 test를 구분하지 못한다. 상위 gain 피처는 연속형 6개(`account_balance_usd`, `merchant_risk_score`, …)가 비슷한 값으로 나란해 특정 피처가 차이를 끌고 가지 않는다. → 무작위 분할(StratifiedKFold)이 타당하다.
 
+### target encoding 입력
+
+target encoding이 test에서 작동하는 전제 조건 — 값이 train에 나온 정도, 값 단위 신호를 만든 원본 값 재사용 — 은 test 전체와 id 순서 5구간 모두에서 train과 같다. test에 라벨이 없어 값별 사기율이 test에서도 맞는지는 볼 수 없고, 입력 쪽 구조만 본 것이다.
+
+- 값 겹침: 고유값 30 초과 8열에서 값이 4/5 train에 나온 행의 비율이 train 검증 fold와 test가 소수 넷째 자리까지 같다(`account_balance_usd` 0.9743 vs 0.9741, test 구간 0.9737~0.9744; `amount_usd` 0.9937 vs 0.9937). 겹친 값의 train 등장 횟수 중앙값도 같다(잔고 61 vs 61, 금액 193 vs 193)
+- 원본 값 재사용: 값이 원본 데이터셋에 있는 비율이 같다(잔고 0.8483 vs 0.8488, test 구간 0.8460~0.8513; 금액 0.9736 vs 0.9735). 값 단위 신호를 만든 생성 기제가 test에도 같은 비율로 있다
+- target encoding 값 분포: 메타와 같은 방식(평활 200 logit) 18열을 train은 fold 밖, test는 가짜 fold 밖으로 만들어 구분하면 adversarial AUC 0.50040(train 반 대 반 기준선 0.50017), test 구간별 0.498~0.503, 고유값 많은 8열만 0.49990
+- private는 test의 약 80%라, private 행의 입력 구조가 달랐다면 test 전체 AUC가 0.5보다 분명히 높았을 것이다. 남는 위험은 private 라벨만 다르게 생성된 경우다(`docs/competition-spec.md` 결정 기록)
+
 ## 타깃
 
 ### 분포
