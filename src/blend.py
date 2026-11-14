@@ -3,7 +3,8 @@
 실행: uv run python src/blend.py exp/<exp_id>/config.yaml
 config 키: exp_id, pipeline, members(결합할 exp_id 목록), method(rank_mean 기본 | weight_auc | weight_logit | stack_lr | stack_meta | multi_meta),
 C(stack_lr 규제. stack_meta의 xgb_resid에서는 출발점 LR 메타의 규제), meta_model(stack_meta 전용: type xgb | xgb_resid | mlp와 params),
-metas·member_groups(multi_meta 전용: 메타마다 멤버 묶음·입력·모델을 정하고 3단계에서 weight_logit으로 합친다. multi_meta docstring 참조),
+metas·member_groups·level3·reuse(multi_meta 전용: 메타마다 멤버 묶음·입력·모델을 정하고 3단계에서 weight_logit 또는 동일 가중 logit 평균으로
+합친다. 정의가 같은 메타는 이전 실험 산출물을 재사용한다. multi_meta docstring 참조),
 meta_features(stack_lr·stack_meta, src/features.py의 피처 그룹 목록. 값을 원-핫으로 바꿔 멤버 logit 옆에 붙인다),
 meta_te(stack_lr·stack_meta, {cols: 원본 컬럼 목록, smooth: 평활 m}. 컬럼 값별 사기율의 logit을 nested OOF로 붙인다),
 prune(stack_lr 전용, 규칙 dict. 1차 적합의 fold별 멤버 계수로 prune_members가 멤버를 고르고 남은 멤버로 다시 적합한다)
@@ -107,8 +108,28 @@ def weight_logit(oofs, preds, y, fold):
         fold_w.append(w.round(4).tolist())
     w, a, b = fit(Z, y)
     pred = 1 / (1 + np.exp(-(a * (Zt @ w) + b)))
+    # 진단: test용 가중치 하나를 모든 OOF 행에 고정한 AUC. fold 사이 눈금 어긋남이 없지만 평가 행도 보고 정한 가중치라 낙관적이다
+    fixed = competition_metric(y, Z @ w)
     return oof, pred, {"method": "weight_logit", "weights": w.round(4).tolist(), "scale": round(float(a), 4),
-                       "intercept": round(float(b), 4), "fold_weights": fold_w}
+                       "intercept": round(float(b), 4), "fold_weights": fold_w, "fixed_weight_oof_auc": round(fixed, 5)}
+
+
+def logit_mean(oofs, preds, y):
+    """동일 가중 logit 평균 (스태킹 3단계용). 정하는 가중치가 없어 OOF가 가중치 선택으로 부풀려지지 않고, 모든 fold에
+    같은 결합이 쓰여 fold 사이 점수 눈금이 어긋나지 않는다(weight_logit의 nested 가중치는 fold마다 달라 전체 OOF AUC가 깎인다).
+    확률 눈금 a·z + b는 전체 OOF로 정한다 — 모든 행에 같은 증가 변환이라 AUC는 바뀌지 않고 logloss만 맞춘다.
+    """
+    from sklearn.linear_model import LogisticRegression
+
+    def logit(a):
+        a = np.clip(a, 1e-6, 1 - 1e-6)
+        return np.log(a / (1 - a)).T
+
+    z, zt = logit(oofs).mean(1), logit(preds).mean(1)
+    cal = LogisticRegression(C=1e6, max_iter=1000).fit(z[:, None], y)
+    a, b = float(cal.coef_[0, 0]), float(cal.intercept_[0])
+    return (1 / (1 + np.exp(-(a * z + b))), 1 / (1 + np.exp(-(a * zt + b))),
+            {"method": "logit_mean", "scale": round(a, 4), "intercept": round(b, 4)})
 
 
 def meta_onehot(groups):
@@ -427,25 +448,45 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
     - digit, te: 자릿수 원핫·메타 TE를 입력에 붙일지 (기본 true — 069와 같은 입력)
     - raw: 원본 피처 24개를 입력에 붙일지 (기본 false. 트리 메타 전용 — '어떤 거래에서 어느 멤버를 믿을지'를 원본 값으로 가른다)
     - model: {type: lr, C} 또는 stack_meta의 meta_model과 같은 dict(type xgb | xgb_resid | mlp)
+
+    config 최상위 키:
+    - level3: weight_logit(기본, nested 가중 평균) | mean(동일 가중 logit 평균). 어느 쪽이든 둘 다 계산해 info에 남긴다
+    - reuse: [exp_id, ...] — 그 실험에 이름·정의(보는 멤버 순서, digit·te·raw, model, meta_features·meta_te)가 같은 메타가 있으면
+      다시 학습하지 않고 저장된 meta_<name>_oof.npy·_pred.npy를 쓴다(float32로 저장된 값)
     """
-    groups = cfg.get("member_groups", {})
     need_digit = any(m.get("digit", True) for m in cfg["metas"]) and cfg.get("meta_features")
-    digit = meta_onehot(cfg["meta_features"]) if need_digit else None
+    reuse = {}  # 메타 이름 → 같은 정의의 메타를 저장한 실험 디렉토리
+    for rid in cfg.get("reuse", []):
+        rcfg = yaml.safe_load((ROOT / "exp" / rid / "config.yaml").read_text(encoding="utf-8"))
+        for rm in rcfg.get("metas", []):
+            reuse.setdefault((rm["name"], json.dumps(_meta_spec(rcfg, rm), sort_keys=True)), ROOT / "exp" / rid)
+    todo = [m for m in cfg["metas"] if (m["name"], json.dumps(_meta_spec(cfg, m), sort_keys=True)) not in reuse]
+    digit = meta_onehot(cfg["meta_features"]) if need_digit and todo else None
     te_cfg = cfg.get("meta_te")
-    te_all = MetaTE(te_cfg["cols"], y, fold, te_cfg.get("smooth", 200.0)) if te_cfg else None
-    raw = meta_raw() if any(m.get("raw") for m in cfg["metas"]) else None
+    te_all = MetaTE(te_cfg["cols"], y, fold, te_cfg.get("smooth", 200.0)) if te_cfg and todo else None
+    raw = meta_raw() if any(m.get("raw") for m in todo) else None
     K = int(fold.max()) + 1
     names, m_oofs, m_preds, summary = [], [], [], {}
     for meta in cfg["metas"]:
-        if meta.get("members"):
-            sub = list(meta["members"])
-        elif meta.get("groups"):
-            sub = [m for g in meta["groups"] for m in groups[g]]
-        else:
-            sub = list(members)
+        sub = _meta_spec(cfg, meta)["members"]
         missing = [m for m in sub if m not in members]
         if missing:
             raise ValueError(f"{meta['name']}: members에 없는 멤버 {missing}")
+        src = reuse.get((meta["name"], json.dumps(_meta_spec(cfg, meta), sort_keys=True)))
+        if src is not None:
+            o = np.load(src / f"meta_{meta['name']}_oof.npy").astype(np.float64)
+            p = np.load(src / f"meta_{meta['name']}_pred.npy").astype(np.float64)
+            np.save(exp_dir / f"meta_{meta['name']}_oof.npy", o.astype(np.float32))
+            np.save(exp_dir / f"meta_{meta['name']}_pred.npy", p.astype(np.float32))
+            fa = [competition_metric(y[fold == k], o[fold == k]) for k in range(K)]
+            summary[meta["name"]] = {"n_members": len(sub), "model": meta.get("model", {"type": "lr"}),
+                                     "oof_auc": round(competition_metric(y, o), 5), "fold_auc": [round(a, 5) for a in fa],
+                                     "reused_from": src.name}
+            print(f"메타 {meta['name']}: {src.name}에서 재사용 → OOF AUC {summary[meta['name']]['oof_auc']:.5f}", flush=True)
+            names.append(meta["name"])
+            m_oofs.append(o)
+            m_preds.append(p)
+            continue
         idx = [members.index(m) for m in sub]
         parts = ([digit] if (meta.get("digit", True) and digit is not None) else []) + ([raw] if meta.get("raw") else [])
         extra = None if not parts else (np.hstack([p[0] for p in parts]), np.hstack([p[1] for p in parts]),
@@ -473,17 +514,42 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
         m_oofs.append(o)
         m_preds.append(p)
     M, Mt = np.stack(m_oofs), np.stack(m_preds)
-    oof, pred, l3 = weight_logit(M, Mt, y, fold)
+    kind = cfg.get("level3", "weight_logit")
+    if kind not in ("weight_logit", "mean"):
+        raise ValueError(f"level3는 weight_logit 또는 mean: {kind}")
+    l3f = weight_logit if kind == "weight_logit" else (lambda a, b, yy, ff: logit_mean(a, b, yy))
+    oof_w, pred_w, l3 = weight_logit(M, Mt, y, fold)
+    oof_m, pred_m, l3m = logit_mean(M, Mt, y)
+    oof, pred = (oof_w, pred_w) if kind == "weight_logit" else (oof_m, pred_m)
     l3["metas"] = names
+    l3m["oof_auc"] = round(competition_metric(y, oof_m), 5)
+    l3m["fold_auc"] = [round(competition_metric(y[fold == k], oof_m[fold == k]), 5) for k in range(K)]
+    l3["oof_auc"] = round(competition_metric(y, oof_w), 5)
+    print(f"3단계: weight_logit {l3['oof_auc']:.5f} (가중치 고정 시 {l3['fixed_weight_oof_auc']:.5f}) · "
+          f"mean {l3m['oof_auc']:.5f} · 채택 {kind}", flush=True)
     loo = {}
-    for j, n in enumerate(names):  # 메타 j를 뺀 3단계
+    for j, n in enumerate(names):  # 메타 j를 뺀 3단계 (level3로 고른 방식)
         keep = [i for i in range(len(names)) if i != j]
-        o_j, _, _ = weight_logit(M[keep], Mt[keep], y, fold)
+        o_j, _, _ = l3f(M[keep], Mt[keep], y, fold)
         loo[n] = round(competition_metric(y, o_j), 5)
     corr = spearmanr(M, axis=1).statistic
-    info = {"method": "multi_meta", "level3": l3, "metas": summary, "level3_without": loo,
-            "meta_spearman": np.round(np.atleast_2d(corr), 4).tolist()}
+    info = {"method": "multi_meta", "level3_type": kind, "level3": l3, "level3_mean": l3m, "metas": summary,
+            "level3_without": loo, "meta_spearman": np.round(np.atleast_2d(corr), 4).tolist()}
     return oof, pred, info
+
+
+def _meta_spec(cfg, meta):
+    """메타 하나의 정의(재사용 판단용): 보는 멤버(순서 포함), 입력 플래그, 모델, 공통 메타 입력 설정."""
+    groups = cfg.get("member_groups", {})
+    if meta.get("members"):
+        sub = list(meta["members"])
+    elif meta.get("groups"):
+        sub = [m for g in meta["groups"] for m in groups[g]]
+    else:
+        sub = list(cfg["members"])
+    return {"members": sub, "digit": meta.get("digit", True), "te": meta.get("te", True), "raw": bool(meta.get("raw")),
+            "model": meta.get("model", {"type": "lr"}), "meta_features": cfg.get("meta_features"),
+            "meta_te": cfg.get("meta_te")}
 
 
 def prune_members(fold_coef, names, rule):
