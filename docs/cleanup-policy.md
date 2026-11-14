@@ -19,7 +19,7 @@
 | `EDA.md`, `exp/*.md`(축 파일), `pipelines/*.md` | 전부 영구 보존 | 삭제 금지 |
 | `exp/<exp_id>/` 디렉토리 | 쓰이는 실험 (아래 정의) | 어디에도 쓰이지 않는 실험의 디렉토리 전체. 추적 파일은 git 이력에 남는다 |
 | `ckpt/` | 쓰이는 실험의 best 1개 + last 1개 | 나머지 epoch 체크포인트 |
-| `sub/*.csv` | 제출한 것 전부 | 제출하지 않은 것 |
+| `sub/*.csv` | 제출한 것, 줄기 머리의 것 | 제출하지 않은 것 전부. 실험 디렉토리를 지운 실험의 것도 포함한다 (절차 3) |
 | `data/processed/` | 재생성 스크립트가 있으면 최신만 | 중간 산출물 |
 
 **쓰이는 실험**은 살아 있는 줄기에서 정한다. 개발은 한 줄로만 가지 않는다. git branch처럼 여러 줄기가 동시에 살아 있을 수 있다 — 채택된 구조를 비교 기준으로 세워 둔 채 그 위에 멤버를 쌓는 줄기를 키우고, 합성 흔적 피처 없이 가는 줄기를 최종 제출의 짝으로 남겨 두는 식이다. `pipelines/*.md` `현재 상태`의 `줄기:` 줄이 각 줄기의 머리(그 줄기의 최신 실험)와 상태를 적는다.
@@ -144,7 +144,60 @@ grep -Hn "^## .*보류" $(ls exp/*.md | grep -v TEMPLATE)
 
 `보류`가 많은 것 자체는 정상이다. 기각 조건이 좁으므로 대부분의 실험이 여기 머문다. 삭제가 판정과 분리돼 있으므로 보류가 많아도 디렉토리는 쌓이지 않는다. 다만 `보류(유망)`이 여러 개 쌓여 있으면 다음 실험을 늘리기보다 그중 하나를 해소하는 편이 낫다는 것을 알린다.
 
-### 3. 계약 밖 파일 탐지
+### 3. 제출하지 않은 제출 파일 목록 생성
+
+학습·결합 코드는 실험마다 `sub/<exp_id>.csv`를 쓰지만 실제로 제출하는 것은 그중 일부다. **제출하지 않은 CSV는 남기지 않는다.** `exp/<exp_id>/pred.npy`와 같은 내용이라 따로 둘 이유가 없고, 쌓이면 어느 파일이 제출한 것인지 가려내는 비용만 생긴다. 실험 디렉토리를 이미 지운 실험의 CSV도 같이 지운다 — 쓰이지 않아 정리한 실험의 test 예측만 따로 보관할 이유가 없다.
+
+남기는 것은 셋이다.
+
+- 제출한 실험 — 축 파일 항목의 `결과` 필드에 LB 점수가 적힌 것. `pipelines/`의 `현재 상태`에 `LB:` 줄을 두었으면 거기 적힌 것도 포함한다
+- 줄기 머리 — 아직 제출하지 않았어도 곧 제출할 수 있는 후보다
+- 축 파일에 아직 기록되지 않은 실험 — 다른 세션이 만드는 중일 수 있다 (1절과 같은 이유)
+
+```bash
+python - <<'EOF'
+import re, glob, os
+HEAD = re.compile(r'`(\d{3}-[a-z0-9-]+)`\s*\((작업|고정)')
+ID = re.compile(r'\b(\d{3}-[a-z0-9-]+)')
+keep, logged, cur = set(), set(), None
+for f in [x for x in glob.glob('exp/*.md') if not x.endswith('TEMPLATE.md')]:
+    for line in open(f, encoding='utf-8'):
+        m = re.match(r'^## `([^`]+)`', line)
+        if m:
+            cur = m.group(1)
+            logged.add(cur)
+        elif cur and line.startswith('- 결과:') and re.search(r'LB\s*[0-9]', line):
+            keep.add(cur)  # 결과에 LB 점수가 적힌 실험 = 제출한 실험
+for f in [x for x in glob.glob('pipelines/*.md') if not x.endswith('TEMPLATE.md')]:
+    sec = None
+    for line in open(f, encoding='utf-8'):
+        if line.startswith('## '):
+            sec = line.strip()
+        elif sec == '## 현재 상태' and line.startswith('- 줄기:'):
+            keep |= {e for e, _ in HEAD.findall(line)}
+        elif sec == '## 현재 상태' and line.startswith('- LB:'):
+            keep |= set(ID.findall(line))
+files = sorted(os.path.splitext(f)[0] for f in os.listdir('sub') if f.endswith('.csv'))
+unlogged = [e for e in files if e not in logged]
+cand = [e for e in files if e not in keep and e in logged]
+total = 0
+for e in cand:
+    size = os.path.getsize(f'sub/{e}.csv') / 1e6
+    total += size
+    note = 'pred.npy 있음' if os.path.exists(f'exp/{e}/pred.npy') else 'pred.npy 없음 — 다시 만들려면 재학습'
+    print(f'{size:6.1f} MB  sub/{e}.csv  ({note})')
+print(f'남길 파일 {len(files) - len(cand)}개 · 제출하지 않은 파일 {len(cand)}개 · 합계 {total:.1f} MB')
+print('남기는 것:', [e for e in files if e in keep])
+if unlogged:
+    print('기록 전이라 후보에서 뺀 파일:', unlogged)
+EOF
+```
+
+출력된 목록을 사용자에게 보여주고 확인받은 뒤 지운다. `sub/`는 git이 추적하지 않으므로 지우면 파일은 돌아오지 않는다. 다시 필요해지면 `exp/<exp_id>/pred.npy`와 test id로 다시 쓰고, `pred.npy`도 없으면 git 이력의 `config.yaml`로 다시 학습한다.
+
+이 절차는 제출이 기록돼 있다는 전제로 돈다. 제출하고도 `결과` 필드에 LB 점수를 적지 않은 실험은 제출하지 않은 것으로 잡히므로, `남기는 것` 목록이 기억하는 제출과 맞는지 먼저 본다. 맞지 않으면 지우기 전에 축 파일부터 고친다.
+
+### 4. 계약 밖 파일 탐지
 
 ```bash
 find . -maxdepth 2 -name '*.csv' -not -path './sub/*' -not -path './data/*'
@@ -154,7 +207,7 @@ find . \( -name '*final*' -o -name '*copy*' -o -name '*_v[0-9]*' -o -name '*수�
 
 여기서 걸린 파일도 삭제 전에 목록을 보여주고 확인받는다. 사용자가 의도적으로 만든 파일일 수 있다.
 
-### 4. 헤딩 규약 점검
+### 5. 헤딩 규약 점검
 
 헤딩이 주소 단위이므로 헤딩만 훑으면 구조 이탈이 드러난다. 개수로 판정하지 않는다. `EDA.md`의 범주는 데이터에 따라 달라지므로 개수 기준선을 두면 정당한 조정까지 위반으로 잡힌다.
 
@@ -216,6 +269,7 @@ EOF
 - 실험 문서에 없는 `exp/<exp_id>/` 디렉토리가 없다
 - 계약 밖 경로에 결과 파일이 없다
 - 어디에도 쓰이지 않는 실험 디렉토리가 (확인 후) 정리됐다
+- 제출하지 않은 `sub/*.csv`가 (확인 후) 정리됐다
 - `진행중` 항목이 사용자와 함께 판정됐거나, 판정에 필요한 정보가 제시됐다
 - `현재 상태`의 `줄기:` 줄이 지금 살아 있는 줄기와 일치한다 (닫은 줄기가 남아 있거나 연 줄기가 빠져 있지 않다)
 - 줄기 머리·기준의 디렉토리와, `작업` 머리·판정 전 실험이 참조하는 실험의 디렉토리가 전부 남아 있다

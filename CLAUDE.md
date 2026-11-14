@@ -254,7 +254,7 @@ Kaggle 대회 작업공간. 아래 규칙은 대회 종료까지 유지된다.
 
 `exp_id`는 `NNN-짧은설명` 형식이다. 번호는 단조 증가하며 재사용하지 않는다. 실패한 실험도 번호를 소비한다.
 
-`exp/<exp_id>/`에 설정, 지표, 검증 예측, 테스트 예측, 체크포인트를 둔다. 구체적인 파일명은 `config.yaml`, `oof.npy`, `pred.npy`, `metrics.json`이고, 반복 학습 모델(GBDT·NN)은 학습 곡선 `curves.npz`·`curves.png`를 더한다 (내용은 `exp/TEMPLATE.md`의 산출물 표). 제출 파일은 `sub/<exp_id>.csv`.
+`exp/<exp_id>/`에 설정, 지표, 검증 예측, 테스트 예측, 체크포인트를 둔다. 구체적인 파일명은 `config.yaml`, `oof.npy`, `pred.npy`, `metrics.json`이고, 반복 학습 모델(GBDT·NN)은 학습 곡선 `curves.npz`·`curves.png`를 더한다 (내용은 `exp/TEMPLATE.md`의 산출물 표). 제출 파일은 `sub/<exp_id>.csv`. 제출하지 않은 실험의 CSV는 남기지 않는다 — `pred.npy`와 같은 내용이므로 정리할 때 지운다(`docs/cleanup-policy.md` 절차 3).
 
 학습 실험 결과를 보고할 때는 `curves.png`(fold별 학습·검증 AUC와 logloss 곡선)를 함께 보여준다.
 
