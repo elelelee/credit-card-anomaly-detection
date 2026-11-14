@@ -1,0 +1,22 @@
+exp_id: 106-enet-fe
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 119에서 바꾼 것: 규제 L1 → L1+L2 (l1_ratio 0.5). alpha 고르는 방식(학습 fold 안 3-fold CV, alpha_max의 1~1/100 범위 10개)은 119와 같다. L2 몫이 상관된 열(인접 구간, 같은 키의 원핫·target encoding)을 함께 남긴다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, orig, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/041-xgb-fe-all/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: enet
+  n_bins: 20
+  onehot_max_unique: 30
+  params:
+    alphas: 10
+    eps: 0.01
+    l1_ratio: 0.5
+    cv: 3
+    n_jobs: 3

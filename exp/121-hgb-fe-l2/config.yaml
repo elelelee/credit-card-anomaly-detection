@@ -1,0 +1,18 @@
+exp_id: 121-hgb-fe-l2
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 110에서 이것만 변경: L2 규제(l2_regularization) 0(sklearn 기본) → 1.0 (047의 reg_lambda와 같다). 110은 L2 0에서 H가 작은 잎의 값이 커져 검증 logloss가 125회쯤부터 튀고 그 가시로 멈췄다
+# 나머지 나무 설정은 sklearn 기본값 그대로다(잎 31개 best-first, 잎 최소 20행, 열·행 샘플링 없음, 255구간)
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: hgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    learning_rate: 0.05
+    max_iter: 10000
+    l2_regularization: 1.0
