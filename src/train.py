@@ -70,12 +70,52 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         m = xgb.XGBClassifier(**params, random_state=seed, device="cuda", tree_method="hist",
                               enable_categorical=True, early_stopping_rounds=es,
                               eval_metric=["logloss", "auc"] if es_metric == "auc" else ["auc", "logloss"])
+        # pos_weight: 양성 행의 손실 가중치. 학습과 검증(early stopping 기준) 모두에 같은 가중치를 둬, 멈추는 기준이
+        # 학습하는 손실과 같게 한다. 예측 확률은 가중치만큼 양성 쪽으로 치우치지만 AUC와 스태킹(logit 입력)에는 영향이 없다
+        pw = cfg.get("pos_weight")
+        wts = {} if pw is None else dict(
+            sample_weight=np.where(y_tr == 1, pw, 1.0),
+            sample_weight_eval_set=[np.where(y_tr == 1, pw, 1.0), np.where(y_va == 1, pw, 1.0)])
         # XGBoost는 마지막 eval set(검증)의 마지막 지표로 early stopping한다
-        m.fit(X_tr, y_tr, eval_set=[(X_tr, y_tr), (X_va, y_va)], verbose=False)
+        m.fit(X_tr, y_tr, eval_set=[(X_tr, y_tr), (X_va, y_va)], verbose=False, **wts)
         if out is not None:  # 한 번도 쓰이지 않은 피처는 빠져 있다
             out["gain"] = m.get_booster().get_score(importance_type="total_gain")
         return (m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1], int(m.best_iteration) + 1,
                 curves.from_xgb(m.evals_result()))
+
+    if kind == "xgb_rank":
+        # 순위 목적함수 (objective 기본 rank:pairwise): 양성·음성 쌍의 점수 차에 logistic 손실을 건다 — AUC의 대리 손실이다.
+        # logloss는 행마다 확률을 맞추지만 이 손실은 순서가 뒤집힌 쌍에만 기울기가 커서, 높은 점수의 음성·낮은 점수의 양성에 집중한다.
+        # 학습 fold 전체를 query 하나로 둔다. 점수는 확률이 아니므로 early stopping은 검증 AUC로만 하고,
+        # 확률은 linear.py처럼 학습 fold 표본 1차원 LR로 바꾼다(순위 불변)
+        import xgboost as xgb
+        from anomaly import _calibrate
+
+        if es_metric != "auc":
+            raise ValueError("xgb_rank는 early_stopping_metric auc만 지원한다 (점수가 확률이 아니다)")
+        params.setdefault("objective", "rank:pairwise")
+
+        def auc(y_true, score):  # XGBoost의 순위용 'auc'는 이 대회 AUC와 다른 값을 낸다(합성 데이터에서 0.52 대 0.71) → 직접 계산
+            return competition_metric(y_true, score)
+
+        stop = xgb.callback.EarlyStopping(rounds=es, metric_name="auc", data_name="validation_1", maximize=True,
+                                          save_best=False)
+        m = xgb.XGBRanker(**params, random_state=seed, device="cuda", tree_method="hist", enable_categorical=True,
+                          eval_metric=auc, callbacks=[stop])
+        q_tr, q_va = np.zeros(len(X_tr), dtype=np.int32), np.zeros(len(X_va), dtype=np.int32)
+        # 학습셋 곡선은 표본 10만 행으로 기록한다 (매 iteration 56만 행 AUC를 피함)
+        s_tr = np.random.default_rng(seed + 1).choice(len(X_tr), size=min(100_000, len(X_tr)), replace=False)
+        m.fit(X_tr, y_tr, qid=q_tr, eval_set=[(X_tr.iloc[s_tr], y_tr[s_tr]), (X_va, y_va)],
+              eval_qid=[np.zeros(len(s_tr), dtype=np.int32), q_va], verbose=False)
+        if out is not None:
+            out["gain"] = m.get_booster().get_score(importance_type="total_gain")
+        n = int(m.best_iteration) + 1
+        cal = np.random.default_rng(seed).choice(len(X_tr), size=min(200_000, len(X_tr)), replace=False)
+        to_p = _calibrate(m.predict(X_tr.iloc[cal], iteration_range=(0, n)).astype(np.float64), y_tr[cal])
+        r = m.evals_result()
+        cv = {"train_auc": curves._xy(r["validation_0"]["auc"]), "valid_auc": curves._xy(r["validation_1"]["auc"])}
+        return (to_p(m.predict(X_va, iteration_range=(0, n)).astype(np.float64)),
+                to_p(m.predict(X_te, iteration_range=(0, n)).astype(np.float64)), n, cv)
 
     if kind == "cat":
         from catboost import CatBoostClassifier, Pool

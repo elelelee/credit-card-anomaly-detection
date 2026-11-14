@@ -1,0 +1,273 @@
+exp_id: 130-stack-meta-types
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 122에서 이것만 변경: 2단계 메타 10개 → 14개. 1단계 46개·3단계(nested weight_logit)는 같고, 기존 메타 10개는 122 산출물을 재사용한다
+# 더한 4개는 이전 메타에 없던 학습 방식이다:
+#   rank_pool — 선형 메타를 쌍 순위 손실(AUC 대리 손실)로 학습 (LR은 logloss)
+#   lr_pool_nr — 멤버 입력을 logit → OOF 순위의 정규 분위수 (꼬리를 눌러 높은 점수 구간 안의 순서를 키운다)
+#   lr_pool_l1 — L1 규제 LR(C 0.01): 멤버를 고르는 희소 결합 (L2 LR은 상관된 멤버에 계수를 나눠 준다)
+#   mono_raw — resid_raw(LR 위의 잔차 트리 + 원본 피처)에 멤버 입력 증가 제약: 어디서 어느 멤버를 믿을지만 나누고 순서는 뒤집지 않는다
+reuse: [122-stack-multi-meta-wide]
+members:
+- 001-lgbm-base
+- 014-lgbm-esll
+- 015-xgb-esll
+- 016-cat-esll
+- 022-lgbm-shallow
+- 023-lgbm-deep
+- 024-xgb-deep
+- 025-cat-deep
+- 031-xgb-shallow
+- 032-cat-shallow
+- 041-xgb-fe-all
+- 047-xgb-fe-noorig
+- 048-xgb-fe-note
+- 049-xgb-fe-core
+- 050-xgb-fe-deep
+- 090-xgb-fe-fourier
+- 091-xgb-fe-emb
+- 092-xgb-te-glmm
+- 093-xgb-te-joint
+- 109-et-fe
+- 110-hgb-fe
+- 121-hgb-fe-l2
+- 021-mlp-base
+- 053-mlp-seedavg
+- 055-tabm-base
+- 082-tabm-k1
+- 085-mlp-ple
+- 057-dcn-base
+- 061-deepfm-fix
+- 051-mlp-fe-all
+- 062-tabm-fe
+- 068-realmlp-nols
+- 083-tabm-fe-note
+- 020-lr-base
+- 026-knn-k200
+- 070-iforest
+- 073-ae-ratio
+- 052-lr-fe-keep
+- 104-ridge-fe
+- 107-svm-fe
+- 108-nb-fe
+- 111-svm-rbf-te
+- 064-knn-te
+- 076-iforest-fe
+- 119-lasso-fe
+- 106-enet-fe
+member_groups:
+  gbdt_raw:
+  - 001-lgbm-base
+  - 014-lgbm-esll
+  - 015-xgb-esll
+  - 016-cat-esll
+  - 022-lgbm-shallow
+  - 023-lgbm-deep
+  - 024-xgb-deep
+  - 025-cat-deep
+  - 031-xgb-shallow
+  - 032-cat-shallow
+  gbdt_fe:
+  - 041-xgb-fe-all
+  - 047-xgb-fe-noorig
+  - 048-xgb-fe-note
+  - 049-xgb-fe-core
+  - 050-xgb-fe-deep
+  - 090-xgb-fe-fourier
+  - 091-xgb-fe-emb
+  - 092-xgb-te-glmm
+  - 093-xgb-te-joint
+  - 109-et-fe
+  - 110-hgb-fe
+  - 121-hgb-fe-l2
+  nn_raw:
+  - 021-mlp-base
+  - 053-mlp-seedavg
+  - 055-tabm-base
+  - 082-tabm-k1
+  - 085-mlp-ple
+  - 057-dcn-base
+  - 061-deepfm-fix
+  nn_fe:
+  - 051-mlp-fe-all
+  - 062-tabm-fe
+  - 068-realmlp-nols
+  - 083-tabm-fe-note
+  other_raw:
+  - 020-lr-base
+  - 026-knn-k200
+  - 070-iforest
+  - 073-ae-ratio
+  other_fe:
+  - 052-lr-fe-keep
+  - 104-ridge-fe
+  - 107-svm-fe
+  - 108-nb-fe
+  - 111-svm-rbf-te
+  - 064-knn-te
+  - 076-iforest-fe
+  - 119-lasso-fe
+  - 106-enet-fe
+metas:
+- name: lr_069
+  members:
+  - 014-lgbm-esll
+  - 015-xgb-esll
+  - 016-cat-esll
+  - 020-lr-base
+  - 021-mlp-base
+  - 022-lgbm-shallow
+  - 023-lgbm-deep
+  - 024-xgb-deep
+  - 025-cat-deep
+  - 026-knn-k200
+  - 031-xgb-shallow
+  - 032-cat-shallow
+  - 041-xgb-fe-all
+  - 047-xgb-fe-noorig
+  - 048-xgb-fe-note
+  - 049-xgb-fe-core
+  - 050-xgb-fe-deep
+  - 051-mlp-fe-all
+  - 052-lr-fe-keep
+  - 053-mlp-seedavg
+  - 062-tabm-fe
+  - 068-realmlp-nols
+  model:
+    type: lr
+    C: 1.0
+- name: lr_pool
+  model:
+    type: lr
+    C: 1.0
+- name: lr_gbdt
+  groups:
+  - gbdt_raw
+  - gbdt_fe
+  model:
+    type: lr
+    C: 1.0
+- name: lr_nn
+  groups:
+  - nn_raw
+  - nn_fe
+  model:
+    type: lr
+    C: 1.0
+- name: lr_other
+  groups:
+  - other_raw
+  - other_fe
+  model:
+    type: lr
+    C: 1.0
+- name: lr_rawin
+  groups:
+  - gbdt_raw
+  - nn_raw
+  - other_raw
+  model:
+    type: lr
+    C: 1.0
+- name: lr_fein
+  groups:
+  - gbdt_fe
+  - nn_fe
+  - other_fe
+  model:
+    type: lr
+    C: 1.0
+- name: xgb_raw
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: resid_raw
+  raw: true
+  model:
+    type: xgb_resid
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.02
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: mlp_pool
+  model:
+    type: mlp
+    seeds: 3
+    params:
+      hidden:
+      - 64
+      - 32
+      dropout: 0.1
+      lr: 0.001
+      weight_decay: 0.0001
+      batch_size: 4096
+      max_epochs: 60
+      patience: 6
+- name: rank_pool
+  model:
+    type: rank_lr
+    params:
+      pairs_per_pos: 50
+      l2: 0.0001
+- name: lr_pool_nr
+  model:
+    type: lr
+    C: 1.0
+    transform: normal_rank
+- name: lr_pool_l1
+  model:
+    type: lr
+    C: 0.01
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: mono_raw
+  raw: true
+  model:
+    type: xgb_resid
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.02
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+      monotone_members: true
+method: multi_meta
+C: 1.0
+meta_features:
+- digit
+meta_te:
+  cols:
+  - amount_usd
+  - hours_since_last_txn
+  - distance_from_home_km
+  - account_balance_usd
+  - velocity_score
+  - merchant_risk_score
+  - txn_count_last_24h
+  - cvv_retry_count
+  - prior_disputes
+  - customer_age
+  - card_age_months
+  - time_of_day_hour
+  - day_of_week
+  - merchant_category
+  - card_type
+  - auth_method
+  - channel
+  - device_type
+  smooth: 200

@@ -209,8 +209,32 @@ class MetaTE:
         return a, t
 
 
-def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None):
-    """로지스틱 회귀 스태킹. 입력은 멤버 확률의 logit, 출력은 메타 모델의 확률.
+def member_inputs(oofs, preds, transform="logit"):
+    """멤버 예측 → 메타 입력 (n, n_members). transform:
+    - logit(기본): 확률의 logit. 꼬리가 길다 — p 1e-5와 1e-3의 차이가 p 0.3과 0.6의 차이보다 크게 들어간다
+    - normal_rank: 멤버마다 OOF 순위를 표준 정규 분위수로 바꾼 값(test는 OOF 분포에서의 위치). 라벨을 보지 않는 변환이고,
+      양 끝 꼬리가 눌려 높은 점수 구간 안의 순서가 logit보다 크게 들어간다. 멤버 사이 눈금도 같아진다
+    """
+    if transform == "logit":
+        def logit(a):
+            a = np.clip(a, 1e-6, 1 - 1e-6)
+            return np.log(a / (1 - a)).T
+
+        return logit(oofs), logit(preds)
+    if transform == "normal_rank":
+        from scipy.stats import norm
+
+        n = oofs.shape[1]
+        Z = norm.ppf((rankdata(oofs, axis=1) - 0.5) / n).T
+        srt = np.sort(oofs, axis=1)
+        u = np.stack([(np.searchsorted(s, p, side="left") + np.searchsorted(s, p, side="right")) / 2 for s, p in zip(srt, preds)])
+        Zt = norm.ppf(np.clip(u, 0.5, n - 0.5) / n).T
+        return Z, Zt
+    raise ValueError(f"transform은 logit 또는 normal_rank: {transform}")
+
+
+def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, transform="logit"):
+    """로지스틱 회귀 스태킹. 입력은 멤버 확률의 logit(transform으로 바꿀 수 있음), 출력은 메타 모델의 확률.
 
     2단계 OOF: fold k의 메타 예측은 fold k를 뺀 행의 멤버 OOF로 학습한 LR이 낸다.
     test: OOF 전체로 학습한 LR에 멤버 test 예측을 넣는다.
@@ -220,11 +244,7 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None):
     """
     from sklearn.linear_model import LogisticRegression
 
-    def logit(a):
-        a = np.clip(a, 1e-6, 1 - 1e-6)
-        return np.log(a / (1 - a)).T  # (n, n_members)
-
-    Z, Zt = logit(oofs), logit(preds)
+    Z, Zt = member_inputs(oofs, preds, transform)
     n_members = Z.shape[1]
     if extra is not None:
         Z, Zt = np.hstack([Z, extra[0]]), np.hstack([Zt, extra[1]])
@@ -269,6 +289,13 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
     - xgb: XGBoost 메타 (GPU). params.max_depth로 상호작용 차수를 정한다(1이면 입력마다 계단 함수의 합, 상호작용 없음)
     - xgb_resid: stack_lr과 같은 LR 메타(C)의 logit을 base_margin으로 두고 XGBoost가 그 위의 보정만 배운다
     - mlp: torch MLP 메타 (GPU). 입력은 메타 학습 행 기준으로 표준화. seeds 개수만큼 학습해 확률을 평균한다
+    - rank_lr: 선형 메타를 logloss 대신 쌍 순위 손실로 학습한다 — 양성 하나마다 음성 pairs_per_pos개를 뽑아
+      softplus(−(sᵢ − sⱼ))의 평균 + l2·‖w‖²/2를 GPU L-BFGS로 푼다(입력은 학습 행 기준 표준화, 절편 없음).
+      AUC의 대리 손실이라 순서가 뒤집힌 쌍에만 기울기가 크다 — LR은 이미 맞힌 쉬운 음성 수십만 행의 확률도 맞추느라 계수를 쓴다.
+      점수는 학습 행 1차원 LR로 확률로 바꾼다(순위 불변)
+    xgb·xgb_resid의 params.monotone_members: true면 멤버 입력 열에 증가 제약(+1)을 건다 — 어느 행에서든 멤버 점수가 오르면
+    메타 점수가 내려가지 않는다. 원본 피처·자릿수·TE 열은 제약 없이 '어디서 어느 멤버를 믿을지'를 나눈다.
+    meta.transform: 멤버 입력 변환(member_inputs, 기본 logit).
     early stopping(XGBoost 반복 수, MLP epoch)은 메타 학습 행의 holdout(기본 10%, 층화)으로 정하고 검증 fold는 보지 않는다.
     stack_lr도 검증 fold를 보지 않으므로 두 메타의 OOF가 같은 조건이다. test: 전체 행(te.full)으로 fold별 best의 중앙값만큼 다시 학습
     """
@@ -278,11 +305,8 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
     kind, p = meta["type"], dict(meta.get("params", {}))
     seed, hold, es = int(meta.get("seed", 42)), float(meta.get("holdout", 0.1)), int(meta.get("early_stopping_rounds", 200))
 
-    def logit(a):
-        a = np.clip(a, 1e-6, 1 - 1e-6)
-        return np.log(a / (1 - a)).T
-
-    Z, Zt = logit(oofs), logit(preds)
+    Z, Zt = member_inputs(oofs, preds, meta.get("transform", "logit"))
+    n_mem = Z.shape[1]
     names = [f"m:{n}" for n in (member_names or range(Z.shape[1]))]
     if extra is not None:
         Z, Zt = np.hstack([Z, extra[0]]), np.hstack([Zt, extra[1]])
@@ -308,6 +332,8 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
                    eta=p.get("learning_rate", 0.03), max_depth=p.get("max_depth", 3),
                    min_child_weight=p.get("min_child_weight", 50), subsample=p.get("subsample", 0.8),
                    colsample_bytree=p.get("colsample_bytree", 0.8), reg_lambda=p.get("reg_lambda", 1.0))
+        if p.get("monotone_members"):  # 열 순서: 멤버 n_mem개 → extra → te
+            prm["monotone_constraints"] = "(" + ",".join(["1"] * n_mem + ["0"] * (A.shape[1] - n_mem)) + ")"
 
         def dm(X, yy=None, mm=None):
             return xgb.DMatrix(X, label=yy, base_margin=mm)
@@ -373,7 +399,41 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
             out = [torch.sigmoid(net(T(B)).squeeze(1)).cpu().numpy().astype(np.float64) for B in others]
         return out, (best_ep if n_ep is None else n_ep)
 
+    def fit_rank(A, yA, others):
+        import torch
+
+        dev = torch.device("cuda")
+        mu, sd = A.mean(0), A.std(0) + 1e-6
+        T = (lambda X: torch.tensor((X - mu) / sd, dtype=torch.float32, device=dev))
+        rng = np.random.default_rng(seed)
+        pos, neg = np.where(yA == 1)[0], np.where(yA == 0)[0]
+        k = int(p.get("pairs_per_pos", 50))
+        i_p, i_n = np.repeat(pos, k), rng.choice(neg, size=len(pos) * k)
+        Xa = T(A)
+        D = Xa[torch.from_numpy(i_p).to(dev)] - Xa[torch.from_numpy(i_n).to(dev)]  # (쌍, 열) 점수 차의 입력
+        w = torch.zeros(A.shape[1], device=dev, requires_grad=True)
+        l2 = float(p.get("l2", 1e-4))
+        opt = torch.optim.LBFGS([w], lr=1, max_iter=int(p.get("max_iter", 500)), history_size=20,
+                                tolerance_grad=1e-9, tolerance_change=1e-12, line_search_fn="strong_wolfe")
+
+        def closure():
+            opt.zero_grad()
+            loss = torch.nn.functional.softplus(-(D @ w)).mean() + 0.5 * l2 * (w * w).sum()
+            loss.backward()
+            return loss
+
+        opt.step(closure)
+        with torch.no_grad():
+            s_tr = (Xa @ w).cpu().numpy().astype(np.float64)
+            out = [(T(B) @ w).cpu().numpy().astype(np.float64) for B in others]
+        cal = LogisticRegression(C=1e6, max_iter=1000).fit(s_tr[:, None], yA)
+        del D, Xa
+        torch.cuda.empty_cache()
+        return [cal.predict_proba(o[:, None])[:, 1] for o in out], int(opt.state[opt._params[0]]["n_iter"]), \
+            (w.detach().cpu().numpy() / sd)
+
     oof = np.zeros(len(y))
+    rank_w = []
     fold_iters, gains = [], []
     n_seeds = int(meta.get("seeds", 1))
     for k in range(int(fold.max()) + 1):
@@ -391,6 +451,10 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
             res = [fit_mlp(Ztr, y[tr], [Zva], s=s) for s in range(n_seeds)]
             oof[va] = np.mean([r[0][0] for r in res], axis=0)
             fold_iters.append([r[1] for r in res])
+        elif kind == "rank_lr":
+            (oof[va],), it, wk = fit_rank(Ztr, y[tr], [Zva])
+            fold_iters.append(it)
+            rank_w.append(wk[:n_mem])
         else:
             raise ValueError(f"알 수 없는 meta_model.type: {kind}")
         print(f"  메타 fold {k}: AUC {competition_metric(y[va], oof[va]):.5f} · best {fold_iters[-1]}", flush=True)
@@ -401,10 +465,15 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
         n_full = int(np.median(fold_iters))
         mz, mzt = lr_margin(Z, y, [Zt]) if kind == "xgb_resid" else (None, None)
         (pred,), _, _ = fit_xgb(Z, y, mz, [Zt], [mzt], n_iter=n_full)
+    elif kind == "rank_lr":  # 반복 수는 수렴까지라 test도 같은 방식으로 전체 행에 다시 푼다
+        (pred,), n_full, w_full = fit_rank(Z, y, [Zt])
     else:
         n_full = [int(np.median([f[s] for f in fold_iters])) for s in range(n_seeds)]
         pred = np.mean([fit_mlp(Z, y, [Zt], n_ep=n_full[s], s=s)[0][0] for s in range(n_seeds)], axis=0)
     info = {"method": "stack_meta", "meta_model": meta, "C_lr": C, "fold_best": fold_iters, "full_fit_best": n_full}
+    if kind == "rank_lr":  # 멤버 입력의 원 단위 계수 (표준화를 되돌린 값)
+        info["coef"] = w_full[:n_mem].round(4).tolist()
+        info["fold_coef"] = [c.round(4).tolist() for c in rank_w]
     if meta.get("lr_members"):
         info["resid_only_members"] = [n for n in member_names if n not in set(meta["lr_members"])]
     if gains:  # 입력 묶음별 gain 비중 (fold 평균): 멤버 logit / 자릿수 원핫 / 메타 TE
@@ -460,7 +529,7 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
         rcfg = yaml.safe_load((ROOT / "exp" / rid / "config.yaml").read_text(encoding="utf-8"))
         for rm in rcfg.get("metas", []):
             reuse.setdefault((rm["name"], json.dumps(_meta_spec(rcfg, rm), sort_keys=True)), ROOT / "exp" / rid)
-    todo = [m for m in cfg["metas"] if (m["name"], json.dumps(_meta_spec(cfg, m), sort_keys=True)) not in reuse]
+    todo = [m for m in cfg["metas"] if (m["name"], json.dumps(_meta_spec(cfg, m, members), sort_keys=True)) not in reuse]
     digit = meta_onehot(cfg["meta_features"]) if need_digit and todo else None
     te_cfg = cfg.get("meta_te")
     te_all = MetaTE(te_cfg["cols"], y, fold, te_cfg.get("smooth", 200.0)) if te_cfg and todo else None
@@ -468,11 +537,11 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
     K = int(fold.max()) + 1
     names, m_oofs, m_preds, summary = [], [], [], {}
     for meta in cfg["metas"]:
-        sub = _meta_spec(cfg, meta)["members"]
+        sub = _meta_spec(cfg, meta, members)["members"]
         missing = [m for m in sub if m not in members]
         if missing:
             raise ValueError(f"{meta['name']}: members에 없는 멤버 {missing}")
-        src = reuse.get((meta["name"], json.dumps(_meta_spec(cfg, meta), sort_keys=True)))
+        src = reuse.get((meta["name"], json.dumps(_meta_spec(cfg, meta, members), sort_keys=True)))
         if src is not None:
             o = np.load(src / f"meta_{meta['name']}_oof.npy").astype(np.float64)
             p = np.load(src / f"meta_{meta['name']}_pred.npy").astype(np.float64)
@@ -497,13 +566,16 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
               f" · te {te is not None} · raw {bool(meta.get('raw'))}", flush=True)
         if model["type"] == "lr":  # lr_kwargs: LogisticRegression에 그대로 넘긴다 (예: L1 규제 {l1_ratio: 1.0, solver: liblinear})
             o, p, info = stack_lr(oofs[idx], preds[idx], y, fold, C=model.get("C", 1.0), extra=extra, te=te,
-                                  lr_kwargs=model.get("lr_kwargs"))
+                                  lr_kwargs=model.get("lr_kwargs"), transform=model.get("transform", "logit"))
             top = sorted(zip(sub, info["coef"]), key=lambda kv: -abs(kv[1]))[:6]
-            detail = {"coef_top": {m: c for m, c in top}}
+            detail = {"coef_top": {m: c for m, c in top},
+                      "n_zero_coef": int(sum(abs(c) < 1e-8 for c in info["coef"]))}
         else:
             o, p, info = stack_meta(oofs[idx], preds[idx], y, fold, model, C=model.get("C", 1.0), extra=extra, te=te,
                                     member_names=sub)
             detail = {k: info[k] for k in ("fold_best", "full_fit_best", "gain_share", "top_inputs") if k in info}
+            if "coef" in info:
+                detail["coef_top"] = {m: c for m, c in sorted(zip(sub, info["coef"]), key=lambda kv: -abs(kv[1]))[:6]}
         np.save(exp_dir / f"meta_{meta['name']}_oof.npy", o.astype(np.float32))
         np.save(exp_dir / f"meta_{meta['name']}_pred.npy", p.astype(np.float32))
         fa = [competition_metric(y[fold == k], o[fold == k]) for k in range(K)]
@@ -538,7 +610,7 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
     return oof, pred, info
 
 
-def _meta_spec(cfg, meta):
+def _meta_spec(cfg, meta, members=None):
     """메타 하나의 정의(재사용 판단용): 보는 멤버(순서 포함), 입력 플래그, 모델, 공통 메타 입력 설정."""
     groups = cfg.get("member_groups", {})
     if meta.get("members"):
@@ -546,7 +618,7 @@ def _meta_spec(cfg, meta):
     elif meta.get("groups"):
         sub = [m for g in meta["groups"] for m in groups[g]]
     else:
-        sub = list(cfg["members"])
+        sub = list(cfg["members"] if members is None else members)
     return {"members": sub, "digit": meta.get("digit", True), "te": meta.get("te", True), "raw": bool(meta.get("raw")),
             "model": meta.get("model", {"type": "lr"}), "meta_features": cfg.get("meta_features"),
             "meta_te": cfg.get("meta_te")}

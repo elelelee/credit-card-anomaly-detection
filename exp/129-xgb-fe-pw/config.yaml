@@ -1,0 +1,23 @@
+exp_id: 129-xgb-fe-pw
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 047에서 이것만 변경: 양성 행 손실 가중치 1 → 7.7(음성:양성 58.9의 제곱근). 학습·early stopping 검증 logloss 모두 같은 가중치
+# 가중치를 주면 기울기가 양성 쪽에 몰려 나무가 사기 행을 가르는 분할을 더 많이 만든다. 확률 눈금은 치우치지만 순위와 logit 입력에는 무관하다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  pos_weight: 7.7
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0

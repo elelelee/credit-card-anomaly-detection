@@ -1,0 +1,23 @@
+exp_id: 128-lgbm-linear
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 022에서 이것만 변경: 잎 값 상수 → 잎마다 수치 피처의 선형 회귀(LightGBM linear_tree). 범주는 분할에만 쓰인다
+# 상수 잎은 계단 함수라 금액·거리 같은 연속 효과를 많은 나무로 쪼개 근사한다. 선형 잎은 한 잎 안에서 기울기를 직접 갖는다
+features: raw
+seeds: [42]
+model:
+  type: lgbm
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 8000
+    learning_rate: 0.05
+    num_leaves: 7
+    min_child_samples: 200
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+    linear_tree: true
+    n_jobs: 8

@@ -1,0 +1,20 @@
+exp_id: 125-svm-fe-bal
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 107에서 이것만 변경: 클래스 가중치 없음 → balanced(양성 행 손실 × 약 30, 음성 × 약 0.5). 양성이 1.7%라 107은 손실 대부분이 음성 행에서 나와
+# 여유(margin) 경계가 음성 쪽에 맞춰진다. 가중치를 맞추면 두 클래스가 손실에 같은 몫으로 들어가 경계를 정한다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, orig, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/041-xgb-fe-all/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: svm
+  n_bins: 20
+  onehot_max_unique: 30
+  params:
+    C: 1.0
+    class_weight: balanced

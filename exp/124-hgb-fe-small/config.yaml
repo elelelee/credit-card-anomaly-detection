@@ -1,0 +1,19 @@
+exp_id: 124-hgb-fe-small
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 121에서 이것만 변경: 잎 수(max_leaf_nodes) 31(sklearn 기본) → 8. 022(LightGBM 리프 63 → 7)처럼 상호작용 차수가 낮은 가산적 나무로 만든다
+# 121은 잎 31개 best-first로 깊은 상호작용을 잡는다. 잎 8개는 한 나무가 열 2~3개 조합까지만 표현한다
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: hgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    learning_rate: 0.05
+    max_iter: 10000
+    l2_regularization: 1.0
+    max_leaf_nodes: 8

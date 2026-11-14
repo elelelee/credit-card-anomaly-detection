@@ -1,0 +1,24 @@
+exp_id: 127-xgb-fe-rank
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 047에서 바꾼 것: 손실 logloss → rank:pairwise(양성·음성 쌍의 순서 logistic 손실, AUC의 대리 손실). 입력·나무 설정은 같다
+# 점수가 확률이 아니라 early stopping은 검증 AUC로 한다(불가피한 두 번째 변경). 쌍은 행마다 반대 라벨 행 8개를 무작위로 뽑는다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: xgb_rank
+  early_stopping_rounds: 200
+  early_stopping_metric: auc
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+    lambdarank_pair_method: mean
+    lambdarank_num_pair_per_sample: 8

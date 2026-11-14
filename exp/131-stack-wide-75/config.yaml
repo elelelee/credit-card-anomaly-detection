@@ -1,0 +1,333 @@
+exp_id: 131-stack-wide-75
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 130에서 이것만 변경: 1단계 후보 46개 → 75개. 메타 14개(이름·모델·입력 규칙)와 3단계(nested weight_logit)는 130과 같고,
+# 계열·입력 묶음에 새 후보가 들어가 lr_069를 뺀 메타가 보는 멤버가 늘어난다(lr_069는 069의 22개 그대로 → 재사용)
+# 더한 29개: 정리로 지워졌다가 같은 설정으로 다시 만든 기각·보류·채택 멤버 23개
+#   (002·003 첫 XGB·CatBoost, 004 RF, 010~012 비율·빈도 FE GBDT, 037·038 원본 데이터 추가, 040 자릿수 FE, 045 LightGBM FE,
+#    056 FT-Transformer, 065 RealMLP(label smoothing), 071·077 오토인코더, 086 TabM FE 545열, 095~102 RealMLP·TabM 입력 변형 8개)
+#   + 새 멤버 6개(124 HGB 잎 8, 125 SVM balanced, 126 NB 원본, 127 XGB 순위 손실, 128 LightGBM 선형 잎, 129 XGB 양성 가중 7.7)
+reuse:
+- 130-stack-meta-types
+- 122-stack-multi-meta-wide
+members:
+- 001-lgbm-base
+- 014-lgbm-esll
+- 015-xgb-esll
+- 016-cat-esll
+- 022-lgbm-shallow
+- 023-lgbm-deep
+- 024-xgb-deep
+- 025-cat-deep
+- 031-xgb-shallow
+- 032-cat-shallow
+- 002-xgb-base
+- 003-cat-base
+- 004-rf-base
+- 037-xgb-shallow-orig
+- 038-xgb-shallow-origflag
+- 128-lgbm-linear
+- 041-xgb-fe-all
+- 047-xgb-fe-noorig
+- 048-xgb-fe-note
+- 049-xgb-fe-core
+- 050-xgb-fe-deep
+- 090-xgb-fe-fourier
+- 091-xgb-fe-emb
+- 092-xgb-te-glmm
+- 093-xgb-te-joint
+- 109-et-fe
+- 110-hgb-fe
+- 121-hgb-fe-l2
+- 010-lgbm-fe
+- 011-xgb-fe
+- 012-cat-fe
+- 040-xgb-fe-digit
+- 045-lgbm-fe-all
+- 124-hgb-fe-small
+- 127-xgb-fe-rank
+- 129-xgb-fe-pw
+- 021-mlp-base
+- 053-mlp-seedavg
+- 055-tabm-base
+- 082-tabm-k1
+- 085-mlp-ple
+- 057-dcn-base
+- 061-deepfm-fix
+- 056-ftt-base
+- 051-mlp-fe-all
+- 062-tabm-fe
+- 068-realmlp-nols
+- 083-tabm-fe-note
+- 065-realmlp-fe
+- 086-tabm-fe-all
+- 095-realmlp-glmm
+- 096-realmlp-joint
+- 097-realmlp-fourier
+- 098-realmlp-emb
+- 099-tabm-glmm
+- 100-tabm-joint
+- 101-tabm-fourier
+- 102-tabm-emb
+- 020-lr-base
+- 026-knn-k200
+- 070-iforest
+- 073-ae-ratio
+- 071-ae-mean
+- 126-nb-raw
+- 052-lr-fe-keep
+- 104-ridge-fe
+- 107-svm-fe
+- 108-nb-fe
+- 111-svm-rbf-te
+- 064-knn-te
+- 076-iforest-fe
+- 119-lasso-fe
+- 106-enet-fe
+- 077-ae-ratio-fe
+- 125-svm-fe-bal
+member_groups:
+  gbdt_raw:
+  - 001-lgbm-base
+  - 014-lgbm-esll
+  - 015-xgb-esll
+  - 016-cat-esll
+  - 022-lgbm-shallow
+  - 023-lgbm-deep
+  - 024-xgb-deep
+  - 025-cat-deep
+  - 031-xgb-shallow
+  - 032-cat-shallow
+  - 002-xgb-base
+  - 003-cat-base
+  - 004-rf-base
+  - 037-xgb-shallow-orig
+  - 038-xgb-shallow-origflag
+  - 128-lgbm-linear
+  gbdt_fe:
+  - 041-xgb-fe-all
+  - 047-xgb-fe-noorig
+  - 048-xgb-fe-note
+  - 049-xgb-fe-core
+  - 050-xgb-fe-deep
+  - 090-xgb-fe-fourier
+  - 091-xgb-fe-emb
+  - 092-xgb-te-glmm
+  - 093-xgb-te-joint
+  - 109-et-fe
+  - 110-hgb-fe
+  - 121-hgb-fe-l2
+  - 010-lgbm-fe
+  - 011-xgb-fe
+  - 012-cat-fe
+  - 040-xgb-fe-digit
+  - 045-lgbm-fe-all
+  - 124-hgb-fe-small
+  - 127-xgb-fe-rank
+  - 129-xgb-fe-pw
+  nn_raw:
+  - 021-mlp-base
+  - 053-mlp-seedavg
+  - 055-tabm-base
+  - 082-tabm-k1
+  - 085-mlp-ple
+  - 057-dcn-base
+  - 061-deepfm-fix
+  - 056-ftt-base
+  nn_fe:
+  - 051-mlp-fe-all
+  - 062-tabm-fe
+  - 068-realmlp-nols
+  - 083-tabm-fe-note
+  - 065-realmlp-fe
+  - 086-tabm-fe-all
+  - 095-realmlp-glmm
+  - 096-realmlp-joint
+  - 097-realmlp-fourier
+  - 098-realmlp-emb
+  - 099-tabm-glmm
+  - 100-tabm-joint
+  - 101-tabm-fourier
+  - 102-tabm-emb
+  other_raw:
+  - 020-lr-base
+  - 026-knn-k200
+  - 070-iforest
+  - 073-ae-ratio
+  - 071-ae-mean
+  - 126-nb-raw
+  other_fe:
+  - 052-lr-fe-keep
+  - 104-ridge-fe
+  - 107-svm-fe
+  - 108-nb-fe
+  - 111-svm-rbf-te
+  - 064-knn-te
+  - 076-iforest-fe
+  - 119-lasso-fe
+  - 106-enet-fe
+  - 077-ae-ratio-fe
+  - 125-svm-fe-bal
+metas:
+- name: lr_069
+  members:
+  - 014-lgbm-esll
+  - 015-xgb-esll
+  - 016-cat-esll
+  - 020-lr-base
+  - 021-mlp-base
+  - 022-lgbm-shallow
+  - 023-lgbm-deep
+  - 024-xgb-deep
+  - 025-cat-deep
+  - 026-knn-k200
+  - 031-xgb-shallow
+  - 032-cat-shallow
+  - 041-xgb-fe-all
+  - 047-xgb-fe-noorig
+  - 048-xgb-fe-note
+  - 049-xgb-fe-core
+  - 050-xgb-fe-deep
+  - 051-mlp-fe-all
+  - 052-lr-fe-keep
+  - 053-mlp-seedavg
+  - 062-tabm-fe
+  - 068-realmlp-nols
+  model:
+    type: lr
+    C: 1.0
+- name: lr_pool
+  model:
+    type: lr
+    C: 1.0
+- name: lr_gbdt
+  groups:
+  - gbdt_raw
+  - gbdt_fe
+  model:
+    type: lr
+    C: 1.0
+- name: lr_nn
+  groups:
+  - nn_raw
+  - nn_fe
+  model:
+    type: lr
+    C: 1.0
+- name: lr_other
+  groups:
+  - other_raw
+  - other_fe
+  model:
+    type: lr
+    C: 1.0
+- name: lr_rawin
+  groups:
+  - gbdt_raw
+  - nn_raw
+  - other_raw
+  model:
+    type: lr
+    C: 1.0
+- name: lr_fein
+  groups:
+  - gbdt_fe
+  - nn_fe
+  - other_fe
+  model:
+    type: lr
+    C: 1.0
+- name: xgb_raw
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: resid_raw
+  raw: true
+  model:
+    type: xgb_resid
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.02
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: mlp_pool
+  model:
+    type: mlp
+    seeds: 3
+    params:
+      hidden:
+      - 64
+      - 32
+      dropout: 0.1
+      lr: 0.001
+      weight_decay: 0.0001
+      batch_size: 4096
+      max_epochs: 60
+      patience: 6
+- name: rank_pool
+  model:
+    type: rank_lr
+    params:
+      pairs_per_pos: 50
+      l2: 0.0001
+- name: lr_pool_nr
+  model:
+    type: lr
+    C: 1.0
+    transform: normal_rank
+- name: lr_pool_l1
+  model:
+    type: lr
+    C: 0.01
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: mono_raw
+  raw: true
+  model:
+    type: xgb_resid
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.02
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+      monotone_members: true
+method: multi_meta
+C: 1.0
+meta_features:
+- digit
+meta_te:
+  cols:
+  - amount_usd
+  - hours_since_last_txn
+  - distance_from_home_km
+  - account_balance_usd
+  - velocity_score
+  - merchant_risk_score
+  - txn_count_last_24h
+  - cvv_retry_count
+  - prior_disputes
+  - customer_age
+  - card_age_months
+  - time_of_day_hour
+  - day_of_week
+  - merchant_category
+  - card_type
+  - auth_method
+  - channel
+  - device_type
+  smooth: 200

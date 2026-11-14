@@ -1,0 +1,14 @@
+exp_id: 012-cat-fe
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+features: [raw, ratio, freq]   # 003-cat-base에서 피처만 변경 (catcombo는 009에서 크게 나빠져 제외)
+seeds: [42]
+model:
+  type: cat              # GPU, eval_metric AUC([정정] 매 iteration 평가. GPU 미지원이라 CPU에서 계산하고, 5 iteration 주기는 출력·Logloss 기록에만 적용)
+  early_stopping_rounds: 200
+  params:
+    iterations: 5000
+    learning_rate: 0.08
+    depth: 6
+    l2_leaf_reg: 3.0

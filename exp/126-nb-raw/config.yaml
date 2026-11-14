@@ -1,0 +1,14 @@
+exp_id: 126-nb-raw
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 108에서 이것만 변경: 입력을 파생 피처·target encoding → 원본 24개. 모형(범주형 Naive Bayes)과 구간화는 같다
+# 108은 상관된 파생 피처가 같은 신호를 여러 번 세었다. 원본 24개는 서로 상관이 낮아 NB의 독립 가정에 더 가깝다
+features: [raw]
+seeds: [42]
+model:
+  type: nb
+  n_bins: 20
+  onehot_max_unique: 30
+  params:
+    alpha: 1.0
