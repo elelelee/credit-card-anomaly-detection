@@ -16,6 +16,7 @@ seed_avg: true면 대표값이 모든 seed의 확률 평균이다 (예측 잡음
   target_enc.screen: {base: <exp_id>, top: 300} — 후보 키 수만 개 중 base 실험의 OOF 잔차를 설명하는 키를 fold마다 골라 더 붙인다
   (src/key_screen.py)
 - feature_keep: {from: exp/<exp_id>/importance.csv, ...} — 그 중요도 표에서 고른 피처만 쓴다 (src/features.py select_features)
+  feature_keep.also: [{from: ..., groups: [...]}] — 다른 실험의 중요도 표에서 같은 규칙으로 고른 열을 더한다
 GBDT는 fold 평균 피처 중요도(gain)를 importance.csv로 남기고, 그룹별 비중을 metrics.json에 적는다.
 """
 import json
@@ -234,6 +235,10 @@ def main(config_path):
         if "feature_keep" in cfg:
             rule = cfg["feature_keep"]
             keep = set(select_features(pd.read_csv(ROOT / rule["from"]), rule))
+            # also: 다른 실험의 중요도 표에서 같은 규칙으로 고른 열을 더한다 (from 표에 없는 새 그룹의 열을 넣을 때).
+            # 예) also: [{from: exp/093-xgb-te-joint/importance.csv, groups: [te_joint]}]
+            for extra in rule.get("also", []):
+                keep |= set(select_features(pd.read_csv(ROOT / extra["from"]), {"always": [], **extra}))
             X, X_te = X[[c for c in X.columns if c in keep]], X_te[[c for c in X_te.columns if c in keep]]
             cat_cols = [c for c in cat_cols if c in keep]
             col_group = {c: g for c, g in col_group.items() if c in keep}

@@ -1,0 +1,21 @@
+exp_id: 098-realmlp-emb
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 068에서 이것만 변경: features에 emb 그룹 추가 + 그 31열 전부를 입력에 추가 (122열 → 153열). 모델 설정과 나머지 입력(047 중요도 표로 고른 122열)은 068과 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise, emb]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+  also:
+    - {from: exp/091-xgb-fe-emb/importance.csv, groups: [emb], always: [emb]}   # 트리 중요도로 거르지 않고 그룹 31열 전부
+seeds: [42]
+model:
+  type: realmlp          # src/train.py. 나머지는 pytabkit RealMLP_TD 기본값
+  params:
+    n_epochs: 24           # 기본 256은 56만 행에서 너무 길다. 학습률 스케줄이 이 길이에 맞춰진다
+    batch_size: 1024       # 기본 256
+    val_metric_name: cross_entropy   # 검증 fold logloss로 best epoch 선택
+    use_ls: false          # pytabkit 권고: AUC·logloss 지표에서는 label smoothing을 끈다

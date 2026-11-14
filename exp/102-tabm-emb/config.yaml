@@ -1,0 +1,32 @@
+exp_id: 102-tabm-emb
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 062에서 이것만 변경: features에 emb 그룹 추가 + 그 31열 전부를 입력에 추가 (122열 → 153열). 모델 설정과 나머지 입력(047 중요도 표로 고른 122열)은 062과 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise, emb]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+  also:
+    - {from: exp/091-xgb-fe-emb/importance.csv, groups: [emb], always: [emb]}   # 트리 중요도로 거르지 않고 그룹 31열 전부
+seeds: [42]
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: tabm
+    k: 32
+    hidden: [256, 256, 256]
+    d_num: 16
+    n_bins: 32
+    dropout: 0.1
+    emb_dim_max: 8
+    lr: 0.001
+    weight_decay: 0.0003
+    batch_size: 2048
+    predict_batch_size: 2048   # 입력이 약 1,900차원이라 (행 × 32 × 차원) 활성값이 커진다
+    max_epochs: 40
+    onehot_max_unique: 30

@@ -1,0 +1,31 @@
+exp_id: 099-tabm-glmm
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 062에서 이것만 변경: target_enc.method mest → glmm (키마다 분산을 추정하는 무작위 절편 로지스틱, 092와 같은 추정량). 열 이름이 같아 고른 열 122개는 그대로다. 모델 설정과 나머지 입력(047 중요도 표로 고른 122열)은 062과 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  method: glmm
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: tabm
+    k: 32
+    hidden: [256, 256, 256]
+    d_num: 16
+    n_bins: 32
+    dropout: 0.1
+    emb_dim_max: 8
+    lr: 0.001
+    weight_decay: 0.0003
+    batch_size: 2048
+    predict_batch_size: 2048   # 입력이 약 1,900차원이라 (행 × 32 × 차원) 활성값이 커진다
+    max_epochs: 40
+    onehot_max_unique: 30
