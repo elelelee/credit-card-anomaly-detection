@@ -1,0 +1,19 @@
+exp_id: 104-ridge-fe
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 052에서 바꾼 것: 손실 logistic → 제곱 손실(0/1 타깃 회귀, 선형 확률 모형). 입력(구간화·원핫)과 L2 규제는 같다.
+# 052의 C=1과 여기의 alpha=1은 둘 다 56만 행의 손실 합에 비해 작아 거의 무규제다. 점수는 학습 fold 표본 1차원 LR로 확률로 바꾼다 (src/linear.py)
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, orig, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/041-xgb-fe-all/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: ridge
+  n_bins: 20
+  onehot_max_unique: 30
+  params:
+    alpha: 1.0
