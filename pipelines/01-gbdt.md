@@ -33,7 +33,7 @@ early stopping 지점을 valid fold에서 고르므로 OOF AUC는 약간 낙관�
 
 ## 현재 상태
 
-- best: `069-stack-prune` (채택) — 현재 구조이자 최종 제출 후보. `067-stack-realmlp`(채택)에서 early stopping을 AUC로 한 멤버 9개를 뺀 22개 스태킹으로, 067과 사실상 같은 모델이다. OOF는 이전 구조 `043-stack-fe-member`보다 분명히 좋고 public LB는 노이즈 범위 안에서 같거나 조금 높다. target encoding 없는 best는 `080-stack-no-te` (채택) — 최종 제출 2개를 나눠 고를 때의 짝(보험). 자릿수까지 없는 best는 `033-stack-l2-lr-shallow` (채택). 단일 모델 best는 `068-realmlp-nols` (채택, 03-nn), GBDT best는 `093-xgb-te-joint` (진행중(멤버)), 채택된 GBDT best는 `047-xgb-fe-noorig`, 채택된 단일 모델은 `041-xgb-fe-all`. 069에 047의 입력 변형 멤버 4개를 더한 `094-stack-fe-glmm` (진행중)은 069와 다섯째 자리까지 같은 점수라 best를 바꾸지 않는다
+- best: `069-stack-prune` (채택) — 현재 구조이자 최종 제출 후보. `067-stack-realmlp`(채택)에서 early stopping을 AUC로 한 멤버 9개를 뺀 22개 스태킹으로, 067과 사실상 같은 모델이다. OOF는 이전 구조 `043-stack-fe-member`보다 분명히 좋고 public LB는 노이즈 범위 안에서 같거나 조금 높다. target encoding 없는 best는 `080-stack-no-te` (채택) — 최종 제출 2개를 나눠 고를 때의 짝(보험). 자릿수까지 없는 best는 `033-stack-l2-lr-shallow` (채택). 단일 모델 best는 `068-realmlp-nols` (채택, 03-nn), GBDT best는 `093-xgb-te-joint` (기각 — 단일 모델 점수는 가장 높지만 스태킹 멤버로는 기여가 없다), 채택된 GBDT best는 `047-xgb-fe-noorig`, 채택된 단일 모델은 `041-xgb-fe-all`. 069에 입력 표현을 바꾼 멤버를 더한 `094-stack-fe-glmm`·`103-stack-nn-repr` (둘 다 기각)은 069와 같은 수준이라 best를 바꾸지 않는다
 - 줄기: `069-stack-prune` (작업 — 채택 구조. 다음 멤버·메타 실험이 이 머리를 확장한다), `080-stack-no-te` (고정: target encoding 없는 최종 제출 짝(보험). 소수 자릿수는 쓴다)
 - 기준: `001-lgbm-base`
 - 변동폭: 0.00014 — `001-lgbm-base` seed 42/43/44의 OOF AUC 표준편차(ddof=1). 1 run 1.3분 < 15분이라 3-seed 방식. folds.csv는 고정하고 모델 seed만 바꿨다
@@ -42,7 +42,7 @@ early stopping 지점을 valid fold에서 고르므로 OOF AUC는 약간 낙관�
 
 ## 다음 후보
 
-- [ ] 입력 표현 네 가지 재활용 (feature·encoding) — 스태킹 멤버로는 닫혔다. 얕은 XGBoost(`094`, 진행중), RealMLP·TabM(`103`, 기각) 세 계열 모두에서 069에 더한 것이 없었다. 코드와 config 키는 남아 있고 현재 구조의 어느 멤버도 쓰지 않는다. 시험하지 않은 것은 `052` LR 입력, 메타 모델 입력, 그리고 069와 다른 구조(멤버 수가 적거나 target encoding이 없는 `080` 쪽)다. 다시 쓸 때 켜는 방법:
+- [ ] 입력 표현 네 가지 재활용 (feature·encoding) — 스태킹 멤버로는 닫혔다. 얕은 XGBoost(`094`, 기각), RealMLP·TabM(`103`, 기각) 세 계열 모두에서 069에 더한 것이 없었다. 코드와 config 키는 남아 있고 현재 구조의 어느 멤버도 쓰지 않는다. 시험하지 않은 것은 `052` LR 입력, 메타 모델 입력, 그리고 069와 다른 구조(멤버 수가 적거나 target encoding이 없는 `080` 쪽)다. 다시 쓸 때 켜는 방법:
   - 주기 표현 `fourier` 78열 — config `features`에 `fourier` 추가. `src/features.py` `_fourier`. 자릿수 위상(소수부·센트 자리·잔고 100단위를 감은 각도), 연속형 6개의 분위수 위치, 카드 나이 12개월·고객 나이 10년 주기의 sin·cos. 타깃을 쓰지 않는다. 정의는 `090`, 신경망 입력은 `097`·`101`
   - 타깃 미사용 임베딩 `emb` 31열 — config `features`에 `emb` 추가. `src/features.py` `_emb`(`_dae_embed`, `_cooc_embed`). 잡음 제거 오토인코더 병목 16 + 복원 오차 1(`dae_*`), 범주·정수·bool·구간 토큰의 동시 등장 8(`tok_*`), 자릿수 토큰의 동시 등장 6(`dg_*`). train+test로 한 번 학습해 `data/processed/fe_emb_v1_999944.npz`에 캐시하고, 캐시가 없으면 다시 학습한다. 정의는 `091`, 신경망 입력은 `098`·`102`
   - GLMM target encoding — config `target_enc.method: glmm` (기본은 `mest`, 고정 평활). `src/target_enc.py` `glmm_encode`. 키마다 수준 효과의 분산 τ를 추정해 당기는 강도를 정한다. 열 이름과 개수가 그대로라 다른 설정을 바꿀 필요가 없고, 키별 τ는 실험 디렉토리의 `glmm_tau.json`에 남는다. 정의는 `092`, 신경망 입력은 `095`·`099`
