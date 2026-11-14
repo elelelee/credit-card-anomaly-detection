@@ -47,6 +47,7 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
     es = cfg.get("early_stopping_rounds")
     es_metric = cfg.get("early_stopping_metric", "auc")
     if es_metric not in ("auc", "logloss", "recon"):  # recon: 오토인코더의 검증 fold 재구성 오차 (라벨 미사용)
+        # hgb는 sklearn scoring='loss'로 멈추므로 config에 early_stopping_metric: logloss를 적는다
         raise ValueError(f"early_stopping_metric은 auc, logloss, recon 중 하나: {es_metric}")
 
     if kind == "lgbm":
@@ -151,20 +152,81 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         stop = m.fit_params_["stop_epoch"][params["val_metric_name"]]
         return (m.predict_proba(str_cols(X_va))[:, 1], m.predict_proba(str_cols(X_te))[:, 1], int(stop), None)
 
+    if kind in ("ridge", "lasso", "enet", "svm", "nb"):  # 02-linear: lr과 같은 구간화 입력 (src/linear.py)
+        from linear import fit_predict_linear
+
+        return fit_predict_linear(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols)
+
+    if kind == "svm_rbf":  # RBF 커널 SVM 근사 (src/svm_rbf.py)
+        from svm_rbf import fit_predict_svm_rbf
+
+        return fit_predict_svm_rbf(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols)
+
     if kind == "rf":
         from sklearn.ensemble import RandomForestClassifier
 
-        def codes(X):  # sklearn 트리는 category를 직접 못 받으므로 정수 코드로 바꾼다
-            X = X.copy()
-            for c in cat_cols:
-                X[c] = X[c].cat.codes.astype(np.int8)
-            return X
-
         m = RandomForestClassifier(**params, random_state=seed)
-        m.fit(codes(X_tr), y_tr)
-        return m.predict_proba(codes(X_va))[:, 1], m.predict_proba(codes(X_te))[:, 1], len(m.estimators_), None
+        m.fit(_codes(X_tr, cat_cols), y_tr)
+        return (m.predict_proba(_codes(X_va, cat_cols))[:, 1], m.predict_proba(_codes(X_te, cat_cols))[:, 1],
+                len(m.estimators_), None)
+
+    if kind == "et":
+        # ExtraTrees: 분할 열 후보는 RF처럼 무작위로 고르고, 분할점도 열마다 무작위 한 점이다. 최선 분할을 찾지 않으므로
+        # 여러 나무의 평균이 RF보다 매끄러운 함수가 된다. 결측은 sklearn 1.6+ 트리가 직접 받는다
+        from sklearn.ensemble import ExtraTreesClassifier
+
+        m = ExtraTreesClassifier(**params, random_state=seed).fit(_codes(X_tr, cat_cols), y_tr)
+        if out is not None:  # 불순도 감소 합(fold마다 합 1). GBDT의 gain과 단위가 달라 importance.csv의 비중만 본다
+            out["gain"] = dict(zip(X_tr.columns, m.feature_importances_.tolist()))
+        return (m.predict_proba(_codes(X_va, cat_cols))[:, 1], m.predict_proba(_codes(X_te, cat_cols))[:, 1],
+                len(m.estimators_), None)
+
+    if kind == "hgb":
+        # sklearn HistGradientBoosting: LightGBM 방식(히스토그램 분할, best-first 성장)을 sklearn이 다시 구현한 것.
+        # 범주는 pandas category를 그대로 받아 수준을 기울기 순으로 정렬해 나눈다. 기본값은 열 샘플링·행 샘플링 없음.
+        # 검증 fold logloss로 early stopping한다(X_val). sklearn은 멈춘 뒤 best로 되돌리지 않으므로 best iteration까지의
+        # 예측을 staged로 꺼낸다 — XGBoost의 best_iteration 예측과 같은 기준이다
+        from sklearn.ensemble import HistGradientBoostingClassifier
+
+        if es_metric != "logloss":
+            raise ValueError("hgb는 early_stopping_metric logloss만 지원한다 (sklearn scoring='loss')")
+
+        def str_cols(X):  # target encoding 열 이름이 np.str_라 sklearn이 이름 형식이 섞였다고 거부한다
+            return X.set_axis([str(c) for c in X.columns], axis=1)
+
+        m = HistGradientBoostingClassifier(**params, early_stopping=True, scoring="loss", n_iter_no_change=es,
+                                           random_state=seed)
+        X_va_s = str_cols(X_va)
+        m.fit(str_cols(X_tr), y_tr, X_val=X_va_s, y_val=y_va)
+        best = int(np.argmax(m.validation_score_))  # validation_score_[0]은 트리 0개(사전 확률). 인덱스 = 트리 수
+        sub = np.random.default_rng(seed).choice(len(X_tr), size=min(100_000, len(X_tr)), replace=False)
+        X_sub, y_sub = str_cols(X_tr.iloc[sub]), y_tr[sub]
+        cv = {k: [] for k in ("train_auc", "valid_auc", "train_logloss", "valid_logloss")}
+        p_va = None
+        for i, (a, b) in enumerate(zip(m.staged_predict_proba(X_sub), m.staged_predict_proba(X_va_s)), 1):
+            cv["train_auc"].append(competition_metric(y_sub, a[:, 1]))
+            cv["valid_auc"].append(competition_metric(y_va, b[:, 1]))
+            cv["train_logloss"].append(_logloss(y_sub, a[:, 1]))
+            cv["valid_logloss"].append(_logloss(y_va, b[:, 1]))
+            if i == best:
+                p_va = b[:, 1]
+        p_te = next(p[:, 1] for i, p in enumerate(m.staged_predict_proba(str_cols(X_te)), 1) if i == best)
+        return p_va, p_te, best, {k: (np.arange(1, len(v) + 1), np.asarray(v)) for k, v in cv.items()}
 
     raise ValueError(f"알 수 없는 model.type: {kind}")
+
+
+def _codes(X, cat_cols):
+    """sklearn RF·ExtraTrees는 category를 직접 못 받으므로 정수 코드로 바꾼다(순서는 의미 없다)."""
+    X = X.copy()
+    for c in cat_cols:
+        X[c] = X[c].cat.codes.astype(np.int8)
+    return X
+
+
+def _logloss(y, p):
+    p = np.clip(p, 1e-15, 1 - 1e-15)
+    return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
 
 
 def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None):

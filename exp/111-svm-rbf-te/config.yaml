@@ -1,0 +1,24 @@
+exp_id: 111-svm-rbf-te
+pipeline: 02-linear     # 026·064와 같이 비트리 멤버 파이프라인에 둔다
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 064에서 바꾼 것: 모델 KNN(k=200, 거리 가중) → RBF 커널 SVM 근사(src/svm_rbf.py). 입력(047에서 고른 target encoding 59열, 원본 피처 없음)과 전처리는 064와 같다.
+# 둘 다 거리로 판단하지만 KNN은 가까운 200행의 평균이고, SVM은 학습 fold 전체로 맞춘 경계 함수다. 커널은 무작위 푸리에 특성 2048차원으로 근사하고
+# 목적함수는 107과 같은 squared hinge + L2(C=1). γ는 median heuristic. 점수는 학습 fold 표본 1차원 LR로 확률로 바꾼다
+features: [raw]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+  groups: [te]
+  always: []
+seeds: [42]
+model:
+  type: svm_rbf
+  params:
+    n_features: 2048
+    C: 1.0
+    max_iter: 500
+    cat_weight: 0.5       # 범주 열이 없어 쓰이지 않는다
+    onehot_max_unique: 30

@@ -1,0 +1,19 @@
+exp_id: 108-nb-fe
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 052에서 바꾼 것: 판별 모형(로지스틱 회귀) → 생성 모형(범주형 Naive Bayes). 입력은 같은 구간 번호·값이다.
+# 피처마다 따로 사기율을 세므로 상관된 피처를 할인하지 않는다. log-odds는 학습 fold 표본 1차원 LR로 눈금을 맞춘다(순위 불변)
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, orig, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/041-xgb-fe-all/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: nb
+  n_bins: 20
+  onehot_max_unique: 30
+  params:
+    alpha: 1.0

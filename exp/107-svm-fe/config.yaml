@@ -1,0 +1,19 @@
+exp_id: 107-svm-fe
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 052에서 바꾼 것: 손실 logistic → squared hinge (LinearSVC primal). 입력과 L2 규제 C=1은 같다.
+# 여유(margin) 밖에서 맞힌 행은 손실이 0이라 경계 근처 행만 가중치를 정한다. 점수는 학습 fold 표본 1차원 LR로 확률로 바꾼다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, orig, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/041-xgb-fe-all/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: svm
+  n_bins: 20
+  onehot_max_unique: 30
+  params:
+    C: 1.0
