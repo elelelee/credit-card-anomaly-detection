@@ -42,7 +42,12 @@ early stopping 지점을 valid fold에서 고르므로 OOF AUC는 약간 낙관�
 
 ## 다음 후보
 
-- [ ] 새 입력 표현을 트리가 아닌 멤버에 넣기 (feature·encoding) — 주기 표현(`fourier`), 타깃 미사용 임베딩(`emb`), GLMM 추정(`target_enc.method: glmm`), 가산 혼합 모형 열(`target_enc.joint`)은 얕은 XGBoost에서만 시험했고 069 스태킹 기여가 없었다(`094`). 트리는 표현 차이에 가장 둔감한 계열이라, `068` RealMLP·`062` TabM·`052` LR 입력에 넣은 멤버로 다시 본다. GLMM은 열 이름이 같아 config 한 줄이고, `fourier`·`gj_*`는 `feature_keep`의 중요도 표를 `090`·`093`의 것으로 바꿔야 들어간다
+- [ ] 입력 표현 네 가지 재활용 (feature·encoding) — 스태킹 멤버로는 닫혔다. 얕은 XGBoost(`094`, 진행중), RealMLP·TabM(`103`, 기각) 세 계열 모두에서 069에 더한 것이 없었다. 코드와 config 키는 남아 있고 현재 구조의 어느 멤버도 쓰지 않는다. 시험하지 않은 것은 `052` LR 입력, 메타 모델 입력, 그리고 069와 다른 구조(멤버 수가 적거나 target encoding이 없는 `080` 쪽)다. 다시 쓸 때 켜는 방법:
+  - 주기 표현 `fourier` 78열 — config `features`에 `fourier` 추가. `src/features.py` `_fourier`. 자릿수 위상(소수부·센트 자리·잔고 100단위를 감은 각도), 연속형 6개의 분위수 위치, 카드 나이 12개월·고객 나이 10년 주기의 sin·cos. 타깃을 쓰지 않는다. 정의는 `090`, 신경망 입력은 `097`·`101`
+  - 타깃 미사용 임베딩 `emb` 31열 — config `features`에 `emb` 추가. `src/features.py` `_emb`(`_dae_embed`, `_cooc_embed`). 잡음 제거 오토인코더 병목 16 + 복원 오차 1(`dae_*`), 범주·정수·bool·구간 토큰의 동시 등장 8(`tok_*`), 자릿수 토큰의 동시 등장 6(`dg_*`). train+test로 한 번 학습해 `data/processed/fe_emb_v1_999944.npz`에 캐시하고, 캐시가 없으면 다시 학습한다. 정의는 `091`, 신경망 입력은 `098`·`102`
+  - GLMM target encoding — config `target_enc.method: glmm` (기본은 `mest`, 고정 평활). `src/target_enc.py` `glmm_encode`. 키마다 수준 효과의 분산 τ를 추정해 당기는 강도를 정한다. 열 이름과 개수가 그대로라 다른 설정을 바꿀 필요가 없고, 키별 τ는 실험 디렉토리의 `glmm_tau.json`에 남는다. 정의는 `092`, 신경망 입력은 `095`·`099`
+  - 가산 혼합 모형 `gj_*` 50열 — config `target_enc.joint: {sweeps: 8}`. `src/target_enc.py` `JointGLMM`. 주효과 키 49개를 한 모형에 넣은 키별 부분 효과 49열과 그 합 `gj_eta`. fold 규칙은 target encoding과 같다. fold마다 따로 맞춰 fold 사이 눈금이 어긋나는 점은 `100`에 적었다. 정의는 `093`, 신경망 입력은 `096`·`100`
+  - `feature_keep`으로 열을 고르는 멤버에는 `feature_keep.also`로 더한다(047의 중요도 표에는 이 열들이 없다). 그룹 전체를 넣으려면 `{from: exp/090-xgb-fe-fourier/importance.csv, groups: [fourier], always: [fourier]}`, 트리가 실제로 쓴 열만 넣으려면 `{from: exp/093-xgb-te-joint/importance.csv, groups: [te_joint]}`. `emb`는 `091`의 표를 쓴다. 세 중요도 표는 git에 추적된다
 - [ ] 041 피처 추리기 (feature) — 난수 열보다 많이 쓰인 피처가 540개 중 78개다. config `feature_keep`으로 추린 재학습이 같은 점수를 내는지, 커진 과적합 폭(학습셋과 검증 fold의 차)이 줄어드는지 본다
 - [ ] 041 피처 그룹별 기여 분리 (feature) — 15개 그룹을 한꺼번에 넣어 어느 그룹이 이득을 냈는지 모른다. gain이 몰린 target encoding만, 원본 참조(`orig`)만 넣은 재학습으로 가른다
 - [ ] 메타 target encoding의 두 무리 분해 (encoding) — `042`의 계수가 양(값 단위 신호: 잔고·시간·금액·나이·가맹점 위험)과 음(약한 저카디널리티 변수 수축)으로 갈렸다. 둘을 따로 넣어 이득이 어디서 오는지 본다. 수축 쪽이 크면 멤버 단 규제(범주 처리·L2) 강화로 옮긴다
