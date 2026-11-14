@@ -1,0 +1,24 @@
+exp_id: 073-ae-ratio
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 071에서 이것만 변경: score mean → ratio. 같은 seed라 학습된 오토인코더는 071과 같고(GPU 연산 순서 차이 제외) 점수 합치는 방식만 다르다
+# 재구성 오차를 점수 하나로 합치는 방식은 score(src/anomaly.py recon_score). 이상 점수는 학습 fold 표본의 1차원 LR로 확률로 바꾼다. 입력은 원본 24개: 수치·bool 19개는 knn.py 전처리, 범주 5개는 원핫(35차원)
+features: [raw]
+seeds: [42]
+model:
+  type: ae
+  early_stopping_rounds: 3
+  early_stopping_metric: recon   # 검증 fold 전체 행의 평균 재구성 오차. 라벨을 쓰지 않는다
+  params:
+    fit_on: normal
+    score: ratio        # 차원별로 평소 오차(학습 fold 정상 행의 평균)의 몇 배인지를 평균한 값의 log
+    cat_mode: onehot
+    cat_weight: 1.0
+    hidden: [64, 32]
+    bottleneck: 8       # 입력 54차원
+    dropout: 0.0
+    lr: 0.001
+    weight_decay: 0.00001
+    batch_size: 2048
+    max_epochs: 40

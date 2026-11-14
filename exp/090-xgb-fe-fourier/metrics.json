@@ -1,0 +1,66 @@
+{
+  "exp_id": "090-xgb-fe-fourier",
+  "oof_auc": 0.94881,
+  "fold_auc": [
+    0.9478,
+    0.9498,
+    0.95356,
+    0.94853,
+    0.94458
+  ],
+  "fold_std": 0.00292,
+  "minutes": 3.76,
+  "iters": [
+    583,
+    689,
+    869,
+    784,
+    653
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94881,
+      "minutes": 3.76
+    }
+  ],
+  "n_features": 569,
+  "group_gain_share": {
+    "te": 0.79073,
+    "count": 0.04301,
+    "unsup": 0.04009,
+    "fourier": 0.02104,
+    "resid": 0.01995,
+    "arith": 0.01913,
+    "grpstat": 0.01755,
+    "flag": 0.0111,
+    "rowstat": 0.00936,
+    "raw": 0.00827,
+    "ratio": 0.00553,
+    "freq": 0.00409,
+    "digitx": 0.00383,
+    "digit_all": 0.00326,
+    "noise": 0.00207,
+    "cyc": 0.00085,
+    "digit": 0.00013
+  },
+  "group_n_features": {
+    "arith": 51,
+    "count": 55,
+    "cyc": 9,
+    "digit": 4,
+    "digit_all": 26,
+    "digitx": 37,
+    "flag": 13,
+    "fourier": 78,
+    "freq": 6,
+    "grpstat": 32,
+    "noise": 5,
+    "ratio": 7,
+    "raw": 24,
+    "resid": 12,
+    "rowstat": 42,
+    "te": 146,
+    "unsup": 22
+  }
+}
