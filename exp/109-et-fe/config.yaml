@@ -1,0 +1,17 @@
+exp_id: 109-et-fe
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 047에서 바꾼 것: 모델 얕은 XGBoost → ExtraTrees (sklearn). 입력(파생 피처·target encoding 491열)은 047과 같다.
+# 나무 설정은 004 RandomForest와 맞췄다(300그루, 잎 최소 20행, 분할 열 후보 sqrt). ET 기본대로 bootstrap 없이 전체 행을 쓴다. 범주는 정수 코드
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: et
+  params:
+    n_estimators: 300
+    min_samples_leaf: 20
+    max_features: sqrt
+    n_jobs: 12

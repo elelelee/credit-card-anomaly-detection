@@ -1,0 +1,64 @@
+{
+  "exp_id": "109-et-fe",
+  "oof_auc": 0.93899,
+  "fold_auc": [
+    0.93679,
+    0.9405,
+    0.94478,
+    0.93912,
+    0.93409
+  ],
+  "fold_std": 0.0036,
+  "minutes": 22.92,
+  "iters": [
+    300,
+    300,
+    300,
+    300,
+    300
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.93899,
+      "minutes": 22.92
+    }
+  ],
+  "n_features": 491,
+  "group_gain_share": {
+    "te": 0.49898,
+    "unsup": 0.13096,
+    "count": 0.0667,
+    "flag": 0.04867,
+    "raw": 0.04725,
+    "grpstat": 0.04526,
+    "rowstat": 0.03989,
+    "arith": 0.03966,
+    "ratio": 0.02924,
+    "digit_all": 0.01883,
+    "resid": 0.01207,
+    "digitx": 0.00978,
+    "cyc": 0.00554,
+    "freq": 0.00339,
+    "digit": 0.00224,
+    "noise": 0.00154
+  },
+  "group_n_features": {
+    "arith": 51,
+    "count": 55,
+    "cyc": 9,
+    "digit": 4,
+    "digit_all": 26,
+    "digitx": 37,
+    "flag": 13,
+    "freq": 6,
+    "grpstat": 32,
+    "noise": 5,
+    "ratio": 7,
+    "raw": 24,
+    "resid": 12,
+    "rowstat": 42,
+    "te": 146,
+    "unsup": 22
+  }
+}

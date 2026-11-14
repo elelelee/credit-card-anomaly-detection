@@ -1,8 +1,9 @@
 """여러 실험의 oof.npy/pred.npy를 결합한다. 재학습은 하지 않는다.
 
 실행: uv run python src/blend.py exp/<exp_id>/config.yaml
-config 키: exp_id, pipeline, members(결합할 exp_id 목록), method(rank_mean 기본 | weight_auc | weight_logit | stack_lr | stack_meta),
+config 키: exp_id, pipeline, members(결합할 exp_id 목록), method(rank_mean 기본 | weight_auc | weight_logit | stack_lr | stack_meta | multi_meta),
 C(stack_lr 규제. stack_meta의 xgb_resid에서는 출발점 LR 메타의 규제), meta_model(stack_meta 전용: type xgb | xgb_resid | mlp와 params),
+metas·member_groups(multi_meta 전용: 메타마다 멤버 묶음·입력·모델을 정하고 3단계에서 weight_logit으로 합친다. multi_meta docstring 참조),
 meta_features(stack_lr·stack_meta, src/features.py의 피처 그룹 목록. 값을 원-핫으로 바꿔 멤버 logit 옆에 붙인다),
 meta_te(stack_lr·stack_meta, {cols: 원본 컬럼 목록, smooth: 평활 m}. 컬럼 값별 사기율의 logit을 nested OOF로 붙인다),
 prune(stack_lr 전용, 규칙 dict. 1차 적합의 fold별 멤버 계수로 prune_members가 멤버를 고르고 남은 멤버로 다시 적합한다)
@@ -187,7 +188,7 @@ class MetaTE:
         return a, t
 
 
-def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None):
+def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None):
     """로지스틱 회귀 스태킹. 입력은 멤버 확률의 logit, 출력은 메타 모델의 확률.
 
     2단계 OOF: fold k의 메타 예측은 fold k를 뺀 행의 멤버 OOF로 학습한 LR이 낸다.
@@ -215,13 +216,13 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None):
         if te is not None:
             a, b = te.fold(k)
             Ztr, Zva = np.hstack([Ztr, a]), np.hstack([Zva, b])
-        lr = LogisticRegression(C=C, max_iter=1000).fit(Ztr, y[tr])
+        lr = LogisticRegression(C=C, max_iter=1000, **(lr_kwargs or {})).fit(Ztr, y[tr])
         oof[va] = lr.predict_proba(Zva)[:, 1]
         fold_coef.append(lr.coef_[0].round(4).tolist())
     if te is not None:
         a, t = te.full()
         Z, Zt = np.hstack([Z, a]), np.hstack([Zt, t])
-    lr = LogisticRegression(C=C, max_iter=1000).fit(Z, y)
+    lr = LogisticRegression(C=C, max_iter=1000, **(lr_kwargs or {})).fit(Z, y)
     pred = lr.predict_proba(Zt)[:, 1]
     coef = lr.coef_[0]
     member_coef = coef[:n_members]
@@ -401,6 +402,90 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
     return oof, pred, info
 
 
+def meta_raw():
+    """메타 입력용 원본 피처 24개 (train, test, 열 이름). 범주는 정수 코드 — 트리 메타(xgb·xgb_resid) 전용."""
+    from data import load_features
+
+    X, _, _, X_te, cat_cols = load_features("train")
+
+    def arr(D):
+        D = D.copy()
+        for c in cat_cols:
+            D[c] = D[c].cat.codes
+        return D.to_numpy(np.float64)
+
+    return arr(X), arr(X_te), [f"raw_{c}" for c in X.columns]
+
+
+def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
+    """다중 메타 + 3단계. cfg["metas"]의 메타마다 (보는 멤버 묶음, 입력, 모델)을 따로 정해 2단계 예측을 만들고,
+    3단계에서 weight_logit(nested 가중 평균)으로 합친다. 메타를 하나씩 뺀 3단계 점수도 낸다(빼보기 = 그 메타의 몫).
+
+    메타 키:
+    - name: 산출물 이름. exp/<id>/meta_<name>_oof.npy·_pred.npy로 남긴다
+    - members: 이 메타가 보는 1단계 멤버 목록, 또는 groups: config member_groups의 묶음 이름 목록. 둘 다 없으면 members 전체
+    - digit, te: 자릿수 원핫·메타 TE를 입력에 붙일지 (기본 true — 069와 같은 입력)
+    - raw: 원본 피처 24개를 입력에 붙일지 (기본 false. 트리 메타 전용 — '어떤 거래에서 어느 멤버를 믿을지'를 원본 값으로 가른다)
+    - model: {type: lr, C} 또는 stack_meta의 meta_model과 같은 dict(type xgb | xgb_resid | mlp)
+    """
+    groups = cfg.get("member_groups", {})
+    need_digit = any(m.get("digit", True) for m in cfg["metas"]) and cfg.get("meta_features")
+    digit = meta_onehot(cfg["meta_features"]) if need_digit else None
+    te_cfg = cfg.get("meta_te")
+    te_all = MetaTE(te_cfg["cols"], y, fold, te_cfg.get("smooth", 200.0)) if te_cfg else None
+    raw = meta_raw() if any(m.get("raw") for m in cfg["metas"]) else None
+    K = int(fold.max()) + 1
+    names, m_oofs, m_preds, summary = [], [], [], {}
+    for meta in cfg["metas"]:
+        if meta.get("members"):
+            sub = list(meta["members"])
+        elif meta.get("groups"):
+            sub = [m for g in meta["groups"] for m in groups[g]]
+        else:
+            sub = list(members)
+        missing = [m for m in sub if m not in members]
+        if missing:
+            raise ValueError(f"{meta['name']}: members에 없는 멤버 {missing}")
+        idx = [members.index(m) for m in sub]
+        parts = ([digit] if (meta.get("digit", True) and digit is not None) else []) + ([raw] if meta.get("raw") else [])
+        extra = None if not parts else (np.hstack([p[0] for p in parts]), np.hstack([p[1] for p in parts]),
+                                        [n for p in parts for n in p[2]])
+        te = te_all if meta.get("te", True) else None
+        model = dict(meta.get("model", {"type": "lr"}))
+        print(f"메타 {meta['name']}: 멤버 {len(sub)}개 · {model['type']} · digit {bool(meta.get('digit', True) and digit is not None)}"
+              f" · te {te is not None} · raw {bool(meta.get('raw'))}", flush=True)
+        if model["type"] == "lr":  # lr_kwargs: LogisticRegression에 그대로 넘긴다 (예: L1 규제 {l1_ratio: 1.0, solver: liblinear})
+            o, p, info = stack_lr(oofs[idx], preds[idx], y, fold, C=model.get("C", 1.0), extra=extra, te=te,
+                                  lr_kwargs=model.get("lr_kwargs"))
+            top = sorted(zip(sub, info["coef"]), key=lambda kv: -abs(kv[1]))[:6]
+            detail = {"coef_top": {m: c for m, c in top}}
+        else:
+            o, p, info = stack_meta(oofs[idx], preds[idx], y, fold, model, C=model.get("C", 1.0), extra=extra, te=te,
+                                    member_names=sub)
+            detail = {k: info[k] for k in ("fold_best", "full_fit_best", "gain_share", "top_inputs") if k in info}
+        np.save(exp_dir / f"meta_{meta['name']}_oof.npy", o.astype(np.float32))
+        np.save(exp_dir / f"meta_{meta['name']}_pred.npy", p.astype(np.float32))
+        fa = [competition_metric(y[fold == k], o[fold == k]) for k in range(K)]
+        summary[meta["name"]] = {"n_members": len(sub), "model": model, "oof_auc": round(competition_metric(y, o), 5),
+                                 "fold_auc": [round(a, 5) for a in fa], **detail}
+        print(f"  → OOF AUC {summary[meta['name']]['oof_auc']:.5f}", flush=True)
+        names.append(meta["name"])
+        m_oofs.append(o)
+        m_preds.append(p)
+    M, Mt = np.stack(m_oofs), np.stack(m_preds)
+    oof, pred, l3 = weight_logit(M, Mt, y, fold)
+    l3["metas"] = names
+    loo = {}
+    for j, n in enumerate(names):  # 메타 j를 뺀 3단계
+        keep = [i for i in range(len(names)) if i != j]
+        o_j, _, _ = weight_logit(M[keep], Mt[keep], y, fold)
+        loo[n] = round(competition_metric(y, o_j), 5)
+    corr = spearmanr(M, axis=1).statistic
+    info = {"method": "multi_meta", "level3": l3, "metas": summary, "level3_without": loo,
+            "meta_spearman": np.round(np.atleast_2d(corr), 4).tolist()}
+    return oof, pred, info
+
+
 def prune_members(fold_coef, names, rule):
     """스태킹 1차 적합의 fold별 멤버 계수를 보고, 2차 적합에 남길 멤버를 고른다.
 
@@ -460,6 +545,8 @@ def main(config_path):
             info["prune"] = {"rule": cfg["prune"], "kept": kept, "dropped": [m for m in members if m not in kept],
                              "first_fit": first}
             print(f"prune: {len(members)} → {len(kept)}개, 뺀 멤버 {info['prune']['dropped']}")
+    elif method == "multi_meta":  # 메타마다 멤버 묶음·입력·모델을 달리 한 2단계 여러 개 + 3단계 가중 평균
+        blend_oof, blend_pred, info = multi_meta(cfg, members, oofs, preds, y, fold, exp_dir)
     elif method == "weight_logit":  # 가중 평균 (nested, 음이 아닌 가중치)
         blend_oof, blend_pred, info = weight_logit(oofs, preds, y, fold)
     elif method == "stack_meta":  # 비선형·혼합 메타 (meta_model). 메타 입력은 stack_lr과 같다
