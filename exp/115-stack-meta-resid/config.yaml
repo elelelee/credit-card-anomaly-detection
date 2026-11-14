@@ -1,0 +1,25 @@
+exp_id: 115-stack-meta-resid
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 069에서 이것만 변경: 069와 같은 LR 메타(C=1)의 logit을 출발점(base_margin)으로 두고 XGBoost 깊이 3이 보정만 배운다 (stack_meta xgb_resid)
+# 114와 달리 LR이 이미 맞춘 선형 결합은 그대로 두므로, 비선형 몫만 따로 더해진다. 학습률은 보정 크기에 맞춰 0.02
+method: stack_meta
+meta_model:
+  type: xgb_resid
+  early_stopping_rounds: 200
+  params:
+    max_depth: 3
+    learning_rate: 0.02
+    min_child_weight: 50
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_lambda: 1.0
+members: [014-lgbm-esll, 015-xgb-esll, 016-cat-esll, 020-lr-base, 021-mlp-base, 022-lgbm-shallow, 023-lgbm-deep, 024-xgb-deep, 025-cat-deep, 026-knn-k200, 031-xgb-shallow, 032-cat-shallow, 041-xgb-fe-all,
+          047-xgb-fe-noorig, 048-xgb-fe-note, 049-xgb-fe-core, 050-xgb-fe-deep, 051-mlp-fe-all, 052-lr-fe-keep, 053-mlp-seedavg, 062-tabm-fe, 068-realmlp-nols]
+C: 1.0
+meta_features: [digit]   # 043과 같음
+meta_te:   # 043과 같음
+  cols: [amount_usd, hours_since_last_txn, distance_from_home_km, account_balance_usd, velocity_score, merchant_risk_score,
+         txn_count_last_24h, cvv_retry_count, prior_disputes, customer_age, card_age_months, time_of_day_hour, day_of_week,
+         merchant_category, card_type, auth_method, channel, device_type]
+  smooth: 200

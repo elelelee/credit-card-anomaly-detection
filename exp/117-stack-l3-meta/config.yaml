@@ -1,0 +1,8 @@
+exp_id: 117-stack-l3-meta
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 3단계: 같은 1단계 멤버 22개·같은 메타 입력으로 만든 2단계 메타 5개(LR 069, XGBoost 깊이 1·3, LR+XGBoost 잔차, MLP)의 예측을 가중 평균한다.
+# 가중치는 음이 아니고 합이 1인 logit 가중 평균(src/blend.py weight_logit). fold k의 가중치는 나머지 fold로 정한다(nested) —
+# 036은 전체 OOF로 고른 가중치로 같은 OOF를 매겼다. 대조는 069(LR 메타 하나)
+members: [069-stack-prune, 113-stack-meta-xgb-d1, 114-stack-meta-xgb-d3, 115-stack-meta-resid, 116-stack-meta-mlp]
+method: weight_logit

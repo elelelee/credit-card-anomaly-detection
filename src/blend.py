@@ -1,9 +1,10 @@
 """여러 실험의 oof.npy/pred.npy를 결합한다. 재학습은 하지 않는다.
 
 실행: uv run python src/blend.py exp/<exp_id>/config.yaml
-config 키: exp_id, pipeline, members(결합할 exp_id 목록), method(rank_mean 기본 | weight_auc | stack_lr), C(stack_lr 규제),
-meta_features(stack_lr 전용, src/features.py의 피처 그룹 목록. 값을 원-핫으로 바꿔 멤버 logit 옆에 붙인다),
-meta_te(stack_lr 전용, {cols: 원본 컬럼 목록, smooth: 평활 m}. 컬럼 값별 사기율의 logit을 nested OOF로 붙인다),
+config 키: exp_id, pipeline, members(결합할 exp_id 목록), method(rank_mean 기본 | weight_auc | weight_logit | stack_lr | stack_meta),
+C(stack_lr 규제. stack_meta의 xgb_resid에서는 출발점 LR 메타의 규제), meta_model(stack_meta 전용: type xgb | xgb_resid | mlp와 params),
+meta_features(stack_lr·stack_meta, src/features.py의 피처 그룹 목록. 값을 원-핫으로 바꿔 멤버 logit 옆에 붙인다),
+meta_te(stack_lr·stack_meta, {cols: 원본 컬럼 목록, smooth: 평활 m}. 컬럼 값별 사기율의 logit을 nested OOF로 붙인다),
 prune(stack_lr 전용, 규칙 dict. 1차 적합의 fold별 멤버 계수로 prune_members가 멤버를 고르고 남은 멤버로 다시 적합한다)
 산출물: exp/<exp_id>/{oof.npy, pred.npy, metrics.json}, sub/<exp_id>.csv
 
@@ -67,6 +68,46 @@ def weight_auc(oofs, preds, y, step=0.05):
             best = (auc, w)
     w = best[1]
     return w @ R, w @ Rt, {"method": "weight_auc", "step": step, "weights": w.round(4).tolist()}
+
+
+def weight_logit(oofs, preds, y, fold):
+    """가중 평균 결합 (스태킹 3단계용). 멤버 예측 logit의 음이 아닌 가중 평균(합 1) z = Σ wᵢ·logitᵢ에 눈금 a·z + b를 붙인다.
+
+    가중치는 softmax로 두어 음이 아니고 합이 1이며, logloss 최소화로 정한다. fold k의 가중치는 나머지 fold 행으로만 정하므로
+    (nested) OOF가 가중치 선택으로 부풀려지지 않는다 — weight_auc는 전체 OOF로 고른 가중치로 같은 OOF를 매긴다.
+    test: 전체 OOF 행으로 정한 가중치. AUC는 가중치만으로 정해지고(a > 0), a·b는 확률 눈금(logloss)만 바꾼다.
+    """
+    from scipy.optimize import minimize
+
+    def logit(a):
+        a = np.clip(a, 1e-6, 1 - 1e-6)
+        return np.log(a / (1 - a)).T
+
+    Z, Zt = logit(oofs), logit(preds)
+    m = Z.shape[1]
+
+    def fit(A, yA):
+        def loss(th):
+            w = np.exp(th[:m] - th[:m].max())
+            w /= w.sum()
+            s = th[m] * (A @ w) + th[m + 1]
+            return float(np.mean(np.logaddexp(0, s) - yA * s))
+
+        res = minimize(loss, np.r_[np.zeros(m), 1.0, 0.0], method="L-BFGS-B")
+        w = np.exp(res.x[:m] - res.x[:m].max())
+        return w / w.sum(), res.x[m], res.x[m + 1]
+
+    oof = np.zeros(len(y))
+    fold_w = []
+    for k in range(int(fold.max()) + 1):
+        tr, va = fold != k, fold == k
+        w, a, b = fit(Z[tr], y[tr])
+        oof[va] = 1 / (1 + np.exp(-(a * (Z[va] @ w) + b)))
+        fold_w.append(w.round(4).tolist())
+    w, a, b = fit(Z, y)
+    pred = 1 / (1 + np.exp(-(a * (Zt @ w) + b)))
+    return oof, pred, {"method": "weight_logit", "weights": w.round(4).tolist(), "scale": round(float(a), 4),
+                       "intercept": round(float(b), 4), "fold_weights": fold_w}
 
 
 def meta_onehot(groups):
@@ -199,6 +240,167 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None):
     return oof, pred, info
 
 
+def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_names=None):
+    """비선형·혼합 메타 모델. 입력은 stack_lr과 같다: 멤버 logit + extra(meta_onehot) + 메타 fold마다 nested te(MetaTE).
+
+    meta: config의 meta_model dict. type:
+    - xgb: XGBoost 메타 (GPU). params.max_depth로 상호작용 차수를 정한다(1이면 입력마다 계단 함수의 합, 상호작용 없음)
+    - xgb_resid: stack_lr과 같은 LR 메타(C)의 logit을 base_margin으로 두고 XGBoost가 그 위의 보정만 배운다
+    - mlp: torch MLP 메타 (GPU). 입력은 메타 학습 행 기준으로 표준화. seeds 개수만큼 학습해 확률을 평균한다
+    early stopping(XGBoost 반복 수, MLP epoch)은 메타 학습 행의 holdout(기본 10%, 층화)으로 정하고 검증 fold는 보지 않는다.
+    stack_lr도 검증 fold를 보지 않으므로 두 메타의 OOF가 같은 조건이다. test: 전체 행(te.full)으로 fold별 best의 중앙값만큼 다시 학습
+    """
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import train_test_split
+
+    kind, p = meta["type"], dict(meta.get("params", {}))
+    seed, hold, es = int(meta.get("seed", 42)), float(meta.get("holdout", 0.1)), int(meta.get("early_stopping_rounds", 200))
+
+    def logit(a):
+        a = np.clip(a, 1e-6, 1 - 1e-6)
+        return np.log(a / (1 - a)).T
+
+    Z, Zt = logit(oofs), logit(preds)
+    names = [f"m:{n}" for n in (member_names or range(Z.shape[1]))]
+    if extra is not None:
+        Z, Zt = np.hstack([Z, extra[0]]), np.hstack([Zt, extra[1]])
+        names += [f"d_{c}" for c in extra[2]]
+    if te is not None:
+        names += [f"t_{c}" for c in te.cols]
+
+    # xgb_resid의 출발점 LR이 쓰는 열. meta.lr_members(exp_id 목록)가 있으면 그 멤버 logit + extra + te만 쓰고,
+    # 나머지 멤버 logit은 보정 트리만 받는다 — 선형 결합으로는 못 쓰는 멤버 신호를 따로 재는 용도
+    lr_cols = np.arange(Z.shape[1] + (len(te.cols) if te is not None else 0))
+    if meta.get("lr_members"):
+        drop = {i for i, n in enumerate(member_names) if n not in set(meta["lr_members"])}
+        lr_cols = np.array([i for i in lr_cols if i not in drop])
+
+    def lr_margin(A, yA, others):  # stack_lr과 같은 LR 메타의 logit (xgb_resid의 출발점)
+        lr = LogisticRegression(C=C, max_iter=1000).fit(A[:, lr_cols], yA)
+        return [lr.decision_function(B[:, lr_cols]) for B in [A] + others]
+
+    def fit_xgb(A, yA, mA, others, m_others, n_iter=None):
+        import xgboost as xgb
+
+        prm = dict(objective="binary:logistic", eval_metric="logloss", tree_method="hist", device="cuda", seed=seed,
+                   eta=p.get("learning_rate", 0.03), max_depth=p.get("max_depth", 3),
+                   min_child_weight=p.get("min_child_weight", 50), subsample=p.get("subsample", 0.8),
+                   colsample_bytree=p.get("colsample_bytree", 0.8), reg_lambda=p.get("reg_lambda", 1.0))
+
+        def dm(X, yy=None, mm=None):
+            return xgb.DMatrix(X, label=yy, base_margin=mm)
+
+        if n_iter is None:
+            i_fit, i_hold = train_test_split(np.arange(len(A)), test_size=hold, stratify=yA, random_state=seed)
+            sel = (lambda a, i: None if a is None else a[i])
+            bst = xgb.train(prm, dm(A[i_fit], yA[i_fit], sel(mA, i_fit)), num_boost_round=20000,
+                            evals=[(dm(A[i_hold], yA[i_hold], sel(mA, i_hold)), "hold")],
+                            early_stopping_rounds=es, verbose_eval=False)
+            n_iter = bst.best_iteration + 1
+        else:
+            bst = xgb.train(prm, dm(A, yA, mA), num_boost_round=n_iter)
+        out = [bst.predict(dm(B, mm=mb), iteration_range=(0, n_iter)) for B, mb in zip(others, m_others)]
+        gain = bst.get_score(importance_type="total_gain")
+        return out, n_iter, {names[int(k[1:])]: v for k, v in gain.items()}
+
+    def fit_mlp(A, yA, others, n_ep=None, s=0):
+        import torch
+
+        dev = torch.device("cuda")
+        torch.manual_seed(seed + s)
+        mu, sd = A.mean(0), A.std(0) + 1e-6
+        T = (lambda X: torch.tensor((X - mu) / sd, dtype=torch.float32, device=dev))
+        h, drop = p.get("hidden", [64, 32]), p.get("dropout", 0.1)
+        layers, d = [], A.shape[1]
+        for w in h:
+            layers += [torch.nn.Linear(d, w), torch.nn.SiLU(), torch.nn.Dropout(drop)]
+            d = w
+        net = torch.nn.Sequential(*layers, torch.nn.Linear(d, 1)).to(dev)
+        opt = torch.optim.AdamW(net.parameters(), lr=p.get("lr", 1e-3), weight_decay=p.get("weight_decay", 1e-4))
+        lossf = torch.nn.BCEWithLogitsLoss()
+        bs, max_ep, pat = int(p.get("batch_size", 4096)), int(p.get("max_epochs", 60)), int(p.get("patience", 6))
+        if n_ep is None:
+            i_fit, i_hold = train_test_split(np.arange(len(A)), test_size=hold, stratify=yA, random_state=seed + s)
+        else:
+            i_fit, i_hold = np.arange(len(A)), None
+        Xf, yf = T(A[i_fit]), torch.tensor(yA[i_fit], dtype=torch.float32, device=dev)
+        Xh = T(A[i_hold]) if i_hold is not None else None
+        best, best_ep, best_state = np.inf, 0, None
+        g = torch.Generator(device=dev).manual_seed(seed + s)
+        for ep in range(1, (n_ep or max_ep) + 1):
+            net.train()
+            perm = torch.randperm(len(Xf), device=dev, generator=g)
+            for i in range(0, len(Xf), bs):
+                b = perm[i:i + bs]
+                opt.zero_grad()
+                lossf(net(Xf[b]).squeeze(1), yf[b]).backward()
+                opt.step()
+            if Xh is not None:
+                net.eval()
+                with torch.no_grad():
+                    hl = lossf(net(Xh).squeeze(1), torch.tensor(yA[i_hold], dtype=torch.float32, device=dev)).item()
+                if hl < best - 1e-7:
+                    best, best_ep = hl, ep
+                    best_state = {k: v.detach().clone() for k, v in net.state_dict().items()}
+                elif ep - best_ep >= pat:
+                    break
+        if best_state is not None:
+            net.load_state_dict(best_state)
+        net.eval()
+        with torch.no_grad():
+            out = [torch.sigmoid(net(T(B)).squeeze(1)).cpu().numpy().astype(np.float64) for B in others]
+        return out, (best_ep if n_ep is None else n_ep)
+
+    oof = np.zeros(len(y))
+    fold_iters, gains = [], []
+    n_seeds = int(meta.get("seeds", 1))
+    for k in range(int(fold.max()) + 1):
+        tr, va = fold != k, fold == k
+        Ztr, Zva = Z[tr], Z[va]
+        if te is not None:
+            a, b = te.fold(k)
+            Ztr, Zva = np.hstack([Ztr, a]), np.hstack([Zva, b])
+        if kind in ("xgb", "xgb_resid"):
+            mtr, mva = lr_margin(Ztr, y[tr], [Zva]) if kind == "xgb_resid" else (None, None)
+            (oof[va],), it, gain = fit_xgb(Ztr, y[tr], mtr, [Zva], [mva])
+            fold_iters.append(it)
+            gains.append(gain)
+        elif kind == "mlp":
+            res = [fit_mlp(Ztr, y[tr], [Zva], s=s) for s in range(n_seeds)]
+            oof[va] = np.mean([r[0][0] for r in res], axis=0)
+            fold_iters.append([r[1] for r in res])
+        else:
+            raise ValueError(f"알 수 없는 meta_model.type: {kind}")
+        print(f"  메타 fold {k}: AUC {competition_metric(y[va], oof[va]):.5f} · best {fold_iters[-1]}", flush=True)
+    if te is not None:
+        a, t = te.full()
+        Z, Zt = np.hstack([Z, a]), np.hstack([Zt, t])
+    if kind in ("xgb", "xgb_resid"):
+        n_full = int(np.median(fold_iters))
+        mz, mzt = lr_margin(Z, y, [Zt]) if kind == "xgb_resid" else (None, None)
+        (pred,), _, _ = fit_xgb(Z, y, mz, [Zt], [mzt], n_iter=n_full)
+    else:
+        n_full = [int(np.median([f[s] for f in fold_iters])) for s in range(n_seeds)]
+        pred = np.mean([fit_mlp(Z, y, [Zt], n_ep=n_full[s], s=s)[0][0] for s in range(n_seeds)], axis=0)
+    info = {"method": "stack_meta", "meta_model": meta, "C_lr": C, "fold_best": fold_iters, "full_fit_best": n_full}
+    if meta.get("lr_members"):
+        info["resid_only_members"] = [n for n in member_names if n not in set(meta["lr_members"])]
+    if gains:  # 입력 묶음별 gain 비중 (fold 평균): 멤버 logit / 자릿수 원핫 / 메타 TE
+        share = []
+        for g in gains:
+            tot = sum(g.values())
+            share.append({grp: sum(v for n, v in g.items() if n.startswith(pre)) / tot
+                          for grp, pre in (("member", "m:"), ("digit", "d_"), ("te", "t_"))})
+        info["gain_share"] = {grp: round(float(np.mean([s[grp] for s in share])), 4) for grp in share[0]}
+        top = {}
+        for g in gains:
+            tot = sum(g.values())
+            for n, v in g.items():
+                top[n] = top.get(n, 0.0) + v / tot / len(gains)
+        info["top_inputs"] = {n: round(v, 4) for n, v in sorted(top.items(), key=lambda kv: -kv[1])[:12]}
+    return oof, pred, info
+
+
 def prune_members(fold_coef, names, rule):
     """스태킹 1차 적합의 fold별 멤버 계수를 보고, 2차 적합에 남길 멤버를 고른다.
 
@@ -258,6 +460,14 @@ def main(config_path):
             info["prune"] = {"rule": cfg["prune"], "kept": kept, "dropped": [m for m in members if m not in kept],
                              "first_fit": first}
             print(f"prune: {len(members)} → {len(kept)}개, 뺀 멤버 {info['prune']['dropped']}")
+    elif method == "weight_logit":  # 가중 평균 (nested, 음이 아닌 가중치)
+        blend_oof, blend_pred, info = weight_logit(oofs, preds, y, fold)
+    elif method == "stack_meta":  # 비선형·혼합 메타 (meta_model). 메타 입력은 stack_lr과 같다
+        extra = meta_onehot(cfg["meta_features"]) if cfg.get("meta_features") else None
+        te_cfg = cfg.get("meta_te")
+        te = MetaTE(te_cfg["cols"], y, fold, te_cfg.get("smooth", 200.0)) if te_cfg else None
+        blend_oof, blend_pred, info = stack_meta(oofs, preds, y, fold, cfg["meta_model"], C=cfg.get("C", 1.0),
+                                                 extra=extra, te=te, member_names=members)
     else:
         raise ValueError(f"알 수 없는 method: {method}")
     n_folds = int(fold.max()) + 1
