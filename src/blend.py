@@ -89,13 +89,17 @@ def weight_logit(oofs, preds, y, fold):
     m = Z.shape[1]
 
     def fit(A, yA):
-        def loss(th):
+        def loss(th):  # (손실, 해석적 기울기). 유한 차분은 매 반복 m+2번 전체 행을 다시 계산해 메타가 많으면 느리다
             w = np.exp(th[:m] - th[:m].max())
             w /= w.sum()
-            s = th[m] * (A @ w) + th[m + 1]
-            return float(np.mean(np.logaddexp(0, s) - yA * s))
+            z = A @ w
+            s = th[m] * z + th[m + 1]
+            r = (1 / (1 + np.exp(-s)) - yA) / len(yA)  # dL/ds
+            g_w = th[m] * (A.T @ r)
+            g = np.r_[w * (g_w - w @ g_w), r @ z, r.sum()]  # softmax 야코비안: dw/dθ = diag(w) − w wᵀ
+            return float(np.mean(np.logaddexp(0, s) - yA * s)), g
 
-        res = minimize(loss, np.r_[np.zeros(m), 1.0, 0.0], method="L-BFGS-B")
+        res = minimize(loss, np.r_[np.zeros(m), 1.0, 0.0], method="L-BFGS-B", jac=True)
         w = np.exp(res.x[:m] - res.x[:m].max())
         return w / w.sum(), res.x[m], res.x[m + 1]
 
