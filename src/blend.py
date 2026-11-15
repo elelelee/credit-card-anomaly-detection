@@ -499,6 +499,45 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
     return oof, pred, info
 
 
+def disagree_features(oofs, preds, top=0.95, div_corr=0.9):
+    """멤버 사이 불일치 피처 (train, test, 열 이름, 정보). 라벨을 보지 않는다 — 멤버 예측의 순위만 쓴다.
+
+    강한 멤버들은 서로 거의 같고(순위 상관 0.98), 다르게 보는 멤버(거리·밀도·이상 탐지·생성 모형)는 약하다. 약한 멤버의 정보는
+    '강한 멤버들은 애매하다는데 다른 멤버 하나가 크게 튄다' 같은 행별 신호에 있어, logit의 선형 결합으로는 잘 쓰이지 않는다.
+    그 신호를 열로 직접 만든다. 멤버마다 OOF 순위 u(0~1, test는 OOF 분포에서의 위치)와 정규 점수 z = Φ⁻¹(u)를 쓴다.
+    - 다른 멤버(div): z가 멤버 평균 z(합의)와의 상관 div_corr 미만인 멤버
+    - dis_ntop_all / dis_ntop_div: 상위 (1 − top) 안에 넣은 멤버 비율 (전체 / 다른 멤버 중)
+    - dis_max_div: 다른 멤버 z의 최댓값
+    - dis_gap_div: dis_max_div − 나머지 멤버 z의 평균 (다른 멤버가 합의보다 얼마나 높게 보는가)
+    - dis_std_all: 멤버 z의 표준편차 (전체 불일치)
+    각 열은 train 행의 평균·표준편차로 표준화한다(LR 메타의 규제가 열 눈금에 따라 달라지지 않게).
+    """
+    from scipy.stats import norm
+
+    n = oofs.shape[1]
+    srt = np.sort(oofs, axis=1)
+    U = ((rankdata(oofs, axis=1) - 0.5) / n).T
+    Ut = np.stack([(np.searchsorted(s, p, side="left") + np.searchsorted(s, p, side="right")) / 2
+                   for s, p in zip(srt, preds)]).T
+    Ut = np.clip(Ut, 0.5, n - 0.5) / n
+    Z, Zt = norm.ppf(U), norm.ppf(Ut)
+    cons = Z.mean(1)
+    corr = np.array([np.corrcoef(Z[:, j], cons)[0, 1] for j in range(Z.shape[1])])
+    div = corr < div_corr
+    if div.sum() == 0 or div.sum() == len(div):
+        raise ValueError(f"disagree: 합의 상관 {div_corr} 미만 멤버가 {int(div.sum())}개 — 나눌 수 없다")
+
+    def feats(U_, Z_):
+        hi = U_ >= top
+        mx = Z_[:, div].max(1)
+        return np.column_stack([hi.mean(1), hi[:, div].mean(1), mx, mx - Z_[:, ~div].mean(1), Z_.std(1)])
+
+    A, At = feats(U, Z), feats(Ut, Zt)
+    mu, sd = A.mean(0), A.std(0) + 1e-12
+    names = ["dis_ntop_all", "dis_ntop_div", "dis_max_div", "dis_gap_div", "dis_std_all"]
+    return (A - mu) / sd, (At - mu) / sd, names, {"div_idx": np.where(div)[0].tolist(), "corr": corr.round(4).tolist()}
+
+
 def meta_raw():
     """메타 입력용 원본 피처 24개 (train, test, 열 이름). 범주는 정수 코드 — 트리 메타(xgb·xgb_resid) 전용."""
     from data import load_features
@@ -523,6 +562,7 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
     - members: 이 메타가 보는 1단계 멤버 목록, 또는 groups: config member_groups의 묶음 이름 목록. 둘 다 없으면 members 전체
     - digit, te: 자릿수 원핫·메타 TE를 입력에 붙일지 (기본 true — 069와 같은 입력)
     - raw: 원본 피처 24개를 입력에 붙일지 (기본 false. 트리 메타 전용 — '어떤 거래에서 어느 멤버를 믿을지'를 원본 값으로 가른다)
+    - disagree: true 또는 {top, div_corr} — 이 메타가 보는 멤버들 사이의 불일치 피처 5열을 붙인다 (disagree_features, 라벨 미사용)
     - model: {type: lr, C} 또는 stack_meta의 meta_model과 같은 dict(type xgb | xgb_resid | mlp)
 
     config 최상위 키:
@@ -570,6 +610,12 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
             continue
         idx = [members.index(m) for m in sub]
         parts = ([digit] if (meta.get("digit", True) and digit is not None) else []) + ([raw] if meta.get("raw") else [])
+        dis_info = None
+        if meta.get("disagree"):  # 이 메타가 보는 멤버들 사이의 불일치 피처 (disagree_features). true면 기본값
+            dk = meta["disagree"] if isinstance(meta["disagree"], dict) else {}
+            *dis, dis_info = disagree_features(oofs[idx], preds[idx], **dk)
+            parts.append(tuple(dis))
+            dis_info = {"div_members": [sub[i] for i in dis_info["div_idx"]]}
         extra = None if not parts else (np.hstack([p[0] for p in parts]), np.hstack([p[1] for p in parts]),
                                         [n for p in parts for n in p[2]])
         te = te_all if meta.get("te", True) else None
@@ -582,12 +628,17 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
             top = sorted(zip(sub, info["coef"]), key=lambda kv: -abs(kv[1]))[:6]
             detail = {"coef_top": {m: c for m, c in top},
                       "n_zero_coef": int(sum(abs(c) < 1e-8 for c in info["coef"]))}
+            if dis_info is not None:  # 불일치 피처의 계수(전체 적합, fold별)
+                detail["dis_coef"] = {k: v for k, v in info["meta_feature_coef"].items() if k.startswith("dis_")}
+                detail["dis_fold_coef"] = {k: v for k, v in info["meta_feature_fold_coef"].items() if k.startswith("dis_")}
         else:
             o, p, info = stack_meta(oofs[idx], preds[idx], y, fold, model, C=model.get("C", 1.0), extra=extra, te=te,
                                     member_names=sub)
             detail = {k: info[k] for k in ("fold_best", "full_fit_best", "gain_share", "top_inputs") if k in info}
             if "coef" in info:
                 detail["coef_top"] = {m: c for m, c in sorted(zip(sub, info["coef"]), key=lambda kv: -abs(kv[1]))[:6]}
+        if dis_info is not None:
+            detail["dis_div_members"] = dis_info["div_members"]
         np.save(exp_dir / f"meta_{meta['name']}_oof.npy", o.astype(np.float32))
         np.save(exp_dir / f"meta_{meta['name']}_pred.npy", p.astype(np.float32))
         fa = [competition_metric(y[fold == k], o[fold == k]) for k in range(K)]
@@ -631,9 +682,12 @@ def _meta_spec(cfg, meta, members=None):
         sub = [m for g in meta["groups"] for m in groups[g]]
     else:
         sub = list(cfg["members"] if members is None else members)
-    return {"members": sub, "digit": meta.get("digit", True), "te": meta.get("te", True), "raw": bool(meta.get("raw")),
+    spec = {"members": sub, "digit": meta.get("digit", True), "te": meta.get("te", True), "raw": bool(meta.get("raw")),
             "model": meta.get("model", {"type": "lr"}), "meta_features": cfg.get("meta_features"),
             "meta_te": cfg.get("meta_te")}
+    if meta.get("disagree"):  # 있을 때만 키를 둔다 — 이 키가 없던 이전 실험의 메타와도 재사용 판단이 그대로 맞는다
+        spec["disagree"] = meta["disagree"]
+    return spec
 
 
 def prune_members(fold_coef, names, rule):
