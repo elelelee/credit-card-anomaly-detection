@@ -192,6 +192,84 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         stop = m.fit_params_["stop_epoch"][params["val_metric_name"]]
         return (m.predict_proba(str_cols(X_va))[:, 1], m.predict_proba(str_cols(X_te))[:, 1], int(stop), None)
 
+    if kind == "pytabkit":
+        # pytabkit의 skorch 기반 신경망 (cls: Resnet_RTDL_D_Classifier | MLP_PLR_D_Classifier — Gorishniy et al.의 ResNet,
+        # 주기 임베딩 PLR을 단 MLP). 검증 fold logloss로 멈추고 best epoch 가중치로 되돌린다(val_metric_name cross_entropy).
+        # 라이브러리가 epoch별 AUC를 기록하지 않으므로 검증 AUC 콜백을 끼워 곡선을 남긴다(학습에는 영향 없음).
+        # 체크포인트는 기본값이 작업 디렉토리(./rtdl_checkpoints)라 임시 폴더로 돌리고 지운다
+        import shutil
+        import tempfile
+
+        import pytabkit
+        from pytabkit.models.nn_models import rtdl_resnet
+        from skorch.callbacks import EpochScoring
+
+        def str_cols(X):
+            return X.set_axis([str(c) for c in X.columns], axis=1)
+
+        def valid_auc(net, X, y):
+            return competition_metric(np.asarray(y), net.predict_proba(X)[:, 1])
+
+        # 모델별 생성 함수는 공용 함수의 partial이라, 인터페이스가 호출 시점에 가져오는 이 두 이름을 감싼다
+        names = ("create_resnet_classifier_skorch", "create_mlp_classifier_skorch")
+        made = {n: getattr(rtdl_resnet, n) for n in names}
+
+        def with_auc(make):
+            def f(**kw):
+                net = make(**kw)
+                net.callbacks.append(("valid_auc", EpochScoring(valid_auc, name="valid_auc", lower_is_better=False)))
+                return net
+            return f
+
+        if es_metric != "logloss":  # 곡선 제목·기록이 실제 기준과 어긋나지 않게 config에 logloss를 적게 한다
+            raise ValueError("pytabkit은 early_stopping_metric logloss만 지원한다 (val_metric_name cross_entropy)")
+        params.setdefault("val_metric_name", "cross_entropy")
+        ckpt = tempfile.mkdtemp(prefix="rtdl_")
+        for n in names:
+            setattr(rtdl_resnet, n, with_auc(made[n]))
+        try:
+            m = getattr(pytabkit, cfg["cls"])(**params, random_state=seed, device="cuda", verbosity=0, tmp_folder=ckpt)
+            m.fit(str_cols(X_tr), y_tr, X_val=str_cols(X_va), y_val=y_va, cat_col_names=[str(c) for c in cat_cols])
+        finally:
+            for n in names:
+                setattr(rtdl_resnet, n, made[n])
+            shutil.rmtree(ckpt, ignore_errors=True)
+        h = m.alg_interface_.sub_split_interfaces[0].model.history
+        vl = np.asarray(h[:, "valid_loss"], dtype=np.float64)
+        cv = {"valid_auc": curves._xy(h[:, "valid_auc"]), "valid_logloss": curves._xy(vl),
+              "train_logloss": curves._xy(h[:, "train_loss"])}  # 학습 손실은 dropout이 켜진 상태의 배치 평균
+        return (m.predict_proba(str_cols(X_va))[:, 1], m.predict_proba(str_cols(X_te))[:, 1],
+                int(np.argmin(vl)) + 1, cv)
+
+    if kind == "qda":
+        # 이차 판별 분석: 클래스마다 다변량 정규분포(평균·공분산 각각)를 맞춰 베이즈 규칙으로 점수를 낸다. logit이 입력의
+        # 이차식이라 모든 열 쌍의 곱 항을 한꺼번에 가진다 — 축 정렬 분할(트리)·선형(LR)·국소 평균(KNN)과 함수 꼴이 다르다.
+        # 정규 가정에 가깝게 수치 열은 학습 fold 분위수로 정규 점수 변환하고, 범주는 원핫(첫 수준 제외)으로 넣는다.
+        # reg_param은 클래스 공분산을 단위 행렬 쪽으로 섞는 비율. 확률이 0·1로 포화되므로 판별 점수를 학습 fold 표본
+        # 1차원 LR로 확률로 바꾼다(순위 불변 — xgb_rank와 같은 방식)
+        from sklearn.discriminant_analysis import QuadraticDiscriminantAnalysis
+        from sklearn.preprocessing import QuantileTransformer
+        from anomaly import _calibrate
+
+        num = [c for c in X_tr.columns if c not in cat_cols]
+        med = X_tr[num].median()
+        qt = QuantileTransformer(n_quantiles=1000, output_distribution="normal", subsample=200_000,
+                                 random_state=seed).fit(X_tr[num].fillna(med))
+        levels = {c: X_tr[c].cat.categories for c in cat_cols}
+
+        def enc(X):
+            parts = [qt.transform(X[num].fillna(med))]
+            for c in cat_cols:
+                parts.append(pd.get_dummies(X[c].cat.set_categories(levels[c])).to_numpy(np.float64)[:, 1:])
+            return np.hstack(parts)
+
+        A = enc(X_tr)
+        m = QuadraticDiscriminantAnalysis(**params).fit(A, y_tr)
+        cal = np.random.default_rng(seed).choice(len(A), size=min(200_000, len(A)), replace=False)
+        to_p = _calibrate(m.decision_function(A[cal]), y_tr[cal])
+        del A
+        return to_p(m.decision_function(enc(X_va))), to_p(m.decision_function(enc(X_te))), 0, None
+
     if kind in ("ridge", "lasso", "enet", "svm", "nb"):  # 02-linear: lr과 같은 구간화 입력 (src/linear.py)
         from linear import fit_predict_linear
 

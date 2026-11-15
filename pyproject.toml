@@ -26,7 +26,9 @@ dependencies = [
 # 설치: uv sync --group nn  (RTX 5060 = Blackwell sm_120 → CUDA 12.8 이상 빌드 필요)
 nn = [
     "pytabkit>=1.8.0",
+    "skorch>=1.4.0",
     "torch",
+    "xrfm>=0.4.5",
 ]
 
 [tool.uv]

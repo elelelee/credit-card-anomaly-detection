@@ -1,0 +1,17 @@
+exp_id: 135-qda-fe
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 068에서 바꾼 것: model만 (RealMLP-TD → 이차 판별 분석 QDA). 입력은 068과 같다 (122열). 수치 열은 학습 fold 분위수로 정규 점수 변환,
+# 범주는 원핫. 생성 모형 쪽으로 가장 가까운 기존 멤버는 범주형 Naive Bayes(108, 열 독립 가정) — QDA는 열 사이 공분산을 클래스마다 따로 둔다
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: qda
+  params:
+    reg_param: 0.1         # 클래스 공분산 = 0.9 × 표본 공분산 + 0.1 × 단위 행렬 (조정하지 않은 값)

@@ -1,0 +1,23 @@
+exp_id: 138-xgb-fe-td
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 047에서 바꾼 것: XGBoost 설정을 pytabkit XGB_TD 기본값(메타 학습한 기본값)으로. 입력·early stopping 기준(logloss)은 047과 같다.
+# 047 대비 깊이 3 → 6, min_child_weight 5 → 5e-6, L2 1 → 0, 학습률 0.05 → 0.08, 행 0.8 → 0.65, 열은 트리마다 0.7 → 깊이마다 0.9, early stopping 200 → 300
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 300
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.08
+    max_depth: 6
+    min_child_weight: 0.000005
+    reg_lambda: 0.0
+    subsample: 0.65
+    colsample_bylevel: 0.9
+    max_bin: 256

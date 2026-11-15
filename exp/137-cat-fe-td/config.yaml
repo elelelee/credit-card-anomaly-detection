@@ -1,0 +1,26 @@
+exp_id: 137-cat-fe-td
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 136에서 바꾼 것: CatBoost 설정을 pytabkit CatBoost_TD 기본값(Holzmüller et al. 2024가 여러 데이터셋에서 메타 학습한 값)으로.
+# 136 대비 깊이 6 → 7, L2 3 → 1e-5, 행 샘플링(Bernoulli 0.9), 분할 점수 잡음 0.8, 원핫 상한 15, 잎 값 추정 1회, 구간 254, early stopping 300
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: cat
+  early_stopping_rounds: 300
+  early_stopping_metric: logloss
+  params:
+    iterations: 5000
+    learning_rate: 0.08
+    depth: 7
+    l2_leaf_reg: 0.00001
+    boosting_type: Plain
+    bootstrap_type: Bernoulli
+    subsample: 0.9
+    random_strength: 0.8
+    one_hot_max_size: 15
+    leaf_estimation_iterations: 1
+    border_count: 254

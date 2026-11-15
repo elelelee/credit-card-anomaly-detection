@@ -1,0 +1,21 @@
+exp_id: 134-mlpplr-fe
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 068에서 바꾼 것: model만 (RealMLP-TD → MLP-PLR, pytabkit MLP_PLR_D — 수치 열마다 주기 임베딩(sin·cos의 학습 주파수 + 선형 + ReLU)을 단 3층 MLP).
+# RealMLP의 PBLD 임베딩과 같은 계열이지만 전처리(분위수 변환 vs robust 스케일·smooth clip)·구조·학습률 스케줄이 다르다. 입력은 068과 같다 (122열)
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: pytabkit
+  cls: MLP_PLR_D_Classifier
+  early_stopping_metric: logloss   # 실제 기준은 params.val_metric_name cross_entropy(기본값으로 넣음). 곡선 제목용으로 같은 값을 적는다
+  params:
+    batch_size: 1024
+    max_epochs: 40
+    es_patience: 6
