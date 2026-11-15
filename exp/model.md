@@ -221,6 +221,7 @@
   진행될수록 실제 정답에 대한 cross-entropy가 나빠지므로, 그 값으로 best epoch를 고르면 첫 1~3 epoch가 뽑힌다. 라이브러리 문서도 AUC·logloss 지표에서는 use_ls=False를 권한다.
   모델 자체의 평가는 label smoothing을 끈 `068-realmlp-nols`로 한다.
   → 기각 (2026-11-13): 설정 오류로 2개 fold 모두 062보다 0.007 낮고 best epoch가 1~3에 몰려 중단. 이 설정(use_ls 기본값)은 이 대회의 지표에 맞지 않는다.
+  → 2026-11-15 `131-stack-wide-75` 멤버로 쓰려고 같은 config로 5 fold를 끝까지 돌렸다: OOF AUC 0.93210 · fold별 [0.94265, 0.94103, 0.95192, 0.94711, 0.93798] · best epoch [15, 1, 4, 2, 3] · 16.2분. fold 0·1이 처음 실행(0.93977, 0.94269)과 다르다(GPU 비결정성). fold 평균 0.94414인데 전체 OOF가 0.0120 낮은 것은 label smoothing이 fold마다 확률 눈금을 다르게 눌러서다.
 
 ## `068-realmlp-nols` — 065에서 label smoothing 끔 (RealMLP-TD, use_ls false) · 채택
 
