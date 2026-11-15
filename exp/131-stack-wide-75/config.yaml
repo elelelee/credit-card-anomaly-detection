@@ -1,13 +1,14 @@
 exp_id: 131-stack-wide-75
 pipeline: 01-gbdt
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
-# 130에서 이것만 변경: 1단계 후보 46개 → 75개. 메타 14개(이름·모델·입력 규칙)와 3단계(nested weight_logit)는 130과 같고,
+# 132에서 이것만 변경: 1단계 후보 46개 → 75개. 메타 18개(이름·모델·입력 규칙)와 3단계(nested weight_logit)는 132와 같고,
 # 계열·입력 묶음에 새 후보가 들어가 lr_069를 뺀 메타가 보는 멤버가 늘어난다(lr_069는 069의 22개 그대로 → 재사용)
 # 더한 29개: 정리로 지워졌다가 같은 설정으로 다시 만든 기각·보류·채택 멤버 23개
 #   (002·003 첫 XGB·CatBoost, 004 RF, 010~012 비율·빈도 FE GBDT, 037·038 원본 데이터 추가, 040 자릿수 FE, 045 LightGBM FE,
 #    056 FT-Transformer, 065 RealMLP(label smoothing), 071·077 오토인코더, 086 TabM FE 545열, 095~102 RealMLP·TabM 입력 변형 8개)
 #   + 새 멤버 6개(124 HGB 잎 8, 125 SVM balanced, 126 NB 원본, 127 XGB 순위 손실, 128 LightGBM 선형 잎, 129 XGB 양성 가중 7.7)
 reuse:
+- 132-stack-meta-reg
 - 130-stack-meta-types
 - 122-stack-multi-meta-wide
 members:
@@ -306,6 +307,31 @@ metas:
       colsample_bytree: 0.8
       reg_lambda: 1.0
       monotone_members: true
+- name: lr_pool_l2s
+  model:
+    type: lr
+    C: 0.01
+- name: lr_pool_l1a
+  model:
+    type: lr
+    C: 0.003
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: lr_pool_l1c
+  model:
+    type: lr
+    C: 0.03
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: lr_pool_l1d
+  model:
+    type: lr
+    C: 0.1
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
 method: multi_meta
 C: 1.0
 meta_features:
