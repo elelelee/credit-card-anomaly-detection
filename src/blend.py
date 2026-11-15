@@ -99,7 +99,10 @@ def weight_logit(oofs, preds, y, fold):
             g = np.r_[w * (g_w - w @ g_w), r @ z, r.sum()]  # softmax 야코비안: dw/dθ = diag(w) − w wᵀ
             return float(np.mean(np.logaddexp(0, s) - yA * s)), g
 
-        res = minimize(loss, np.r_[np.zeros(m), 1.0, 0.0], method="L-BFGS-B", jac=True)
+        # 종료 기준을 조인다: 기본값(gtol 1e-5)에서는 메타끼리 거의 같을 때 가중치 기울기가 처음부터 그보다 작아
+        # 초기값(동일 가중)에서 바로 '수렴'으로 멈춘다 (131에서 18개 모두 1/18로 확인)
+        res = minimize(loss, np.r_[np.zeros(m), 1.0, 0.0], method="L-BFGS-B", jac=True,
+                       options={"maxiter": 5000, "ftol": 1e-15, "gtol": 1e-10})
         w = np.exp(res.x[:m] - res.x[:m].max())
         return w / w.sum(), res.x[m], res.x[m + 1]
 
@@ -529,10 +532,15 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
     """
     need_digit = any(m.get("digit", True) for m in cfg["metas"]) and cfg.get("meta_features")
     reuse = {}  # 메타 이름 → 같은 정의의 메타를 저장한 실험 디렉토리
-    for rid in cfg.get("reuse", []):
-        rcfg = yaml.safe_load((ROOT / "exp" / rid / "config.yaml").read_text(encoding="utf-8"))
+    # 자기 실험 디렉토리도 후보로 둔다: 같은 config를 다시 돌리면(예: 3단계만 고쳐 재실행) 이미 만든 메타를 다시 학습하지 않는다
+    for rid in [exp_dir.name] + list(cfg.get("reuse", [])):
+        rpath = ROOT / "exp" / rid / "config.yaml"
+        if not rpath.exists():
+            continue
+        rcfg = yaml.safe_load(rpath.read_text(encoding="utf-8"))
         for rm in rcfg.get("metas", []):
-            reuse.setdefault((rm["name"], json.dumps(_meta_spec(rcfg, rm), sort_keys=True)), ROOT / "exp" / rid)
+            if (ROOT / "exp" / rid / f"meta_{rm['name']}_oof.npy").exists():
+                reuse.setdefault((rm["name"], json.dumps(_meta_spec(rcfg, rm), sort_keys=True)), ROOT / "exp" / rid)
     todo = [m for m in cfg["metas"] if (m["name"], json.dumps(_meta_spec(cfg, m, members), sort_keys=True)) not in reuse]
     digit = meta_onehot(cfg["meta_features"]) if need_digit and todo else None
     te_cfg = cfg.get("meta_te")
