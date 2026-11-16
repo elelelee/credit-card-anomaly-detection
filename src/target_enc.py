@@ -17,6 +17,10 @@ import pandas as pd
 from features import TE_2D, TE_SUMS, te_keys
 
 
+ROWSTAT_COLUMNS = [f"tr_{g}_{a}" for g in ("main", "dig") for a in ("max", "max2", "min", "std", "npos", "possum", "negsum")] \
+    + ["tr_2d_min", "tr_2d_std", "tr_2d_top3", "tr_x_max", "tr_x_min", "tr_x_sum", "tr_x_std", "tr_all_max", "tr_all_nhigh"]
+
+
 def _logit(a):
     a = np.clip(a, 1e-6, 1 - 1e-6)
     return np.log(a / (1 - a))
@@ -103,7 +107,8 @@ class JointGLMM:
 
 
 class NestedTE:
-    def __init__(self, both, y, fold, smooth=30.0, screen=None, exp_dir=None, ids=None, method="mest", joint=None):
+    def __init__(self, both, y, fold, smooth=30.0, screen=None, exp_dir=None, ids=None, method="mest", joint=None,
+                 rowstat=False, zstat=False, multi_smooth=None, valid="full", extras=None):
         """both: train 행 뒤에 test 행을 붙인 원본 피처. y, fold: train 행의 타깃과 fold 번호(0~K-1).
 
         screen: {base, top, ...}가 있으면 후보 키를 fold마다 골라(src/key_screen.py) 그 키의 인코딩 열 ts_*를 더 붙인다.
@@ -111,11 +116,20 @@ class NestedTE:
         method: 수준별 사기율의 추정량. mest(기본)는 평활 상수 smooth를 모든 키에 쓰는 m-추정, glmm은 키마다 분산을 추정하는
         무작위 절편 로지스틱(glmm_encode). 열 이름과 fold 규칙은 같다.
         joint: {sweeps: 8}이 있으면 주효과 키 49개를 한 모형에 넣은 가산 혼합 모형의 부분 효과 열 gj_*를 더 붙인다(JointGLMM).
+        rowstat: True면 여러 인코딩 열의 logit을 행 방향으로 요약한 열 tr_*를 더 붙인다(최댓값·둘째·최솟값·표준편차·양/음 편차 합 등).
+        zstat: True면 수준이 많은 키(REL_KEYS)의 유의성 tz_*(사전 사기율 대비 초과 사기 수 / 표준오차)와 행 수 tn_*를 더 붙인다.
+        multi_smooth: [3, 300]처럼 평활 상수 목록. 수준이 많은 키의 인코딩을 그 평활로 다시 계산한 열 ts<평활>_*를 더 붙인다.
+        valid: 검증·test 행의 인코딩 계산 방식. full(기본)은 fold k를 뺀 4개 fold. avg3는 학습 행과 같은 3개 fold 조합 4가지의 평균 —
+        학습 행(3개 fold)과 검증 행(4개 fold)의 평활 정도가 달라지는 것을 없앤다. tz_*·tn_*는 표본 수에 비례해 커지는 통계라 항상 avg3다.
+        extras: fold_frames(k, tr_rows, pos) → (학습, 검증, test) DataFrame을 내는 fold별 피처 공급자 목록(src/class_knn.py).
         """
         if (fold < 0).any():
             raise ValueError("target encoding은 대회 train 행만 받는다 (data: train).")
         if method not in ("mest", "glmm"):
             raise ValueError(f"target_enc.method는 mest, glmm 중 하나: {method}")
+        if valid not in ("full", "avg3"):
+            raise ValueError(f"target_enc.valid는 full, avg3 중 하나: {valid}")
+        self.valid, self.rowstat, self.extras = valid, bool(rowstat), list(extras or [])
         self.method, self._glmm_cache, self.tau = method, {}, {}
         self.n, self.K, self.smooth = len(y), int(fold.max()) + 1, float(smooth)
         self.rows = [np.where(fold == j)[0] for j in range(self.K)]
@@ -133,6 +147,17 @@ class NestedTE:
             self.N.append(np.stack([np.bincount(inv[r], minlength=L) for r in self.rows]).astype(np.float64))
         self.columns = [f"te_{n}" for n in self.names] + list(TE_SUMS) + ["te_2d_max", "te_2d_mean"]
         self.y, self.fold64 = y, fold.astype(np.int64)
+        rel = [n for n in self.names if n.startswith("x_") or n.endswith("_frac2")] + TE_2D   # 수준이 많은 키
+        self.z_keys = rel + ["age_cardage"] if zstat else []
+        self.ms = [float(v) for v in (multi_smooth or [])]
+        self.ms_keys = rel if self.ms else []
+        self.extra_groups = {}                    # {열 이름: 그룹 이름}. 중요도 표에서 그룹별로 모을 때 쓴다
+        if self.rowstat:
+            self.extra_groups.update({c: "te_row" for c in ROWSTAT_COLUMNS})
+        self.extra_groups.update({f"t{a}_{n}": "te_z" for n in self.z_keys for a in "zn"})
+        self.extra_groups.update({f"ts{v:g}_{n}": "te_ms" for v in self.ms for n in self.ms_keys})
+        for ex in self.extras:
+            self.extra_groups.update({c: ex.group for c in ex.columns})
         self.scr, self.screen_columns = None, []
         if screen:
             from key_screen import KeyScreen
@@ -201,6 +226,67 @@ class NestedTE:
         cols = ["ts_" + "__".join(key) for key in keys]
         return [pd.DataFrame(a, columns=cols) for a in out]
 
+    def _rowstat(self, lg, idx):
+        """인코딩 logit 행렬 lg (행, 키)를 행 방향으로 요약한다. 열 순서는 ROWSTAT_COLUMNS.
+
+        `te_nb_*`는 logit의 합(가산 결합)이다. 깊이 3 트리가 '열 20개 중 가장 큰 값'이나 '위험 쪽 편차만의 합'을 만들려면 분할이
+        많이 필요하므로, 합으로 표현되지 않는 요약을 열로 준다.
+        """
+        l0 = float(_logit(self.ysum.sum() / self.ycnt.sum()))
+        cols = []
+        for names in (TE_SUMS["te_nb_main"], TE_SUMS["te_nb_digits"]):
+            d = lg[:, [idx[n] for n in names]] - l0
+            srt = np.sort(d, axis=1)
+            cols += [srt[:, -1], srt[:, -2], srt[:, 0], d.std(1), (d > 0.3).sum(1), np.maximum(d, 0).sum(1),
+                     np.minimum(d, 0).sum(1)]
+        d = lg[:, [idx[n] for n in TE_2D]] - l0
+        srt = np.sort(d, axis=1)
+        cols += [srt[:, 0], d.std(1), srt[:, -3:].mean(1)]
+        d = lg[:, [idx[n] for n in self.names if n.startswith("x_")]] - l0
+        cols += [d.max(1), d.min(1), d.sum(1), d.std(1)]
+        d = lg - l0
+        cols += [d.max(1), (d > 1.0).sum(1)]
+        return pd.DataFrame(np.column_stack(cols).astype(np.float32), columns=ROWSTAT_COLUMNS)
+
+    def _fill(self, k, tr_rows, pos, m, fn, avg3):
+        """키 m의 수준별 통계 fn(S, N, ysum, ycnt)를 fold 규칙대로 (학습, 검증, test) 세 벡터로 만든다."""
+        c = self.codes[m]
+        S, N = self.S[m], self.N[m]
+
+        def tab(excl):
+            drop = list(excl)
+            return fn(S.sum(0) - S[drop].sum(0), N.sum(0) - N[drop].sum(0), self.ysum.sum() - self.ysum[drop].sum(),
+                      self.ycnt.sum() - self.ycnt[drop].sum())
+
+        tr, acc = np.empty(len(tr_rows), np.float32), 0.0
+        for j in range(self.K):
+            if j != k:
+                r, v = self.rows[j], tab((k, j))
+                tr[pos[r]] = v[c[r]]
+                acc = acc + v
+        v = acc / (self.K - 1) if avg3 else tab((k,))
+        return tr, v[c[self.rows[k]]].astype(np.float32), v[c[self.n:]].astype(np.float32)
+
+    def _reliability(self, k, tr_rows, pos):
+        """수준이 많은 키의 유의성·행 수(zstat)와 다른 평활의 인코딩(multi_smooth). 없으면 None."""
+        if not self.z_keys and not self.ms:
+            return None
+        idx = {n: i for i, n in enumerate(self.names)}
+        cols, parts = [], ([], [], [])
+
+        def add(name, m, fn, avg3):
+            cols.append(name)
+            for dst, a in zip(parts, self._fill(k, tr_rows, pos, m, fn, avg3)):
+                dst.append(a)
+
+        for n in self.z_keys:      # 초과 사기 수 / 그 표준오차. 분모의 +1은 행이 없는 수준을 0으로 둔다
+            add(f"tz_{n}", idx[n], lambda S, N, ys, yc: (S - N * ys / yc) / np.sqrt(N * (ys / yc) * (1 - ys / yc) + 1), True)
+            add(f"tn_{n}", idx[n], lambda S, N, ys, yc: N, True)
+        for sm in self.ms:
+            for n in self.ms_keys:
+                add(f"ts{sm:g}_{n}", idx[n], lambda S, N, ys, yc, sm=sm: (S + ys / yc * sm) / (N + sm), self.valid == "avg3")
+        return [pd.DataFrame(np.column_stack(p).astype(np.float32), columns=cols) for p in parts]
+
     def _enc(self, S, N, ysum, ycnt):
         prior = ysum / ycnt
         return ((S + prior * self.smooth) / (N + self.smooth)).astype(np.float32)
@@ -218,13 +304,16 @@ class NestedTE:
                np.empty((len(self.codes[0]) - self.n, M), np.float32)]
         for m in range(M):
             c = self.codes[m]
-            enc = self._level_enc(m, (k,))
-            out[1][:, m] = enc[c[self.rows[k]]]
-            out[2][:, m] = enc[c[self.n:]]
+            acc = 0.0
             for j in range(self.K):
                 if j != k:
                     r = self.rows[j]
-                    out[0][pos[r], m] = self._level_enc(m, (k, j))[c[r]]
+                    e = self._level_enc(m, (k, j))
+                    out[0][pos[r], m] = e[c[r]]
+                    acc = acc + e
+            enc = (acc / (self.K - 1)).astype(np.float32) if self.valid == "avg3" else self._level_enc(m, (k,))
+            out[1][:, m] = enc[c[self.rows[k]]]
+            out[2][:, m] = enc[c[self.n:]]
         idx = {n: i for i, n in enumerate(self.names)}
         frames = []
         for a in out:
@@ -233,7 +322,15 @@ class NestedTE:
             two = a[:, [idx[n] for n in TE_2D]]
             extra += [two.max(1), two.mean(1)]
             f = pd.DataFrame(np.column_stack([a] + extra).astype(np.float32), columns=self.columns)
-            frames.append(f if keep is None else f[[c for c in self.columns if c in keep]])
+            f = f if keep is None else f[[c for c in self.columns if c in keep]]
+            if self.rowstat:
+                f = pd.concat([f, self._rowstat(lg, idx)], axis=1)
+            frames.append(f)
+        more = self._reliability(k, tr_rows, pos)
+        if more is not None:
+            frames = [pd.concat([f, g], axis=1) for f, g in zip(frames, more)]
+        for ex in self.extras:
+            frames = [pd.concat([f, g], axis=1) for f, g in zip(frames, ex.fold_frames(k, tr_rows, pos))]
         if self.scr is not None:
             frames = [pd.concat([f, s], axis=1) for f, s in zip(frames, self._screened(k, tr_rows, pos))]
         if self.jm is not None:

@@ -716,10 +716,183 @@ def _emb(df, cat_cols):
     return _cached("emb_v1", df, build), []
 
 
+# ---------------------------------------------------------------- 동시 등장 lift · 값 격자 · 잠재 계층 · 놀람도 (149~)
+
+def _pmi(df, cat_cols):
+    """조합 키의 동시 등장 lift: log(실제 결합 빈도 / 각 부품이 독립일 때 기대되는 결합 빈도).
+
+    `count`는 결합 빈도 자체라 흔한 수준끼리의 조합이면 무조건 크다. 여기서는 주변 빈도를 나눠 '함께 나오는 정도'만 남긴다.
+    부품이 셋 이상이면 전체가 독립일 때의 기대 빈도와 비교한다. 타깃을 쓰지 않는다.
+    """
+    p = _Parts(df)
+    n = len(df)
+    f = {}
+    for name, parts in _count_keys().items():
+        if len(parts) < 2:
+            continue
+        _, inv, cnt = np.unique(p.combo(parts), return_inverse=True, return_counts=True)
+        log_exp = np.full(n, np.log(n))
+        for nm in parts:
+            log_exp += np.log(np.bincount(p[nm])[p[nm]] / n)
+        f[f"pmi_{name}"] = np.log(cnt[inv]) - log_exp
+    return _frame(f, df.index), []
+
+
+def _gap(df, cat_cols):
+    """연속형 6개의 값 격자(최소 단위 정수) 위에서 본 이웃 구조. 타깃을 쓰지 않는다.
+
+    대회 값은 원본 값을 재사용하므로(EDA.md `소수 자릿수`) 값마다 등장 횟수가 이웃 값과 크게 다를 수 있다.
+    `freq`는 등장 횟수 자체라 분포의 꼬리 여부와 섞인다. 여기서는 주변 창과 비교한 상대값을 준다.
+    - gap_prev / gap_next: 바로 아래·위 고유값까지의 거리(단위 수)
+    - spike<w>: 자기 값의 등장 횟수 / 창(±w 단위) 안 고유값들의 평균 등장 횟수. 1보다 크면 주변보다 솟은 값
+    - occ<w>: 창 안 격자점 중 실제로 나온 값의 비율
+    """
+    f = {}
+    for c in CONT:
+        s, u = S[c], _units(df, c)
+        vals, inv, cnt = np.unique(u, return_inverse=True, return_counts=True)
+        gaps = np.diff(vals).astype(np.float64)
+        f[f"gap_prev_{s}"] = np.r_[np.nan, gaps][inv]
+        f[f"gap_next_{s}"] = np.r_[gaps, np.nan][inv]
+        csum = np.r_[0, np.cumsum(cnt)]
+        for w in (5, 50):
+            lo, hi = np.searchsorted(vals, vals - w, side="left"), np.searchsorted(vals, vals + w, side="right")
+            f[f"spike{w}_{s}"] = (cnt / ((csum[hi] - csum[lo]) / (hi - lo)))[inv]
+            f[f"occ{w}_{s}"] = ((hi - lo) / (2 * w + 1))[inv]
+    return _frame(f, df.index), []
+
+
+def _lca(codes, K, n_iter=5000, n_init=8, seed=0):
+    """범주형 변수 여러 개의 잠재 계층 모형(조건부 독립 혼합)을 EM으로 맞춘다. (사후 확률 (n, K), 행별 로그 가능도)."""
+    # 사후 확률은 숫자 조합의 함수라, 행이 아니라 조합 칸(최대 10^4개)과 그 행 수로 EM을 돈다. 그래서 수렴할 때까지 돌릴 수 있다
+    V = len(codes)
+    L = [int(c.max()) + 1 for c in codes]
+    cell, inv, w = np.unique(np.stack(codes, axis=1), axis=0, return_inverse=True, return_counts=True)
+    inv, w = inv.ravel(), w.astype(np.float64)
+    best = None
+    for init in range(n_init):
+        rng = np.random.default_rng(seed + init)
+        post = rng.dirichlet(np.ones(K) * 5, size=len(cell))
+        prev = -np.inf
+        for _ in range(n_iter):
+            pw = post * w[:, None]
+            ll = np.tile(np.log(pw.sum(0) / w.sum()), (len(cell), 1))
+            for v in range(V):
+                th = np.stack([np.bincount(cell[:, v], weights=pw[:, k], minlength=L[v]) for k in range(K)], axis=1) + 1.0
+                ll += np.log(th / th.sum(0))[cell[:, v]]
+            mx = ll.max(1, keepdims=True)
+            row = mx[:, 0] + np.log(np.exp(ll - mx).sum(1))
+            post = np.exp(ll - row[:, None])
+            tot = float((row * w).sum())
+            if tot - prev < 1e-7:
+                break
+            prev = tot
+        if best is None or tot > best[2]:
+            best = (post, row, tot)
+    order = np.argsort((best[0] * w[:, None]).sum(0))[::-1]   # 계층 번호는 비중이 큰 순으로 고정한다
+    return best[0][:, order][inv], best[1][inv]
+
+
+def _latent(df, cat_cols):
+    """소수 자리 숫자만으로 맞춘 잠재 계층 모형의 사후 확률과 독립 대비 로그 가능도 비. 타깃을 쓰지 않는다.
+
+    hours·amount·distance의 소수 첫째 자리는 라벨을 거치지 않고도 서로 약하게 묶여 있다(EDA.md `소수 자릿수`의 행 단위 숨은 상태).
+    `emb`의 `dg_*`는 앞자리 숫자를 통해 들어온 값 크기의 상관이 축을 차지해 그 상태를 못 잡았다(`091`). 여기서는 값 크기와
+    무관한 자리만, 컬럼마다 한 자리씩 넣어 컬럼 사이 의존만 남긴다.
+    - k4: `digit` 그룹의 네 자리(K = 2, 3) · d3: 그중 서로 묶인 세 컬럼만(K = 2) · c4: 센트 자리 넷(K = 2)
+    """
+    def build():
+        p = _Parts(df)
+        sets = {"k4": KEY4, "d3": KEY4[:3], "c4": [_digit_name(c, 0) for c in CENT2]}
+        f = {}
+        for name, keys in sets.items():
+            codes = [p[k].astype(np.int64) for k in keys]
+            indep = sum(np.log(np.bincount(c) / len(c))[c] for c in codes)
+            for K in ((2, 3) if name == "k4" else (2,)):
+                post, row = _lca(codes, K)
+                for k in range(K - 1):
+                    f[f"lca_{name}_K{K}_p{k}"] = post[:, k]
+                f[f"lca_{name}_K{K}_lift"] = row - indep
+                print(f"  latent: {name} K={K} 계층 비중 {np.round(post.mean(0), 3).tolist()} · "
+                      f"행 평균 로그 가능도 이득 {np.mean(row - indep):.5f}", flush=True)
+        return _frame(f, df.index)
+
+    return _cached("latent_v1", df, build), []   # EM이 수렴까지 약 6분 걸려 저장해 둔다
+
+
+def _resid2(df, cat_cols):
+    """`resid`가 다루지 않은 나머지 컬럼의 '다른 23개로 설명되지 않는 부분'과 범주의 놀람도. 타깃을 쓰지 않는다.
+
+    수치 8개는 예측값과 잔차, bool 3개는 예측 확률과 잔차, 범주 5개는 관측된 수준의 −log 예측 확률(놀람도).
+    행 전체의 놀람도 합(`surp_sum`)과 표준화 잔차 제곱합(`resid2_ss`)은 '컬럼 사이 관계에서 벗어난 정도'의 요약이다.
+    전체 행을 5묶음으로 나눠 자기 묶음을 뺀 모델로 예측한다(`resid`와 같은 방식).
+    """
+    import lightgbm as lgb
+
+    reg = ["hours_since_last_txn", "distance_from_home_km", "account_balance_usd", "txn_count_last_24h",
+           "cvv_retry_count", "prior_disputes", "customer_age", "card_age_months"]
+    binary = ["is_foreign_transaction", "is_new_merchant", "used_vpn"]
+
+    def build():
+        rng = np.random.default_rng(1)
+        part = rng.integers(0, 5, len(df))
+        kw = dict(n_estimators=120, learning_rate=0.1, num_leaves=31, subsample=0.8, subsample_freq=1,
+                  colsample_bytree=0.8, n_jobs=8, verbose=-1, random_state=0)
+        f, ss, surp = {}, np.zeros(len(df)), np.zeros(len(df))
+        for c in reg + binary + CATS:
+            X = df[[r for r in RAW24 if r != c]]
+            if c in CATS:
+                t = df[c].cat.codes.to_numpy()
+            else:
+                t = df[c].to_numpy(np.float64)
+                t = np.log1p(t) if c in CENT2 else t
+            out = np.zeros(len(df))
+            for j in range(5):
+                tr = rng.choice(np.where(part != j)[0], 200_000, replace=False)
+                te = part == j
+                if c in reg:
+                    out[te] = lgb.LGBMRegressor(**kw).fit(X.iloc[tr], t[tr]).predict(X.iloc[te])
+                elif c in binary:
+                    out[te] = lgb.LGBMClassifier(**kw).fit(X.iloc[tr], t[tr]).predict_proba(X.iloc[te])[:, 1]
+                else:
+                    m = lgb.LGBMClassifier(**{**kw, "n_estimators": 60}).fit(X.iloc[tr], t[tr])
+                    pr = m.predict_proba(X.iloc[te])
+                    col = np.searchsorted(m.classes_, t[te])
+                    out[te] = -np.log(np.clip(pr[np.arange(te.sum()), col], 1e-9, 1))
+            s = S.get(c, c)
+            if c in CATS:
+                f[f"surp_{s}"] = out
+                surp += out
+                print(f"  resid2: {c} 평균 놀람도 {out.mean():.4f}", flush=True)
+            else:
+                f[f"pred2_{s}"] = out
+                f[f"resid2_{s}"] = t - out
+                ss += ((t - out) / (t - out).std()) ** 2
+                if c in binary:
+                    surp += -np.log(np.clip(np.where(t > 0, out, 1 - out), 1e-9, 1))
+                print(f"  resid2: {c} 설명력 corr {np.corrcoef(t, out)[0, 1]:.4f}", flush=True)
+        f["surp_sum"], f["resid2_ss"] = surp, ss
+        return _frame(f, df.index)
+
+    return _cached("resid2_v1", df, build), []
+
+
+def _origx(df, cat_cols):
+    """`orig` 그룹에서 원본 데이터의 라벨을 쓰지 않는 열만: 값이 원본에 있는가·원본에서의 등장 횟수·대회/원본 밀도 비·원본 행처럼 보이는 정도.
+
+    `orig`는 원본 라벨로 만든 `orig_model_pred`·`orig_te_*`와 한 묶음이라 통째로만 넣고 뺐다(`041`, `047`). 열 이름은 `orig`와
+    함께 쓸 수 있게 ox_로 바꾼다.
+    """
+    f = _orig(df, cat_cols)[0]
+    cols = [c for c in f.columns if c.startswith(("orig_has_", "orig_cnt_", "orig_dens_")) or c == "orig_likeness"]
+    return f[cols].rename(columns=lambda c: "ox_" + c[5:]), []
+
+
 GROUPS = {"ratio": _ratio, "freq": _freq, "catcombo": _catcombo, "digit": _digit,
           "digit_all": _digit_all, "digitx": _digitx, "arith": _arith, "cyc": _cyc, "flag": _flag,
           "count": _count, "orig": _orig, "grpstat": _grpstat, "resid": _resid, "unsup": _unsup,
-          "rowstat": _rowstat, "noise": _noise, "fourier": _fourier, "emb": _emb}
+          "rowstat": _rowstat, "noise": _noise, "fourier": _fourier, "emb": _emb,
+          "pmi": _pmi, "gap": _gap, "latent": _latent, "resid2": _resid2, "origx": _origx}
 
 
 # ---------------------------------------------------------------- target encoding용 키
