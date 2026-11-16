@@ -1,0 +1,17 @@
+exp_id: 149-nested-es/032-cat-shallow
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 149: exp/032-cat-shallow/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
+es_holdout: 0.1
+data: train
+features: raw
+seeds: [42]
+model:
+  type: cat              # 스태킹 멤버: 깊이 6 → 4 (016에서 트리 크기만 변경, 022의 CatBoost판)
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    iterations: 10000
+    learning_rate: 0.08
+    depth: 4
+    l2_leaf_reg: 3.0

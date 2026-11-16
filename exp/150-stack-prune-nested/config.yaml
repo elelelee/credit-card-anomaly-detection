@@ -1,0 +1,53 @@
+exp_id: 150-stack-prune-nested
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 069에서 이것만 변경: 1단계 후보 중 검증 fold로 멈춤 시점을 정하던 멤버 19개를 nested 판(149-nested-es, es_holdout 0.1)으로 바꾼다.
+# 나머지 3개(조기 종료 없음)와 메타·3단계 설정은 069과 같다. 재사용 없이 다시 학습한다
+members:
+- 149-nested-es/014-lgbm-esll
+- 149-nested-es/015-xgb-esll
+- 149-nested-es/016-cat-esll
+- 020-lr-base
+- 149-nested-es/021-mlp-base
+- 149-nested-es/022-lgbm-shallow
+- 149-nested-es/023-lgbm-deep
+- 149-nested-es/024-xgb-deep
+- 149-nested-es/025-cat-deep
+- 026-knn-k200
+- 149-nested-es/031-xgb-shallow
+- 149-nested-es/032-cat-shallow
+- 149-nested-es/041-xgb-fe-all
+- 149-nested-es/047-xgb-fe-noorig
+- 149-nested-es/048-xgb-fe-note
+- 149-nested-es/049-xgb-fe-core
+- 149-nested-es/050-xgb-fe-deep
+- 149-nested-es/051-mlp-fe-all
+- 052-lr-fe-keep
+- 149-nested-es/053-mlp-seedavg
+- 149-nested-es/062-tabm-fe
+- 149-nested-es/068-realmlp-nols
+method: stack_lr
+C: 1.0
+meta_features:
+- digit
+meta_te:
+  cols:
+  - amount_usd
+  - hours_since_last_txn
+  - distance_from_home_km
+  - account_balance_usd
+  - velocity_score
+  - merchant_risk_score
+  - txn_count_last_24h
+  - cvv_retry_count
+  - prior_disputes
+  - customer_age
+  - card_age_months
+  - time_of_day_hour
+  - day_of_week
+  - merchant_category
+  - card_type
+  - auth_method
+  - channel
+  - device_type
+  smooth: 200

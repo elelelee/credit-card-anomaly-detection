@@ -23,6 +23,8 @@ GBDT는 fold 평균 피처 중요도(gain)를 importance.csv로 남기고, 그�
 - train_rows: orig — 원본 데이터 행만 학습한다 (data: train+orig와 함께)
 - train_rows: {ref: <exp_id>, top: q} — 기준 실험 OOF 상위 q 구간의 행만 학습하고, 출력은 구간 안 순서만 바꾼 기준 예측 (run_seed)
   train_rows.apply: q2 — 순서를 바꾸는 구간만 더 좁은 상위 q2로 (학습은 상위 q)
+- es_holdout: f — nested 멈춤 시점. fold마다 학습 행에서 사기 비율을 맞춰 f만큼 떼어 early stopping·best epoch를 그 행으로만 정한다.
+  점수를 매기는 fold는 학습에도 멈춤 시점에도 쓰지 않고 예측에만 쓴다(기본은 그 fold로 멈춘다 — OOF가 조금 낙관적이다)
 """
 import json
 import sys
@@ -393,7 +395,8 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
             assert float(rows["apply"]) <= float(rows["top"]), "적용 구간은 학습 구간 안에 있어야 한다"
             app, app_te, _, _ = _band_rows({"ref": rows["ref"], "top": rows["apply"]}, len(ref_oof))
         band = np.r_[band, np.zeros(len(X) - len(band), bool)]
-    fold_auc, iters, fold_curves, gains, band_auc = [], [], [], [], []
+    fold_auc, iters, fold_curves, gains, band_auc, hold_auc = [], [], [], [], [], []
+    hold = float(cfg.get("es_holdout", 0) or 0)
     t0 = time.time()
     for k in range(n_folds):
         tr_idx, va_idx = np.where(fold != k)[0], np.where(fold == k)[0]
@@ -411,16 +414,34 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
             sel_va = band[va_idx]
             X_va, va_idx = X_va.iloc[np.flatnonzero(sel_va)], va_idx[sel_va]
         out = {}
-        p_va, p_te, it, cv = fit_predict(cfg["model"], seed, X_tr, y[tr_idx], X_va, y[va_idx], X_te_k, cat_cols,
-                                         out=out)
-        del X_tr, X_va, X_te_k
+        if hold > 0:  # nested: 멈춤 시점(early stopping·best epoch)은 학습 행에서 뗀 holdout으로만 정하고, fold k는 예측에만 쓴다
+            rng = np.random.default_rng(seed * 100 + k)
+            y_tr_all = y[tr_idx]
+            h = np.zeros(len(tr_idx), bool)
+            for c in (0, 1):  # 사기 비율을 맞춰 뗀다
+                idx_c = np.flatnonzero(y_tr_all == c)
+                h[rng.choice(idx_c, int(round(hold * len(idx_c))), replace=False)] = True
+            X_fit, X_hold = X_tr.iloc[np.flatnonzero(~h)], X_tr.iloc[np.flatnonzero(h)]
+            del X_tr
+            n_va = len(X_va)
+            X_both = pd.concat([X_va, X_te_k], ignore_index=True)  # fold k 행과 test를 한 번에 예측한다
+            del X_va, X_te_k
+            p_hold, p_both, it, cv = fit_predict(cfg["model"], seed, X_fit, y_tr_all[~h], X_hold, y_tr_all[h], X_both,
+                                                 cat_cols, out=out)
+            del X_fit, X_hold, X_both
+            p_va, p_te = p_both[:n_va], p_both[n_va:]
+            hold_auc.append(competition_metric(y_tr_all[h], p_hold))
+        else:
+            p_va, p_te, it, cv = fit_predict(cfg["model"], seed, X_tr, y[tr_idx], X_va, y[va_idx], X_te_k, cat_cols,
+                                             out=out)
+            del X_tr, X_va, X_te_k
         oof[va_idx] = p_va
         pred += p_te / n_folds
         fold_auc.append(competition_metric(y[va_idx], p_va))
         iters.append(it)
         fold_curves.append(cv)
         gains.append(out.get("gain"))
-        msg = f"  seed {seed} fold {k}: AUC {fold_auc[-1]:.5f}"
+        msg = f"  seed {seed} fold {k}: AUC {fold_auc[-1]:.5f}" + (f" (holdout {hold_auc[-1]:.5f})" if hold > 0 else "")
         if band is not None:
             band_auc.append((competition_metric(y[va_idx], ref_oof[va_idx]), fold_auc[-1], len(tr_idx), len(va_idx)))
             msg = (f"  seed {seed} fold {k}: 구간 AUC 기준 {band_auc[-1][0]:.5f} → {fold_auc[-1]:.5f} "
@@ -446,6 +467,8 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
                 info["band"].update(apply=float(rows["apply"]), n_test_apply=int(app_te.sum()),
                                     ref_apply_auc=[round(a[0], 5) for a in app_auc],
                                     apply_auc=[round(a[1], 5) for a in app_auc])
+    if hold > 0 and info is not None:
+        info["es_holdout"] = dict(frac=hold, holdout_auc=[round(a, 5) for a in hold_auc])
     return oof, pred, fold_auc, iters, fold_curves, time.time() - t0, gains
 
 
@@ -464,7 +487,9 @@ def main(config_path):
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     exp_dir = config_path.parent
     exp_id = cfg["exp_id"]
-    assert exp_dir.name == exp_id, f"config의 exp_id({exp_id})와 디렉토리명({exp_dir.name})이 다르다"
+    # 한 실험 아래 멤버 여러 개를 두는 경우(exp/<exp_id>/<멤버>/config.yaml) exp_id는 'exp/' 아래 경로 전체다
+    rel = exp_dir.relative_to(ROOT / "exp").as_posix() if exp_dir.is_relative_to(ROOT / "exp") else exp_dir.name
+    assert exp_id in (exp_dir.name, rel), f"config의 exp_id({exp_id})와 디렉토리명({rel})이 다르다"
 
     te, keep, col_group = None, None, {}
     if "stack" in cfg:  # 스태킹 2단계: 입력이 1단계 멤버의 OOF 예측 (src/data.py load_stack_features)
@@ -474,16 +499,27 @@ def main(config_path):
         if "target_enc" in cfg:  # 키는 원본 24개에서만 만든다. 파생 열을 붙이기 전에 fold별 합·개수 표를 만들어 둔다
             from target_enc import NestedTE
 
-            te = NestedTE(pd.concat([X, X_te], ignore_index=True), y, fold, cfg["target_enc"].get("smooth", 30.0),
-                          screen=cfg["target_enc"].get("screen"), exp_dir=exp_dir,
+            tcfg, both = cfg["target_enc"], pd.concat([X, X_te], ignore_index=True)
+            extras = []
+            if "class_knn" in cfg:  # 클래스 조건부 이웃 거리. target encoding과 같은 fold 규칙으로 fold마다 붙는다
+                from class_knn import ClassKNN
+
+                extras.append(ClassKNN(both, y, fold, **(cfg["class_knn"] or {})))
+            te = NestedTE(both, y, fold, tcfg.get("smooth", 30.0), screen=tcfg.get("screen"), exp_dir=exp_dir,
                           ids=np.r_[load_folds()["id"].to_numpy(), load_test_ids()],
-                          method=cfg["target_enc"].get("method", "mest"), joint=cfg["target_enc"].get("joint"))
+                          method=tcfg.get("method", "mest"), joint=tcfg.get("joint"),
+                          rowstat=tcfg.get("rowstat", False), zstat=tcfg.get("zstat", False),
+                          multi_smooth=tcfg.get("multi_smooth"), valid=tcfg.get("valid", "full"), extras=extras)
+            del both
+        elif "class_knn" in cfg:
+            raise ValueError("class_knn은 target_enc와 함께 쓴다 (같은 fold 규칙으로 붙는다)")
         X, X_te, cat_cols, col_group = add_features(X, X_te, cat_cols, cfg.get("features", "raw"),
                                                     return_groups=True)
         if te is not None:
             col_group.update({c: "te" for c in te.columns})
             col_group.update({c: "te_screen" for c in te.screen_columns})  # fold마다 고른 키가 달라 합집합을 적는다
             col_group.update({c: "te_joint" for c in te.joint_columns})
+            col_group.update(te.extra_groups)
         if "feature_keep" in cfg:
             rule = cfg["feature_keep"]
             keep = set(select_features(pd.read_csv(ROOT / rule["from"]), rule))
@@ -523,7 +559,7 @@ def main(config_path):
             if any(fold_curves):
                 curves.save(fold_curves, exp_dir / "curves.npz")
                 stop = cfg["model"].get("early_stopping_metric", "auc")
-                curves.plot(fold_curves, iters, f"{exp_id} · seed {s} · stop on valid {stop} · OOF AUC {auc:.5f}",
+                curves.plot(fold_curves, iters, f"{exp_id} · seed {s} · stop on {"inner holdout" if cfg.get("es_holdout") else "valid"} {stop} · OOF AUC {auc:.5f}",
                             exp_dir / "curves.png")
 
     if te is not None and (te.tau or te.jm is not None):  # GLMM이 키마다 추정한 수준 간 표준편차 τ (fold 조합 평균)

@@ -1,0 +1,49 @@
+exp_id: 149-nested-es
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 069·132·145 구조의 1단계 후보 중 검증 fold로 멈춤 시점을 정하던 멤버 41개를 es_holdout 0.1로 다시 학습한다.
+# 멤버마다 exp/149-nested-es/<원래 exp_id>/config.yaml (원래 config + es_holdout: 0.1). 144·147의 구간 기준은 nested 047
+# 조기 종료가 없는 멤버(LR·SVM·KNN·NB·ExtraTrees·Isolation Forest·QDA)와 라벨 없이 재구성 오차로 멈추는 073 오토인코더는 원래 산출물을 그대로 쓴다
+es_holdout: 0.1
+members:
+- 001-lgbm-base
+- 014-lgbm-esll
+- 015-xgb-esll
+- 016-cat-esll
+- 021-mlp-base
+- 022-lgbm-shallow
+- 023-lgbm-deep
+- 024-xgb-deep
+- 025-cat-deep
+- 031-xgb-shallow
+- 032-cat-shallow
+- 041-xgb-fe-all
+- 047-xgb-fe-noorig
+- 048-xgb-fe-note
+- 049-xgb-fe-core
+- 050-xgb-fe-deep
+- 051-mlp-fe-all
+- 053-mlp-seedavg
+- 055-tabm-base
+- 057-dcn-base
+- 061-deepfm-fix
+- 062-tabm-fe
+- 068-realmlp-nols
+- 082-tabm-k1
+- 083-tabm-fe-note
+- 085-mlp-ple
+- 090-xgb-fe-fourier
+- 091-xgb-fe-emb
+- 092-xgb-te-glmm
+- 093-xgb-te-joint
+- 110-hgb-fe
+- 121-hgb-fe-l2
+- 133-resnet-fe
+- 134-mlpplr-fe
+- 136-cat-fe
+- 137-cat-fe-td
+- 138-xgb-fe-td
+- 139-realmlp-raw
+- 143-xgb-orig-only
+- 144-xgb-fe-band
+- 147-xgb-fe-band-apply5

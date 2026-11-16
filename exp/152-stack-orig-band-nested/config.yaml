@@ -1,0 +1,188 @@
+exp_id: 152-stack-orig-band-nested
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 145에서 이것만 변경: 1단계 후보 중 검증 fold로 멈춤 시점을 정하던 멤버 40개를 nested 판(149-nested-es, es_holdout 0.1)으로 바꾼다.
+# 나머지 15개(조기 종료 없음)와 메타·3단계 설정은 145과 같다. 재사용 없이 다시 학습한다
+members:
+- 149-nested-es/001-lgbm-base
+- 149-nested-es/014-lgbm-esll
+- 149-nested-es/015-xgb-esll
+- 149-nested-es/016-cat-esll
+- 149-nested-es/022-lgbm-shallow
+- 149-nested-es/023-lgbm-deep
+- 149-nested-es/024-xgb-deep
+- 149-nested-es/025-cat-deep
+- 149-nested-es/031-xgb-shallow
+- 149-nested-es/032-cat-shallow
+- 149-nested-es/041-xgb-fe-all
+- 149-nested-es/047-xgb-fe-noorig
+- 149-nested-es/048-xgb-fe-note
+- 149-nested-es/049-xgb-fe-core
+- 149-nested-es/050-xgb-fe-deep
+- 149-nested-es/090-xgb-fe-fourier
+- 149-nested-es/091-xgb-fe-emb
+- 149-nested-es/092-xgb-te-glmm
+- 149-nested-es/093-xgb-te-joint
+- 109-et-fe
+- 149-nested-es/110-hgb-fe
+- 149-nested-es/121-hgb-fe-l2
+- 149-nested-es/021-mlp-base
+- 149-nested-es/053-mlp-seedavg
+- 149-nested-es/055-tabm-base
+- 149-nested-es/082-tabm-k1
+- 149-nested-es/085-mlp-ple
+- 149-nested-es/057-dcn-base
+- 149-nested-es/061-deepfm-fix
+- 149-nested-es/051-mlp-fe-all
+- 149-nested-es/062-tabm-fe
+- 149-nested-es/068-realmlp-nols
+- 149-nested-es/083-tabm-fe-note
+- 020-lr-base
+- 026-knn-k200
+- 070-iforest
+- 073-ae-ratio
+- 052-lr-fe-keep
+- 104-ridge-fe
+- 107-svm-fe
+- 108-nb-fe
+- 111-svm-rbf-te
+- 064-knn-te
+- 076-iforest-fe
+- 119-lasso-fe
+- 106-enet-fe
+- 149-nested-es/136-cat-fe
+- 149-nested-es/137-cat-fe-td
+- 149-nested-es/138-xgb-fe-td
+- 149-nested-es/133-resnet-fe
+- 149-nested-es/134-mlpplr-fe
+- 149-nested-es/139-realmlp-raw
+- 135-qda-fe
+- 149-nested-es/143-xgb-orig-only
+- 149-nested-es/144-xgb-fe-band
+member_groups:
+  gbdt_raw:
+  - 149-nested-es/001-lgbm-base
+  - 149-nested-es/014-lgbm-esll
+  - 149-nested-es/015-xgb-esll
+  - 149-nested-es/016-cat-esll
+  - 149-nested-es/022-lgbm-shallow
+  - 149-nested-es/023-lgbm-deep
+  - 149-nested-es/024-xgb-deep
+  - 149-nested-es/025-cat-deep
+  - 149-nested-es/031-xgb-shallow
+  - 149-nested-es/032-cat-shallow
+  - 149-nested-es/143-xgb-orig-only
+  gbdt_fe:
+  - 149-nested-es/041-xgb-fe-all
+  - 149-nested-es/047-xgb-fe-noorig
+  - 149-nested-es/048-xgb-fe-note
+  - 149-nested-es/049-xgb-fe-core
+  - 149-nested-es/050-xgb-fe-deep
+  - 149-nested-es/090-xgb-fe-fourier
+  - 149-nested-es/091-xgb-fe-emb
+  - 149-nested-es/092-xgb-te-glmm
+  - 149-nested-es/093-xgb-te-joint
+  - 109-et-fe
+  - 149-nested-es/110-hgb-fe
+  - 149-nested-es/121-hgb-fe-l2
+  - 149-nested-es/136-cat-fe
+  - 149-nested-es/137-cat-fe-td
+  - 149-nested-es/138-xgb-fe-td
+  - 149-nested-es/144-xgb-fe-band
+  nn_raw:
+  - 149-nested-es/021-mlp-base
+  - 149-nested-es/053-mlp-seedavg
+  - 149-nested-es/055-tabm-base
+  - 149-nested-es/082-tabm-k1
+  - 149-nested-es/085-mlp-ple
+  - 149-nested-es/057-dcn-base
+  - 149-nested-es/061-deepfm-fix
+  - 149-nested-es/139-realmlp-raw
+  nn_fe:
+  - 149-nested-es/051-mlp-fe-all
+  - 149-nested-es/062-tabm-fe
+  - 149-nested-es/068-realmlp-nols
+  - 149-nested-es/083-tabm-fe-note
+  - 149-nested-es/133-resnet-fe
+  - 149-nested-es/134-mlpplr-fe
+  other_raw:
+  - 020-lr-base
+  - 026-knn-k200
+  - 070-iforest
+  - 073-ae-ratio
+  other_fe:
+  - 052-lr-fe-keep
+  - 104-ridge-fe
+  - 107-svm-fe
+  - 108-nb-fe
+  - 111-svm-rbf-te
+  - 064-knn-te
+  - 076-iforest-fe
+  - 119-lasso-fe
+  - 106-enet-fe
+  - 135-qda-fe
+metas:
+- name: lr_pool_l1
+  model:
+    type: lr
+    C: 0.01
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: resid_raw
+  raw: true
+  model:
+    type: xgb_resid
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.02
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: mlp_pool
+  model:
+    type: mlp
+    seeds: 3
+    params:
+      hidden:
+      - 64
+      - 32
+      dropout: 0.1
+      lr: 0.001
+      weight_decay: 0.0001
+      batch_size: 4096
+      max_epochs: 60
+      patience: 6
+- name: rank_pool
+  model:
+    type: rank_lr
+    params:
+      pairs_per_pos: 50
+      l2: 0.0001
+method: multi_meta
+C: 1.0
+meta_features:
+- digit
+meta_te:
+  cols:
+  - amount_usd
+  - hours_since_last_txn
+  - distance_from_home_km
+  - account_balance_usd
+  - velocity_score
+  - merchant_risk_score
+  - txn_count_last_24h
+  - cvv_retry_count
+  - prior_disputes
+  - customer_age
+  - card_age_months
+  - time_of_day_hour
+  - day_of_week
+  - merchant_category
+  - card_type
+  - auth_method
+  - channel
+  - device_type
+  smooth: 200
