@@ -1,0 +1,21 @@
+exp_id: 170-xgb-fe-daew
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 047에서 바꾼 것: features에 daew 그룹 추가 (병목 없는 넓은 잡음 제거 오토인코더의 은닉 활성값 주성분 32 + 컬럼별 복원 오차 24 + 컬럼별 가림 복원 오차 24 + 합 2, 타깃 미사용). 나머지 피처·target encoding·모델은 047과 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise, daew]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0

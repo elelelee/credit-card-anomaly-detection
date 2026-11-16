@@ -877,6 +877,121 @@ def _resid2(df, cat_cols):
     return _cached("resid2_v1", df, build), []
 
 
+def _dae_inputs(df):
+    """DAE 입력 행렬과 열 → 원본 컬럼 번호. 수치 13개는 순위 → 정규 점수, bool은 ±1, 범주는 표준화한 원-핫(`_dae_embed`와 같은 표현)."""
+    from scipy.stats import norm, rankdata
+
+    cols, gid, names = [], [], []
+    for c in CONT + INT_COLS:
+        cols.append(norm.ppf(rankdata(df[c].to_numpy(np.float64)) / (len(df) + 1))[:, None])
+        gid.append(len(names))
+        names.append(c)
+    for c in BOOL_COLS:
+        cols.append((df[c].to_numpy(np.float64) * 2 - 1)[:, None])
+        gid.append(len(names))
+        names.append(c)
+    for c in CATS:
+        oh = np.eye(len(df[c].cat.categories))[df[c].cat.codes.to_numpy()]
+        cols.append((oh - oh.mean(0)) / oh.std(0))
+        gid += [len(names)] * oh.shape[1]
+        names.append(c)
+    return np.hstack(cols).astype(np.float32), np.array(gid), names
+
+
+def _daew(df, cat_cols, width=1024, epochs=30, swap=0.15, n_pc=32, seed=0):
+    """병목이 없는 넓은 잡음 제거 오토인코더의 표현. 타깃을 쓰지 않고 train+test로 한 번 학습한다.
+
+    `emb`의 `dae_*`는 병목 16차원이라 열 사이 관계 대부분을 눌러 버렸다(`091`). 여기서는 은닉층을 입력(54)보다 훨씬 넓게
+    (width × 3층) 두고 좁히지 않는다. 입력 칸의 15%를 다른 행의 값으로 바꿔 넣고 원래 값을 복원시키는 것은 같다.
+    - `dw_pc<i>`: 세 은닉층 활성값(3 × width 차원)을 이은 것의 주성분 n_pc개. 활성값 전체는 100만 행에 12GB라 열로 둘 수 없다
+    - `dwe_<컬럼>`: 입력을 그대로 넣었을 때 그 컬럼의 복원 오차
+    - `dwm_<컬럼>`: 그 컬럼만 다른 행의 값으로 가리고 나머지로 복원했을 때의 오차 — '나머지 23개로 이 값을 얼마나 못 맞히는가'
+    - `dw_err`, `dwm_sum`: 위 둘의 행 합
+    """
+    def build():
+        import torch
+
+        Xn, gid, names = _dae_inputs(df)
+        dev = "cuda" if torch.cuda.is_available() else "cpu"
+        torch.manual_seed(seed)
+        gen = torch.Generator(device=dev).manual_seed(seed)
+        X = torch.tensor(Xn, device=dev)
+        gid_t = torch.tensor(gid, device=dev)
+        D, n, G = X.shape[1], len(X), len(names)
+        layers = torch.nn.ModuleList([torch.nn.Linear(D if i == 0 else width, width) for i in range(3)]).to(dev)
+        out = torch.nn.Linear(width, D).to(dev)
+
+        def hidden(x):
+            hs = []
+            for lin in layers:
+                x = torch.relu(lin(x))
+                hs.append(x)
+            return hs
+
+        params = list(layers.parameters()) + list(out.parameters())
+        opt = torch.optim.Adam(params, lr=1e-3)
+        steps = epochs * ((n + 2047) // 2048)
+        sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=2e-3, total_steps=steps)
+        for ep in range(epochs):
+            perm, tot = torch.randperm(n, device=dev, generator=gen), 0.0
+            for i in range(0, n, 2048):
+                xb = X[perm[i:i + 2048]]
+                other = X[torch.randint(0, n, (len(xb),), device=dev, generator=gen)]
+                mask = (torch.rand(len(xb), G, device=dev, generator=gen) < swap)[:, gid_t]
+                loss = ((out(hidden(torch.where(mask, other, xb))[-1]) - xb) ** 2).mean()
+                opt.zero_grad()
+                loss.backward()
+                opt.step()
+                sched.step()
+                tot += loss.item() * len(xb)
+            if ep % 5 == 4 or ep == epochs - 1:
+                print(f"  daew: epoch {ep + 1}/{epochs} 복원 오차 {tot / n:.4f}", flush=True)
+        f = {}
+        B = 50_000
+        with torch.no_grad():
+            # 1) 활성값의 평균·공분산을 모아 주성분을 구한다
+            H = 3 * width
+            sm, cov = torch.zeros(H, dtype=torch.float64, device=dev), torch.zeros(H, H, dtype=torch.float64, device=dev)
+            for i in range(0, n, B):
+                h = torch.cat(hidden(X[i:i + B]), dim=1).double()
+                sm += h.sum(0)
+                cov += h.T @ h
+            mean = sm / n
+            cov = cov / n - torch.outer(mean, mean)
+            val, vec = torch.linalg.eigh(cov)
+            top = torch.argsort(val, descending=True)[:n_pc]
+            W = vec[:, top].float()
+            share = (val[top] / val.clamp(min=0).sum()).cpu().numpy()
+            print(f"  daew: 주성분 {n_pc}개 설명 분산 {share.sum():.3f} (첫 5개 {np.round(share[:5], 3).tolist()})", flush=True)
+            # 2) 주성분 점수와 컬럼별 복원 오차
+            pcs, err = [], []
+            onehot = torch.nn.functional.one_hot(gid_t, G).float()          # (D, G): 열 → 원본 컬럼
+            width_g = onehot.sum(0)
+            for i in range(0, n, B):
+                hs = hidden(X[i:i + B])
+                pcs.append(((torch.cat(hs, dim=1) - mean.float()) @ W).cpu().numpy())
+                err.append((((out(hs[-1]) - X[i:i + B]) ** 2) @ onehot / width_g).cpu().numpy())
+            pcs, err = np.concatenate(pcs), np.concatenate(err)
+            # 3) 한 컬럼씩 가리고 복원한 오차
+            masked = np.empty((n, G), np.float32)
+            for g in range(G):
+                cols_g = gid_t == g
+                for i in range(0, n, B):
+                    xb = X[i:i + B]
+                    other = X[torch.randint(0, n, (len(xb),), device=dev, generator=gen)]
+                    rec = out(hidden(torch.where(cols_g, other, xb))[-1])
+                    masked[i:i + B, g] = ((rec - xb)[:, cols_g] ** 2).mean(1).cpu().numpy()
+        for k in range(n_pc):
+            f[f"dw_pc{k}"] = pcs[:, k]
+        for g, c in enumerate(names):
+            f[f"dwe_{S.get(c, c)}"] = err[:, g]
+            f[f"dwm_{S.get(c, c)}"] = masked[:, g]
+        f["dw_err"], f["dwm_sum"] = err.sum(1), masked.sum(1)
+        return _frame(f, df.index)
+
+    return _cached("daew_v1", df, build), []
+
+
 def _origx(df, cat_cols):
     """`orig` 그룹에서 원본 데이터의 라벨을 쓰지 않는 열만: 값이 원본에 있는가·원본에서의 등장 횟수·대회/원본 밀도 비·원본 행처럼 보이는 정도.
 
@@ -892,7 +1007,7 @@ GROUPS = {"ratio": _ratio, "freq": _freq, "catcombo": _catcombo, "digit": _digit
           "digit_all": _digit_all, "digitx": _digitx, "arith": _arith, "cyc": _cyc, "flag": _flag,
           "count": _count, "orig": _orig, "grpstat": _grpstat, "resid": _resid, "unsup": _unsup,
           "rowstat": _rowstat, "noise": _noise, "fourier": _fourier, "emb": _emb,
-          "pmi": _pmi, "gap": _gap, "latent": _latent, "resid2": _resid2, "origx": _origx}
+          "pmi": _pmi, "gap": _gap, "latent": _latent, "resid2": _resid2, "origx": _origx, "daew": _daew}
 
 
 # ---------------------------------------------------------------- target encoding용 키
