@@ -22,6 +22,7 @@ GBDT는 fold 평균 피처 중요도(gain)를 importance.csv로 남기고, 그�
 학습 행 config 키:
 - train_rows: orig — 원본 데이터 행만 학습한다 (data: train+orig와 함께)
 - train_rows: {ref: <exp_id>, top: q} — 기준 실험 OOF 상위 q 구간의 행만 학습하고, 출력은 구간 안 순서만 바꾼 기준 예측 (run_seed)
+  train_rows.apply: q2 — 순서를 바꾸는 구간만 더 좁은 상위 q2로 (학습은 상위 q)
 """
 import json
 import sys
@@ -376,6 +377,7 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
       출력은 기준 실험의 확률을 그대로 쓰되, 구간 안의 행들끼리만 이 모델의 점수 순으로 값을 다시 배정한다.
       구간 밖 순서와 확률 분포는 기준 실험과 같으므로 기준 대비 차이는 구간 안 순서에서만 나온다.
       학습 행을 고를 때 쓰는 기준 OOF는 다른 fold 라벨로 학습한 모델의 예측이라, 2단계 스태킹과 같은 정도의 간접 의존이 있다
+      apply: q2 (q2 <= q) — 순서를 바꾸는 구간을 학습 구간보다 좁은 상위 q2로 둔다. 학습은 넓게, 적용은 좁게
     """
     rows = cfg.get("train_rows")
     if rows == "orig" and te is not None:
@@ -386,6 +388,10 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
     band = None
     if isinstance(rows, dict):
         band, band_te, ref_oof, ref_pred = _band_rows(rows, int((fold >= 0).sum()))
+        app, app_te = band, band_te
+        if "apply" in rows:
+            assert float(rows["apply"]) <= float(rows["top"]), "적용 구간은 학습 구간 안에 있어야 한다"
+            app, app_te, _, _ = _band_rows({"ref": rows["ref"], "top": rows["apply"]}, len(ref_oof))
         band = np.r_[band, np.zeros(len(X) - len(band), bool)]
     fold_auc, iters, fold_curves, gains, band_auc = [], [], [], [], []
     t0 = time.time()
@@ -423,16 +429,23 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
     if band is not None:  # 구간 안 순서만 바꾼 전체 예측으로 바꾼다
         n = len(ref_oof)
         full = ref_oof.copy()
+        app_auc = []
         for k in range(n_folds):
-            full = _reorder(full, oof[:n], np.flatnonzero(band[:n] & (fold[:n] == k)))
+            idx = np.flatnonzero(app & (fold[:n] == k))
+            app_auc.append((competition_metric(y[idx], ref_oof[idx]), competition_metric(y[idx], oof[idx])))
+            full = _reorder(full, oof[:n], idx)
         oof = np.r_[full, oof[n:]]
-        pred = _reorder(ref_pred, pred, np.flatnonzero(band_te))
+        pred = _reorder(ref_pred, pred, np.flatnonzero(app_te))
         fold_auc = [competition_metric(y[:n][fold[:n] == k], full[fold[:n] == k]) for k in range(n_folds)]
         if info is not None:
             info["band"] = dict(ref=rows["ref"], top=float(rows["top"]), n_test=int(band_te.sum()),
                                 ref_band_auc=[round(a[0], 5) for a in band_auc],
                                 band_auc=[round(a[1], 5) for a in band_auc],
                                 n_train_rows=[a[2] for a in band_auc], n_valid_rows=[a[3] for a in band_auc])
+            if "apply" in rows:
+                info["band"].update(apply=float(rows["apply"]), n_test_apply=int(app_te.sum()),
+                                    ref_apply_auc=[round(a[0], 5) for a in app_auc],
+                                    apply_auc=[round(a[1], 5) for a in app_auc])
     return oof, pred, fold_auc, iters, fold_curves, time.time() - t0, gains
 
 
