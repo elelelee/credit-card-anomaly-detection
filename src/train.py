@@ -42,6 +42,20 @@ from features import add_features, select_features  # noqa: E402
 from metric import competition_metric  # noqa: E402
 
 
+def _fill_num_nan(frames, cat_cols):
+    """pytabkit 신경망은 수치 열의 NaN을 받지 않는다. 학습 fold(frames[0]) 중앙값으로 채운다. NaN이 없으면 그대로 돌려준다."""
+    num = [c for c in frames[0].columns if c not in cat_cols]
+    if not any(f[num].isna().to_numpy().any() for f in frames):
+        return frames
+    med = frames[0][num].median()
+    out = []
+    for f in frames:
+        f = f.copy()
+        f[num] = f[num].fillna(med)
+        out.append(f)
+    return out
+
+
 def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
     """모델 1개를 학습하고 (valid 예측, test 예측, 사용한 트리 수, 학습 곡선)을 돌려준다.
 
@@ -194,6 +208,7 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
             return X.set_axis([str(c) for c in X.columns], axis=1)
 
         params.setdefault("val_metric_name", "cross_entropy")
+        X_tr, X_va, X_te = _fill_num_nan([X_tr, X_va, X_te], cat_cols)
         m = RealMLP_TD_Classifier(**params, random_state=seed, device="cuda", verbosity=0)
         m.fit(str_cols(X_tr), y_tr, X_val=str_cols(X_va), y_val=y_va, cat_col_names=[str(c) for c in cat_cols])
         stop = m.fit_params_["stop_epoch"][params["val_metric_name"]]
@@ -231,6 +246,7 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         if es_metric != "logloss":  # 곡선 제목·기록이 실제 기준과 어긋나지 않게 config에 logloss를 적게 한다
             raise ValueError("pytabkit은 early_stopping_metric logloss만 지원한다 (val_metric_name cross_entropy)")
         params.setdefault("val_metric_name", "cross_entropy")
+        X_tr, X_va, X_te = _fill_num_nan([X_tr, X_va, X_te], cat_cols)
         ckpt = tempfile.mkdtemp(prefix="rtdl_")
         for n in names:
             setattr(rtdl_resnet, n, with_auc(made[n]))

@@ -1,0 +1,22 @@
+exp_id: 171-realmlp-cknn
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 068에서 이것만 변경: class_knn 없음 → 기본값 (클래스 조건부 이웃 거리 18열 cknn_*, 122열 → 140열). 모델 설정과 나머지 입력(047 중요도 표로 고른 122열)은 068과 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+class_knn: {}
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+  also:
+    - {from: exp/158-xgb-fe-cknn/importance.csv, groups: [cknn], always: [cknn]}   # 열 목록에 18열 전부를 올린다 (값은 class_knn이 fold마다 붙인다)
+seeds: [42]
+model:
+  type: realmlp          # src/train.py. 나머지는 pytabkit RealMLP_TD 기본값
+  params:
+    n_epochs: 24           # 기본 256은 56만 행에서 너무 길다. 학습률 스케줄이 이 길이에 맞춰진다
+    batch_size: 1024       # 기본 256
+    val_metric_name: cross_entropy   # 검증 fold logloss로 best epoch 선택
+    use_ls: false          # pytabkit 권고: AUC·logloss 지표에서는 label smoothing을 끈다
