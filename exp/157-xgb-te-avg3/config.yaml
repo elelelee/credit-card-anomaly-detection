@@ -1,0 +1,22 @@
+exp_id: 157-xgb-te-avg3
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 047에서 바꾼 것: target_enc.valid full → avg3 (검증·test 행의 인코딩을 4개 fold 사기율 → 3개 fold 조합 4가지의 평균). 나머지 피처·target encoding·모델은 047과 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  valid: avg3
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0

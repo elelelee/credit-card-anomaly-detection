@@ -1,0 +1,23 @@
+exp_id: 159-xgb-fe-prune
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 047에서 바꾼 것: feature_keep 없음 → 047 중요도 표에서 난수 열보다 gain이 크고 5개 fold 모두에서 쓰인 열 + 원본 24개만. 나머지 피처·target encoding·모델은 047과 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0

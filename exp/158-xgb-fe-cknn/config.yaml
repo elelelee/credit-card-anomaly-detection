@@ -1,0 +1,22 @@
+exp_id: 158-xgb-fe-cknn
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 047에서 바꾼 것: class_knn 없음 → 기본값 (클래스 조건부 이웃 거리 18열 cknn_*, fold 규칙은 target encoding과 같다). 나머지 피처·target encoding·모델은 047과 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+class_knn: {}
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
