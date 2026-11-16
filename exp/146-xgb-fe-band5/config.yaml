@@ -1,0 +1,25 @@
+exp_id: 146-xgb-fe-band5
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 144에서 이것만 변경: 구간 상위 30% → 5%(약 3.5만 행, 사기율 24%). 144는 047 순위 상위 3% 안에서는 순서를 낫게 했고([0.97,0.99) AUC 0.631 → 0.644,
+# [0.99,1] 0.755 → 0.774) 0.7~0.9 구간에서는 나쁘게 했다(0.645 → 0.634). 전용 모델을 그 위쪽 구간에만 쓴다
+data: train
+train_rows:
+  ref: 047-xgb-fe-noorig
+  top: 0.05
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0

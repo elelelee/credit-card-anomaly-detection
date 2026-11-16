@@ -18,6 +18,10 @@ seed_avg: true면 대표값이 모든 seed의 확률 평균이다 (예측 잡음
 - feature_keep: {from: exp/<exp_id>/importance.csv, ...} — 그 중요도 표에서 고른 피처만 쓴다 (src/features.py select_features)
   feature_keep.also: [{from: ..., groups: [...]}] — 다른 실험의 중요도 표에서 같은 규칙으로 고른 열을 더한다
 GBDT는 fold 평균 피처 중요도(gain)를 importance.csv로 남기고, 그룹별 비중을 metrics.json에 적는다.
+
+학습 행 config 키:
+- train_rows: orig — 원본 데이터 행만 학습한다 (data: train+orig와 함께)
+- train_rows: {ref: <exp_id>, top: q} — 기준 실험 OOF 상위 q 구간의 행만 학습하고, 출력은 구간 안 순서만 바꾼 기준 예측 (run_seed)
 """
 import json
 import sys
@@ -347,12 +351,43 @@ def _logloss(y, p):
     return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
 
 
-def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None):
-    """te: NestedTE. 있으면 fold마다 target encoding 열을 다시 계산해 붙인다. keep: 남길 열 이름 집합."""
+def _band_rows(rows, n_train):
+    """train_rows {ref, top}: 기준 실험 OOF 확률이 상위 top 비율에 드는 행. (train 마스크, test 마스크, 기준 oof, 기준 pred)."""
+    ref_oof = np.load(ROOT / "exp" / rows["ref"] / "oof.npy").astype(np.float64)
+    ref_pred = np.load(ROOT / "exp" / rows["ref"] / "pred.npy").astype(np.float64)
+    assert len(ref_oof) == n_train, "기준 실험의 OOF 길이가 대회 train 행 수와 다르다"
+    cut = float(np.quantile(ref_oof, 1 - float(rows["top"])))
+    return ref_oof >= cut, ref_pred >= cut, ref_oof, ref_pred
+
+
+def _reorder(ref, score, idx):
+    """idx 행들이 가진 기준 확률 값 집합은 그대로 두고, 순서만 score 순으로 다시 배정한다."""
+    out = ref.copy()
+    out[idx[np.argsort(score[idx], kind="stable")]] = np.sort(ref[idx])
+    return out
+
+
+def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=None):
+    """te: NestedTE. 있으면 fold마다 target encoding 열을 다시 계산해 붙인다. keep: 남길 열 이름 집합.
+
+    train_rows (config, 없으면 fold 밖 행 전부):
+    - orig: 원본 데이터 행(fold -1)만 학습한다. 검증·OOF는 대회 행 그대로 (data: train+orig와 함께 쓴다)
+    - {ref: <exp_id>, top: q}: 기준 실험 OOF 확률 상위 q 구간의 행만 학습·검증한다(어려운 구간 전용 모델).
+      출력은 기준 실험의 확률을 그대로 쓰되, 구간 안의 행들끼리만 이 모델의 점수 순으로 값을 다시 배정한다.
+      구간 밖 순서와 확률 분포는 기준 실험과 같으므로 기준 대비 차이는 구간 안 순서에서만 나온다.
+      학습 행을 고를 때 쓰는 기준 OOF는 다른 fold 라벨로 학습한 모델의 예측이라, 2단계 스태킹과 같은 정도의 간접 의존이 있다
+    """
+    rows = cfg.get("train_rows")
+    if rows == "orig" and te is not None:
+        raise ValueError("train_rows orig는 대회 라벨로 만든 target encoding과 함께 쓰지 않는다")
     n_folds = int(fold.max()) + 1
     oof = np.zeros(len(X), dtype=np.float64)
     pred = np.zeros(len(X_te), dtype=np.float64)
-    fold_auc, iters, fold_curves, gains = [], [], [], []
+    band = None
+    if isinstance(rows, dict):
+        band, band_te, ref_oof, ref_pred = _band_rows(rows, int((fold >= 0).sum()))
+        band = np.r_[band, np.zeros(len(X) - len(band), bool)]
+    fold_auc, iters, fold_curves, gains, band_auc = [], [], [], [], []
     t0 = time.time()
     for k in range(n_folds):
         tr_idx, va_idx = np.where(fold != k)[0], np.where(fold == k)[0]
@@ -363,6 +398,12 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None):
             X_va = pd.concat([X_va.reset_index(drop=True), T_va], axis=1)
             X_te_k = pd.concat([X_te, T_te], axis=1)
             del T_tr, T_va, T_te
+        sel_tr = (fold[tr_idx] == -1) if rows == "orig" else band[tr_idx] if band is not None else None
+        if sel_tr is not None:
+            X_tr, tr_idx = X_tr.iloc[np.flatnonzero(sel_tr)], tr_idx[sel_tr]
+        if band is not None:
+            sel_va = band[va_idx]
+            X_va, va_idx = X_va.iloc[np.flatnonzero(sel_va)], va_idx[sel_va]
         out = {}
         p_va, p_te, it, cv = fit_predict(cfg["model"], seed, X_tr, y[tr_idx], X_va, y[va_idx], X_te_k, cat_cols,
                                          out=out)
@@ -373,7 +414,25 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None):
         iters.append(it)
         fold_curves.append(cv)
         gains.append(out.get("gain"))
-        print(f"  seed {seed} fold {k}: AUC {fold_auc[-1]:.5f} · iters {it} · {time.time() - t0:.0f}s", flush=True)
+        msg = f"  seed {seed} fold {k}: AUC {fold_auc[-1]:.5f}"
+        if band is not None:
+            band_auc.append((competition_metric(y[va_idx], ref_oof[va_idx]), fold_auc[-1], len(tr_idx), len(va_idx)))
+            msg = (f"  seed {seed} fold {k}: 구간 AUC 기준 {band_auc[-1][0]:.5f} → {fold_auc[-1]:.5f} "
+                   f"(학습 {len(tr_idx):,}행 · 검증 {len(va_idx):,}행)")
+        print(f"{msg} · iters {it} · {time.time() - t0:.0f}s", flush=True)
+    if band is not None:  # 구간 안 순서만 바꾼 전체 예측으로 바꾼다
+        n = len(ref_oof)
+        full = ref_oof.copy()
+        for k in range(n_folds):
+            full = _reorder(full, oof[:n], np.flatnonzero(band[:n] & (fold[:n] == k)))
+        oof = np.r_[full, oof[n:]]
+        pred = _reorder(ref_pred, pred, np.flatnonzero(band_te))
+        fold_auc = [competition_metric(y[:n][fold[:n] == k], full[fold[:n] == k]) for k in range(n_folds)]
+        if info is not None:
+            info["band"] = dict(ref=rows["ref"], top=float(rows["top"]), n_test=int(band_te.sum()),
+                                ref_band_auc=[round(a[0], 5) for a in band_auc],
+                                band_auc=[round(a[1], 5) for a in band_auc],
+                                n_train_rows=[a[2] for a in band_auc], n_valid_rows=[a[3] for a in band_auc])
     return oof, pred, fold_auc, iters, fold_curves, time.time() - t0, gains
 
 
@@ -433,8 +492,10 @@ def main(config_path):
     seed_avg = bool(cfg.get("seed_avg", False))
     runs, imp, saved = [], None, None
     oof_sum, pred_sum = 0.0, 0.0
+    info = {}
     for s in seeds:
-        oof, pred, fold_auc, iters, fold_curves, sec, gains = run_seed(cfg, s, X, y, fold, X_te, cat_cols, te, keep)
+        oof, pred, fold_auc, iters, fold_curves, sec, gains = run_seed(cfg, s, X, y, fold, X_te, cat_cols, te, keep,
+                                                                       info if s == seeds[0] else None)
         oof = oof[:n]
         oof_sum, pred_sum = oof_sum + oof, pred_sum + pred
         auc = competition_metric(y[:n], oof)
@@ -485,6 +546,7 @@ def main(config_path):
     )
     if seed_avg:
         metrics["seed_avg"] = len(seeds)
+    metrics.update(info)
     if imp is not None:
         metrics["n_features"] = len(imp)
         metrics["group_gain_share"] = {g: round(float(v), 5) for g, v in

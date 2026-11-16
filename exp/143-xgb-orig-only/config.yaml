@@ -1,0 +1,21 @@
+exp_id: 143-xgb-orig-only
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 037에서 이것만 변경: 학습 행 대회 train+원본 → 원본 20,000행만 (train_rows: orig). 검증·OOF·early stopping은 대회 fold 행 그대로
+# 스태킹 멤버: 대회 라벨을 학습에 쓰지 않는 유일한 지도 학습 멤버. 원본 라벨은 041·048의 orig 그룹(orig_model_pred 등)으로만 들어가 있다
+data: train+orig
+train_rows: orig
+features: raw
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0

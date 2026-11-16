@@ -1,0 +1,25 @@
+exp_id: 144-xgb-fe-band
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 047에서 이것만 변경: 학습·early stopping 행을 047 OOF 상위 30% 구간(약 21만 행, 사기율 5.3%)으로 (train_rows). 출력은 047 확률에서 구간 안 순서만 이 모델로 바꾼 것
+# 047에서 순서가 틀린 쌍(음성 > 사기) 중 61%가 두 행 모두 상위 30% 안에 있다. 쉬운 음성 70%를 빼고 구간 안 구분에만 모델 용량을 쓴다
+train_rows:
+  ref: 047-xgb-fe-noorig
+  top: 0.3
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
