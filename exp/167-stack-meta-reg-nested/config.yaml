@@ -1,42 +1,42 @@
-exp_id: 151-stack-meta-reg-nested
+exp_id: 167-stack-meta-reg-nested
 pipeline: 01-gbdt
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
-# 132에서 이것만 변경: 1단계 후보 중 검증 fold로 멈춤 시점을 정하던 멤버 32개를 nested 판(149-nested-es, es_holdout 0.1)으로 바꾼다.
+# 132에서 이것만 변경: 1단계 후보 중 검증 fold로 멈춤 시점을 정하던 멤버 32개를 nested 판(165-nested-es, es_holdout 0.1)으로 바꾼다.
 # 나머지 14개(조기 종료 없음)와 메타·3단계 설정은 132과 같다. 재사용 없이 다시 학습한다
 members:
-- 149-nested-es/001-lgbm-base
-- 149-nested-es/014-lgbm-esll
-- 149-nested-es/015-xgb-esll
-- 149-nested-es/016-cat-esll
-- 149-nested-es/022-lgbm-shallow
-- 149-nested-es/023-lgbm-deep
-- 149-nested-es/024-xgb-deep
-- 149-nested-es/025-cat-deep
-- 149-nested-es/031-xgb-shallow
-- 149-nested-es/032-cat-shallow
-- 149-nested-es/041-xgb-fe-all
-- 149-nested-es/047-xgb-fe-noorig
-- 149-nested-es/048-xgb-fe-note
-- 149-nested-es/049-xgb-fe-core
-- 149-nested-es/050-xgb-fe-deep
-- 149-nested-es/090-xgb-fe-fourier
-- 149-nested-es/091-xgb-fe-emb
-- 149-nested-es/092-xgb-te-glmm
-- 149-nested-es/093-xgb-te-joint
+- 165-nested-es/001-lgbm-base
+- 165-nested-es/014-lgbm-esll
+- 165-nested-es/015-xgb-esll
+- 165-nested-es/016-cat-esll
+- 165-nested-es/022-lgbm-shallow
+- 165-nested-es/023-lgbm-deep
+- 165-nested-es/024-xgb-deep
+- 165-nested-es/025-cat-deep
+- 165-nested-es/031-xgb-shallow
+- 165-nested-es/032-cat-shallow
+- 165-nested-es/041-xgb-fe-all
+- 165-nested-es/047-xgb-fe-noorig
+- 165-nested-es/048-xgb-fe-note
+- 165-nested-es/049-xgb-fe-core
+- 165-nested-es/050-xgb-fe-deep
+- 165-nested-es/090-xgb-fe-fourier
+- 165-nested-es/091-xgb-fe-emb
+- 165-nested-es/092-xgb-te-glmm
+- 165-nested-es/093-xgb-te-joint
 - 109-et-fe
-- 149-nested-es/110-hgb-fe
-- 149-nested-es/121-hgb-fe-l2
-- 149-nested-es/021-mlp-base
-- 149-nested-es/053-mlp-seedavg
-- 149-nested-es/055-tabm-base
-- 149-nested-es/082-tabm-k1
-- 149-nested-es/085-mlp-ple
-- 149-nested-es/057-dcn-base
-- 149-nested-es/061-deepfm-fix
-- 149-nested-es/051-mlp-fe-all
-- 149-nested-es/062-tabm-fe
-- 149-nested-es/068-realmlp-nols
-- 149-nested-es/083-tabm-fe-note
+- 165-nested-es/110-hgb-fe
+- 165-nested-es/121-hgb-fe-l2
+- 165-nested-es/021-mlp-base
+- 165-nested-es/053-mlp-seedavg
+- 165-nested-es/055-tabm-base
+- 165-nested-es/082-tabm-k1
+- 165-nested-es/085-mlp-ple
+- 165-nested-es/057-dcn-base
+- 165-nested-es/061-deepfm-fix
+- 165-nested-es/051-mlp-fe-all
+- 165-nested-es/062-tabm-fe
+- 165-nested-es/068-realmlp-nols
+- 165-nested-es/083-tabm-fe-note
 - 020-lr-base
 - 026-knn-k200
 - 070-iforest
@@ -52,42 +52,42 @@ members:
 - 106-enet-fe
 member_groups:
   gbdt_raw:
-  - 149-nested-es/001-lgbm-base
-  - 149-nested-es/014-lgbm-esll
-  - 149-nested-es/015-xgb-esll
-  - 149-nested-es/016-cat-esll
-  - 149-nested-es/022-lgbm-shallow
-  - 149-nested-es/023-lgbm-deep
-  - 149-nested-es/024-xgb-deep
-  - 149-nested-es/025-cat-deep
-  - 149-nested-es/031-xgb-shallow
-  - 149-nested-es/032-cat-shallow
+  - 165-nested-es/001-lgbm-base
+  - 165-nested-es/014-lgbm-esll
+  - 165-nested-es/015-xgb-esll
+  - 165-nested-es/016-cat-esll
+  - 165-nested-es/022-lgbm-shallow
+  - 165-nested-es/023-lgbm-deep
+  - 165-nested-es/024-xgb-deep
+  - 165-nested-es/025-cat-deep
+  - 165-nested-es/031-xgb-shallow
+  - 165-nested-es/032-cat-shallow
   gbdt_fe:
-  - 149-nested-es/041-xgb-fe-all
-  - 149-nested-es/047-xgb-fe-noorig
-  - 149-nested-es/048-xgb-fe-note
-  - 149-nested-es/049-xgb-fe-core
-  - 149-nested-es/050-xgb-fe-deep
-  - 149-nested-es/090-xgb-fe-fourier
-  - 149-nested-es/091-xgb-fe-emb
-  - 149-nested-es/092-xgb-te-glmm
-  - 149-nested-es/093-xgb-te-joint
+  - 165-nested-es/041-xgb-fe-all
+  - 165-nested-es/047-xgb-fe-noorig
+  - 165-nested-es/048-xgb-fe-note
+  - 165-nested-es/049-xgb-fe-core
+  - 165-nested-es/050-xgb-fe-deep
+  - 165-nested-es/090-xgb-fe-fourier
+  - 165-nested-es/091-xgb-fe-emb
+  - 165-nested-es/092-xgb-te-glmm
+  - 165-nested-es/093-xgb-te-joint
   - 109-et-fe
-  - 149-nested-es/110-hgb-fe
-  - 149-nested-es/121-hgb-fe-l2
+  - 165-nested-es/110-hgb-fe
+  - 165-nested-es/121-hgb-fe-l2
   nn_raw:
-  - 149-nested-es/021-mlp-base
-  - 149-nested-es/053-mlp-seedavg
-  - 149-nested-es/055-tabm-base
-  - 149-nested-es/082-tabm-k1
-  - 149-nested-es/085-mlp-ple
-  - 149-nested-es/057-dcn-base
-  - 149-nested-es/061-deepfm-fix
+  - 165-nested-es/021-mlp-base
+  - 165-nested-es/053-mlp-seedavg
+  - 165-nested-es/055-tabm-base
+  - 165-nested-es/082-tabm-k1
+  - 165-nested-es/085-mlp-ple
+  - 165-nested-es/057-dcn-base
+  - 165-nested-es/061-deepfm-fix
   nn_fe:
-  - 149-nested-es/051-mlp-fe-all
-  - 149-nested-es/062-tabm-fe
-  - 149-nested-es/068-realmlp-nols
-  - 149-nested-es/083-tabm-fe-note
+  - 165-nested-es/051-mlp-fe-all
+  - 165-nested-es/062-tabm-fe
+  - 165-nested-es/068-realmlp-nols
+  - 165-nested-es/083-tabm-fe-note
   other_raw:
   - 020-lr-base
   - 026-knn-k200
@@ -106,28 +106,28 @@ member_groups:
 metas:
 - name: lr_069
   members:
-  - 149-nested-es/014-lgbm-esll
-  - 149-nested-es/015-xgb-esll
-  - 149-nested-es/016-cat-esll
+  - 165-nested-es/014-lgbm-esll
+  - 165-nested-es/015-xgb-esll
+  - 165-nested-es/016-cat-esll
   - 020-lr-base
-  - 149-nested-es/021-mlp-base
-  - 149-nested-es/022-lgbm-shallow
-  - 149-nested-es/023-lgbm-deep
-  - 149-nested-es/024-xgb-deep
-  - 149-nested-es/025-cat-deep
+  - 165-nested-es/021-mlp-base
+  - 165-nested-es/022-lgbm-shallow
+  - 165-nested-es/023-lgbm-deep
+  - 165-nested-es/024-xgb-deep
+  - 165-nested-es/025-cat-deep
   - 026-knn-k200
-  - 149-nested-es/031-xgb-shallow
-  - 149-nested-es/032-cat-shallow
-  - 149-nested-es/041-xgb-fe-all
-  - 149-nested-es/047-xgb-fe-noorig
-  - 149-nested-es/048-xgb-fe-note
-  - 149-nested-es/049-xgb-fe-core
-  - 149-nested-es/050-xgb-fe-deep
-  - 149-nested-es/051-mlp-fe-all
+  - 165-nested-es/031-xgb-shallow
+  - 165-nested-es/032-cat-shallow
+  - 165-nested-es/041-xgb-fe-all
+  - 165-nested-es/047-xgb-fe-noorig
+  - 165-nested-es/048-xgb-fe-note
+  - 165-nested-es/049-xgb-fe-core
+  - 165-nested-es/050-xgb-fe-deep
+  - 165-nested-es/051-mlp-fe-all
   - 052-lr-fe-keep
-  - 149-nested-es/053-mlp-seedavg
-  - 149-nested-es/062-tabm-fe
-  - 149-nested-es/068-realmlp-nols
+  - 165-nested-es/053-mlp-seedavg
+  - 165-nested-es/062-tabm-fe
+  - 165-nested-es/068-realmlp-nols
   model:
     type: lr
     C: 1.0

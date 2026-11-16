@@ -1,7 +1,7 @@
-exp_id: 149-nested-es/093-xgb-te-joint
+exp_id: 165-nested-es/093-xgb-te-joint
 pipeline: 01-gbdt
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
-# 149: exp/093-xgb-te-joint/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
+# 165: exp/093-xgb-te-joint/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
 es_holdout: 0.1
 data: train
 # 047에서 이것만 변경: target_enc.joint 추가 (주효과 키 49개를 한 모형에 넣은 가산 혼합 모형의 부분 효과 49열 + 합 1열 gj_*, src/target_enc.py JointGLMM). 기존 target encoding 146열은 그대로. 모델 설정은 047과 같다

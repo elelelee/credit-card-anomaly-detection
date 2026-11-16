@@ -1,7 +1,7 @@
-exp_id: 149-nested-es/136-cat-fe
+exp_id: 165-nested-es/136-cat-fe
 pipeline: 01-gbdt
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
-# 149: exp/136-cat-fe/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
+# 165: exp/136-cat-fe/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
 es_holdout: 0.1
 # 016-cat-esll에서 바꾼 것: 입력만 (원본 24개 → 047과 같은 파생 피처 + nested target encoding, 491열). 모델 설정은 016과 같다.
 # 지금 파생 피처 입력의 GBDT 멤버는 XGBoost(041~050·090~093)·HGB·ExtraTrees뿐이고, 대칭 트리(oblivious)인 CatBoost는 없다

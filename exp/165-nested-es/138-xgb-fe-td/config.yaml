@@ -1,7 +1,7 @@
-exp_id: 149-nested-es/138-xgb-fe-td
+exp_id: 165-nested-es/138-xgb-fe-td
 pipeline: 01-gbdt
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
-# 149: exp/138-xgb-fe-td/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
+# 165: exp/138-xgb-fe-td/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
 es_holdout: 0.1
 # 047에서 바꾼 것: XGBoost 설정을 pytabkit XGB_TD 기본값(메타 학습한 기본값)으로. 입력·early stopping 기준(logloss)은 047과 같다.
 # 047 대비 깊이 3 → 6, min_child_weight 5 → 5e-6, L2 1 → 0, 학습률 0.05 → 0.08, 행 0.8 → 0.65, 열은 트리마다 0.7 → 깊이마다 0.9, early stopping 200 → 300

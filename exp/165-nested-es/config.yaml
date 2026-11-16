@@ -1,8 +1,8 @@
-exp_id: 149-nested-es
+exp_id: 165-nested-es
 pipeline: 01-gbdt
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
 # 069·132·145 구조의 1단계 후보 중 검증 fold로 멈춤 시점을 정하던 멤버 41개를 es_holdout 0.1로 다시 학습한다.
-# 멤버마다 exp/149-nested-es/<원래 exp_id>/config.yaml (원래 config + es_holdout: 0.1). 144·147의 구간 기준은 nested 047
+# 멤버마다 exp/165-nested-es/<원래 exp_id>/config.yaml (원래 config + es_holdout: 0.1). 144·147의 구간 기준은 nested 047
 # 조기 종료가 없는 멤버(LR·SVM·KNN·NB·ExtraTrees·Isolation Forest·QDA)와 라벨 없이 재구성 오차로 멈추는 073 오토인코더는 원래 산출물을 그대로 쓴다
 es_holdout: 0.1
 members:

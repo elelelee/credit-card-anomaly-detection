@@ -1,7 +1,7 @@
-exp_id: 149-nested-es/091-xgb-fe-emb
+exp_id: 165-nested-es/091-xgb-fe-emb
 pipeline: 01-gbdt
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
-# 149: exp/091-xgb-fe-emb/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
+# 165: exp/091-xgb-fe-emb/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
 es_holdout: 0.1
 data: train
 # 047에서 이것만 변경: features에 emb 그룹 추가 (타깃을 보지 않는 임베딩 31열: 잡음 제거 오토인코더 병목 16 + 복원 오차, 토큰 동시 등장 8, 자릿수 동시 등장 6, src/features.py _emb). 모델 설정은 047과 같다

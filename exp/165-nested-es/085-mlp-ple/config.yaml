@@ -1,7 +1,7 @@
-exp_id: 149-nested-es/085-mlp-ple
+exp_id: 165-nested-es/085-mlp-ple
 pipeline: 03-nn
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
-# 149: exp/085-mlp-ple/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
+# 165: exp/085-mlp-ple/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
 es_holdout: 0.1
 data: train
 features: raw          # 원본 24개. 전처리는 021과 같다 (수치 19개 분위수 정규·표준화, 범주 5개 임베딩)

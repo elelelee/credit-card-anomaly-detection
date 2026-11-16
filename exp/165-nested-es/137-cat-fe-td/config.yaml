@@ -1,7 +1,7 @@
-exp_id: 149-nested-es/137-cat-fe-td
+exp_id: 165-nested-es/137-cat-fe-td
 pipeline: 01-gbdt
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
-# 149: exp/137-cat-fe-td/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
+# 165: exp/137-cat-fe-td/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
 es_holdout: 0.1
 # 136에서 바꾼 것: CatBoost 설정을 pytabkit CatBoost_TD 기본값(Holzmüller et al. 2024가 여러 데이터셋에서 메타 학습한 값)으로.
 # 136 대비 깊이 6 → 7, L2 3 → 1e-5, 행 샘플링(Bernoulli 0.9), 분할 점수 잡음 0.8, 원핫 상한 15, 잎 값 추정 1회, 구간 254, early stopping 300

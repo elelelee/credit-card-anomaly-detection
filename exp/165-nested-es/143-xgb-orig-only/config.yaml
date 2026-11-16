@@ -1,7 +1,7 @@
-exp_id: 149-nested-es/143-xgb-orig-only
+exp_id: 165-nested-es/143-xgb-orig-only
 pipeline: 01-gbdt
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
-# 149: exp/143-xgb-orig-only/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
+# 165: exp/143-xgb-orig-only/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
 es_holdout: 0.1
 # 037에서 이것만 변경: 학습 행 대회 train+원본 → 원본 20,000행만 (train_rows: orig). 검증·OOF·early stopping은 대회 fold 행 그대로
 # 스태킹 멤버: 대회 라벨을 학습에 쓰지 않는 유일한 지도 학습 멤버. 원본 라벨은 041·048의 orig 그룹(orig_model_pred 등)으로만 들어가 있다
