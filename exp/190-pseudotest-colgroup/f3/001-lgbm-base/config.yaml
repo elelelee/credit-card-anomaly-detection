@@ -1,0 +1,23 @@
+exp_id: 190-pseudotest-colgroup/f3/001-lgbm-base
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 190 진단: exp/165-nested-es/001-lgbm-base/config.yaml에서 pseudo_test_fold만 더함 — fold 3를 떼어 test 자리에 두고 나머지 4개 fold로 학습
+pseudo_test_fold: 3
+# 165: exp/001-lgbm-base/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
+es_holdout: 0.1
+data: train            # train | train+orig
+features: raw          # 원본 피처 24개 그대로 (문자열 5개는 category)
+seeds: [42, 43, 44]    # 첫 베이스라인: 변동폭 측정용 3-seed. 대표값은 42
+model:
+  type: lgbm
+  early_stopping_rounds: 200   # valid fold AUC 기준
+  params:
+    n_estimators: 5000
+    learning_rate: 0.05
+    num_leaves: 63
+    min_child_samples: 100
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+    n_jobs: 8

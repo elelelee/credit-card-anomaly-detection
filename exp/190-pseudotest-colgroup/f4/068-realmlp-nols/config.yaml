@@ -1,0 +1,24 @@
+exp_id: 190-pseudotest-colgroup/f4/068-realmlp-nols
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 190 진단: exp/165-nested-es/068-realmlp-nols/config.yaml에서 pseudo_test_fold만 더함 — fold 4를 떼어 test 자리에 두고 나머지 4개 fold로 학습
+pseudo_test_fold: 4
+# 165: exp/068-realmlp-nols/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
+es_holdout: 0.1
+data: train
+# 065에서 바꾼 것: use_ls true(라이브러리 기본, ls_eps 0.1) → false. 065는 label smoothing 상태로 검증 cross_entropy를 재 best epoch가 1~3에 몰렸다
+# 062 대비로는 model만 (TabM → RealMLP-TD, pytabkit). 입력은 062와 같다 — 047의 파생 피처·target encoding 중 고른 것 + 원본 24개 (122열)
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: realmlp          # src/train.py. 나머지는 pytabkit RealMLP_TD 기본값
+  params:
+    n_epochs: 24           # 기본 256은 56만 행에서 너무 길다. 학습률 스케줄이 이 길이에 맞춰진다
+    batch_size: 1024       # 기본 256
+    val_metric_name: cross_entropy   # 검증 fold logloss로 best epoch 선택
+    use_ls: false          # pytabkit 권고: AUC·logloss 지표에서는 label smoothing을 끈다

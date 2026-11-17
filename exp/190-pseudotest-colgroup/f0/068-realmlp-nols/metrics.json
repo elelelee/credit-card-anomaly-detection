@@ -1,0 +1,34 @@
+{
+  "exp_id": "190-pseudotest-colgroup/f0/068-realmlp-nols",
+  "oof_auc": 0.94837,
+  "fold_auc": [
+    0.94973,
+    0.95324,
+    0.94819,
+    0.94349
+  ],
+  "fold_std": 0.0035,
+  "minutes": 8.7,
+  "iters": [
+    11,
+    11,
+    5,
+    24
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94837,
+      "minutes": 8.7
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.9482,
+      0.93761,
+      0.95194,
+      0.9499
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "exp_id": "190-pseudotest-colgroup/f4/022-lgbm-shallow",
+  "oof_auc": 0.94734,
+  "fold_auc": [
+    0.94494,
+    0.94827,
+    0.95056,
+    0.94574
+  ],
+  "fold_std": 0.00221,
+  "minutes": 1.98,
+  "iters": [
+    834,
+    1064,
+    892,
+    1304
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94734,
+      "minutes": 1.98
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.95087,
+      0.94629,
+      0.94005,
+      0.9543
+    ]
+  },
+  "n_features": 24,
+  "group_gain_share": {
+    "raw": 1.0
+  },
+  "group_n_features": {
+    "raw": 24
+  }
+}

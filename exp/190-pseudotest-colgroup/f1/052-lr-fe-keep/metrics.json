@@ -1,0 +1,25 @@
+{
+  "exp_id": "190-pseudotest-colgroup/f1/052-lr-fe-keep",
+  "oof_auc": 0.94276,
+  "fold_auc": [
+    0.94102,
+    0.94963,
+    0.94266,
+    0.93804
+  ],
+  "fold_std": 0.00426,
+  "minutes": 1.5,
+  "iters": [
+    26,
+    21,
+    30,
+    30
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94276,
+      "minutes": 1.5
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "exp_id": "190-pseudotest-colgroup/f0/020-lr-base",
+  "oof_auc": 0.94453,
+  "fold_auc": [
+    0.94505,
+    0.94881,
+    0.94428,
+    0.94013
+  ],
+  "fold_std": 0.00308,
+  "minutes": 0.44,
+  "iters": [
+    22,
+    22,
+    24,
+    22
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94453,
+      "minutes": 0.44
+    }
+  ]
+}

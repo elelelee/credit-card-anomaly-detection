@@ -231,6 +231,10 @@ exp/*/*/ckpt/
 exp/*/*/*.npy
 exp/*/*/*.npz
 exp/*/*/*.log
+# 바깥 fold별로 멤버를 다시 학습한 진단(exp/<exp_id>/f<k>/<멤버>/)도 같은 규칙
+exp/*/*/*/*.npy
+exp/*/*/*/*.npz
+exp/*/*/*/*.log
 sub/
 # 스크립트로 똑같이 다시 만들 수 있는 산출물은 추적하지 않고 생성 코드만 둔다.
 # folds.csv: src/make_folds.py(StratifiedKFold 5, seed 42)로 재생성. 새로 클론하면 학습 전에 먼저 실행한다

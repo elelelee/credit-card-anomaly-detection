@@ -1,0 +1,25 @@
+exp_id: 190-pseudotest-colgroup/f3/174-colgroup-amt
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 190 진단: exp/174-xgb-fe-colgroup/amt/config.yaml에서 pseudo_test_fold만 더함 — fold 3를 떼어 test 자리에 두고 나머지 4개 fold로 학습
+pseudo_test_fold: 3
+# 165-nested-es/047-xgb-fe-noorig에서 이것만 변경: source_cols — 금액·가맹점 묶음과 이 묶음에서만 만들어진 열만 본다
+es_holdout: 0.1
+data: train
+source_cols: [amount_usd, account_balance_usd, merchant_risk_score, merchant_category, channel]
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0

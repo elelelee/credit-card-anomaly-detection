@@ -1,0 +1,41 @@
+{
+  "exp_id": "190-pseudotest-colgroup/f2/031-xgb-shallow",
+  "oof_auc": 0.94501,
+  "fold_auc": [
+    0.94434,
+    0.94813,
+    0.94632,
+    0.94124
+  ],
+  "fold_std": 0.00256,
+  "minutes": 0.43,
+  "iters": [
+    1156,
+    998,
+    1052,
+    687
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94501,
+      "minutes": 0.43
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94823,
+      0.94229,
+      0.94143,
+      0.94417
+    ]
+  },
+  "n_features": 24,
+  "group_gain_share": {
+    "raw": 1.0
+  },
+  "group_n_features": {
+    "raw": 24
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "exp_id": "190-pseudotest-colgroup/f1/174-colgroup-cust",
+  "oof_auc": 0.64483,
+  "fold_auc": [
+    0.64896,
+    0.65068,
+    0.64511,
+    0.63529
+  ],
+  "fold_std": 0.00596,
+  "minutes": 0.46,
+  "iters": [
+    229,
+    113,
+    163,
+    122
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.64483,
+      "minutes": 0.46
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.65995,
+      0.64301,
+      0.65218,
+      0.66659
+    ]
+  },
+  "n_features": 59,
+  "group_gain_share": {
+    "te": 0.5956,
+    "raw": 0.14333,
+    "count": 0.06764,
+    "arith": 0.04436,
+    "cyc": 0.04429,
+    "digit_all": 0.04247,
+    "digitx": 0.02638,
+    "freq": 0.01833,
+    "ratio": 0.01483,
+    "digit": 0.00278
+  },
+  "group_n_features": {
+    "arith": 1,
+    "count": 6,
+    "cyc": 9,
+    "digit": 1,
+    "digit_all": 7,
+    "digitx": 6,
+    "freq": 1,
+    "ratio": 1,
+    "raw": 7,
+    "te": 20
+  }
+}
