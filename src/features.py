@@ -149,8 +149,12 @@ def _frame(d, index):
     return pd.DataFrame({k: np.asarray(v, dtype=np.float32) for k, v in d.items()}, index=index)
 
 
+_cache_calls = []  # _cached를 부른 이름. feature_sources가 '저장된 값을 쓰는 그룹'을 가려내는 데 쓴다
+
+
 def _cached(name, df, build):
     """느린 그룹(모델·군집 기반)은 data/processed/에 저장해 두고 다시 쓴다. 행 수가 다르면 따로 저장한다."""
+    _cache_calls.append(name)
     path = PROC / f"fe_{name}_{len(df)}.npz"  # parquet은 Smart App Control이 pyarrow DLL을 막아 쓰지 못한다
     if path.exists():
         z = np.load(path)
@@ -1012,9 +1016,8 @@ GROUPS = {"ratio": _ratio, "freq": _freq, "catcombo": _catcombo, "digit": _digit
 
 # ---------------------------------------------------------------- target encoding용 키
 
-def te_keys(df):
-    """target encoding에 쓸 (이름, 정수 코드) 쌍을 하나씩 내놓는다. 인코딩 자체는 src/target_enc.py가 fold 안에서 한다."""
-    p = _Parts(df)
+def _te_key_parts():
+    """target encoding 키 이름 → 그 키를 이루는 부품 이름 목록. te_keys와 feature_sources가 함께 쓴다."""
     cats = [S[c] for c in CATS]
     ints = [S[c] for c in INT_COLS]
     cont = [S[c] for c in CONT]
@@ -1043,7 +1046,13 @@ def te_keys(df):
         keys[f"q20{c}_mcat"] = [f"q20_{c}", "mcat"]
     for a, b in combinations(cont, 2):       # 20×20 구간의 2차원 사기율 지도
         keys[f"q20{a}_q20{b}"] = [f"q20_{a}", f"q20_{b}"]
-    for name, parts in keys.items():
+    return keys
+
+
+def te_keys(df):
+    """target encoding에 쓸 (이름, 정수 코드) 쌍을 하나씩 내놓는다. 인코딩 자체는 src/target_enc.py가 fold 안에서 한다."""
+    p = _Parts(df)
+    for name, parts in _te_key_parts().items():
         yield name, p.combo(parts)
 
 
@@ -1126,6 +1135,72 @@ def add_features(X, X_te, cat_cols, groups, return_groups=False):
     if return_groups:
         return X_new, X_te_new, cat_cols, col_group
     return X_new, X_te_new, cat_cols
+
+
+def _shuffled(df, c, rng):
+    """컬럼 c의 값만 행끼리 섞은 복사본. dtype(범주형 포함)은 그대로다."""
+    out = df.copy()
+    out[c] = df[c].take(rng.permutation(len(df))).set_axis(df.index)
+    return out
+
+
+def feature_sources(both, cat_cols, groups, te=False):
+    """{열 이름: 그 열을 만드는 데 쓰인 원본 컬럼 목록}. config의 source_cols(원본 컬럼 묶음만 보는 멤버)가 쓴다.
+
+    both: train 행 뒤에 test 행을 붙인 원본 피처 (add_features가 받는 것과 같다).
+    이름을 해석하지 않고 잰다 — 원본 컬럼 하나의 값을 행끼리 섞은 뒤 그룹을 다시 계산해, 값이 달라진 열이 그 컬럼에서 나온 열이다.
+    _cached를 쓰는 그룹(모델·군집 기반)은 저장된 값을 돌려줘 섞어도 달라지지 않으므로 재지 않고 원본 24개 전부로 적는다.
+    어떤 컬럼을 섞어도 달라지지 않는 열(난수 열)은 빈 목록이다.
+    그룹별 결과를 data/processed/fe_sources_v1.json에 저장하고 다시 쓴다. 그룹의 정의를 바꾸면 그 파일을 지운다.
+    te=True면 target encoding 열(te_*)의 출처도 더한다 — 키를 이루는 부품의 출처 합집합이고, 부품은 5만 행 표본으로 잰다.
+    """
+    import contextlib
+    import io
+    import json
+
+    groups = [g for g in ([groups] if isinstance(groups, str) else list(groups)) if g != "raw"]
+    path = PROC / "fe_sources_v1.json"
+    saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    rng = np.random.default_rng(0)
+    base = {}
+    for g in [g for g in groups if g not in saved]:
+        n_calls = len(_cache_calls)
+        with contextlib.redirect_stdout(io.StringIO()):
+            f = GROUPS[g](both, list(cat_cols))[0]
+        if len(_cache_calls) > n_calls:
+            saved[g] = {c: list(RAW24) for c in f.columns}
+        else:
+            base[g], saved[g] = f, {c: [] for c in f.columns}
+    if base:
+        for i, c in enumerate(RAW24):
+            shuf = _shuffled(both, c, rng)
+            for g, f0 in base.items():
+                with contextlib.redirect_stdout(io.StringIO()):
+                    f1 = GROUPS[g](shuf, list(cat_cols))[0]
+                for col in f0.columns:  # 섞은 뒤 사라진 열(데이터로 고르는 그룹)도 그 컬럼에서 나온 열이다
+                    if col not in f1.columns or not f0[col].equals(f1[col]):
+                        saved[g][col].append(c)
+            print(f"  출처 판별 {i + 1}/{len(RAW24)}: {c}", flush=True)
+        PROC.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(saved, ensure_ascii=False, indent=1), encoding="utf-8")
+    out = {c: [c] for c in RAW24}
+    for g in groups:
+        out.update(saved[g])
+    if te:
+        sub = both.iloc[:: max(1, len(both) // 50_000)].reset_index(drop=True)
+        key_parts = _te_key_parts()
+        parts = sorted({p for ps in key_parts.values() for p in ps})
+        p0, part_src = _Parts(sub), {p: set() for p in parts}
+        for c in RAW24:
+            p1 = _Parts(_shuffled(sub, c, rng))
+            for p in parts:
+                if not np.array_equal(p0[p], p1[p]):
+                    part_src[p].add(c)
+        key_src = {k: set().union(*(part_src[p] for p in ps)) for k, ps in key_parts.items()}
+        out.update({f"te_{k}": sorted(v) for k, v in key_src.items()})
+        out.update({name: sorted(set().union(*(key_src[k] for k in ks))) for name, ks in TE_SUMS.items()})
+        out["te_2d_max"] = out["te_2d_mean"] = sorted(set().union(*(key_src[k] for k in TE_2D)))
+    return out
 
 
 def select_features(imp, rule):

@@ -1,0 +1,66 @@
+{
+  "exp_id": "174-xgb-fe-colgroup/vel",
+  "oof_auc": 0.72888,
+  "fold_auc": [
+    0.72945,
+    0.72323,
+    0.73494,
+    0.72301,
+    0.73436
+  ],
+  "fold_std": 0.00516,
+  "minutes": 1.38,
+  "iters": [
+    138,
+    272,
+    374,
+    189,
+    291
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.72888,
+      "minutes": 1.38
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.72712,
+      0.72982,
+      0.72058,
+      0.73709,
+      0.74034
+    ]
+  },
+  "n_features": 64,
+  "group_gain_share": {
+    "te": 0.48435,
+    "grpstat": 0.20595,
+    "raw": 0.19721,
+    "arith": 0.03466,
+    "freq": 0.02226,
+    "count": 0.01318,
+    "digit_all": 0.01257,
+    "rowstat": 0.01034,
+    "ratio": 0.00938,
+    "digitx": 0.00888,
+    "digit": 0.00118,
+    "flag": 5e-05
+  },
+  "group_n_features": {
+    "arith": 5,
+    "count": 3,
+    "digit": 1,
+    "digit_all": 6,
+    "digitx": 6,
+    "flag": 3,
+    "freq": 2,
+    "grpstat": 16,
+    "ratio": 1,
+    "raw": 3,
+    "rowstat": 2,
+    "te": 16
+  }
+}

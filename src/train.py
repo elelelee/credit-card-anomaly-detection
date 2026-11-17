@@ -17,6 +17,9 @@ seed_avg: true면 대표값이 모든 seed의 확률 평균이다 (예측 잡음
   (src/key_screen.py)
 - feature_keep: {from: exp/<exp_id>/importance.csv, ...} — 그 중요도 표에서 고른 피처만 쓴다 (src/features.py select_features)
   feature_keep.also: [{from: ..., groups: [...]}] — 다른 실험의 중요도 표에서 같은 규칙으로 고른 열을 더한다
+- source_cols: [원본 컬럼 이름, ...] — 이 컬럼 묶음과, 이 묶음에서만 만들어진 파생·target encoding 열만 쓴다.
+  열마다 어느 원본 컬럼에서 나왔는지는 이름이 아니라 컬럼을 섞어 보고 잰다 (src/features.py feature_sources).
+  묶음 밖 컬럼이 하나라도 섞인 열은 빠진다. feature_keep과 함께 쓰면 둘 다 통과한 열만 남는다
 GBDT는 fold 평균 피처 중요도(gain)를 importance.csv로 남기고, 그룹별 비중을 metrics.json에 적는다.
 
 학습 행 config 키:
@@ -570,6 +573,17 @@ def main(config_path):
             del both
         elif "class_knn" in cfg:
             raise ValueError("class_knn은 target_enc와 함께 쓴다 (같은 fold 규칙으로 붙는다)")
+        src = None
+        if "source_cols" in cfg:  # 원본 컬럼 묶음만 보는 멤버. 파생 열을 붙이기 전의 원본으로 열마다 출처를 잰다
+            from features import RAW24, feature_sources
+
+            bad = set(cfg["source_cols"]) - set(RAW24)
+            more = set(cfg.get("target_enc") or {}) - {"smooth", "method", "valid"}
+            if bad or more or "class_knn" in cfg:
+                raise ValueError(f"source_cols: 원본 컬럼이 아닌 이름 {sorted(bad)} · 출처를 재지 않는 target_enc 옵션 "
+                                 f"{sorted(more)} · class_knn은 함께 쓰지 못한다")
+            src = feature_sources(pd.concat([X, X_te], ignore_index=True), cat_cols, cfg.get("features", "raw"),
+                                  te="target_enc" in cfg)
         X, X_te, cat_cols, col_group = add_features(X, X_te, cat_cols, cfg.get("features", "raw"),
                                                     return_groups=True)
         if te is not None:
@@ -584,6 +598,11 @@ def main(config_path):
             # 예) also: [{from: exp/093-xgb-te-joint/importance.csv, groups: [te_joint]}]
             for extra in rule.get("also", []):
                 keep |= set(select_features(pd.read_csv(ROOT / extra["from"]), {"always": [], **extra}))
+        if src is not None:  # 출처가 전부 source_cols 안인 열만. 출처가 없는 열(난수 열)과 묶음을 넘나드는 열은 빠진다
+            want = set(cfg["source_cols"])
+            inside = {c for c in col_group if src.get(c) and set(src[c]) <= want}
+            keep = inside if keep is None else keep & inside
+        if keep is not None:
             X, X_te = X[[c for c in X.columns if c in keep]], X_te[[c for c in X_te.columns if c in keep]]
             cat_cols = [c for c in cat_cols if c in keep]
             col_group = {c: g for c, g in col_group.items() if c in keep}

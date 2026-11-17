@@ -1,0 +1,13 @@
+exp_id: 174-xgb-fe-colgroup
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 원본 24개 컬럼을 겹치지 않는 4묶음으로 나누고, 묶음마다 그 묶음에서만 만들어진 열로 얕은 XGBoost를 학습한다.
+# 멤버마다 exp/174-xgb-fe-colgroup/<묶음>/config.yaml — nested 047(exp/165-nested-es/047-xgb-fe-noorig)에 source_cols만 더했다.
+# 파생 열·target encoding 열이 어느 원본 컬럼에서 나왔는지는 src/features.py feature_sources가 잰다.
+es_holdout: 0.1
+members: [auth, vel, amt, cust]
+source_cols:
+  auth: [cvv_retry_count, auth_method, prior_disputes, is_foreign_transaction, is_new_merchant, used_vpn, ip_country_mismatch, billing_shipping_mismatch, is_ai_generated_scam_attempt]
+  vel: [velocity_score, txn_count_last_24h, hours_since_last_txn]
+  amt: [amount_usd, account_balance_usd, merchant_risk_score, merchant_category, channel]
+  cust: [customer_age, card_age_months, card_type, device_type, distance_from_home_km, time_of_day_hour, day_of_week]

@@ -1,0 +1,66 @@
+{
+  "exp_id": "174-xgb-fe-colgroup/amt",
+  "oof_auc": 0.76848,
+  "fold_auc": [
+    0.76879,
+    0.76712,
+    0.76748,
+    0.77816,
+    0.76188
+  ],
+  "fold_std": 0.00529,
+  "minutes": 1.55,
+  "iters": [
+    466,
+    631,
+    825,
+    525,
+    363
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.76848,
+      "minutes": 1.55
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.77783,
+      0.77929,
+      0.78108,
+      0.77282,
+      0.76026
+    ]
+  },
+  "n_features": 111,
+  "group_gain_share": {
+    "te": 0.63135,
+    "raw": 0.13433,
+    "grpstat": 0.06899,
+    "count": 0.05051,
+    "digitx": 0.02815,
+    "freq": 0.02331,
+    "arith": 0.02047,
+    "rowstat": 0.02023,
+    "digit_all": 0.01857,
+    "ratio": 0.00252,
+    "digit": 0.00158,
+    "flag": 0.0
+  },
+  "group_n_features": {
+    "arith": 7,
+    "count": 8,
+    "digit": 2,
+    "digit_all": 13,
+    "digitx": 14,
+    "flag": 3,
+    "freq": 3,
+    "grpstat": 16,
+    "ratio": 1,
+    "raw": 5,
+    "rowstat": 6,
+    "te": 33
+  }
+}

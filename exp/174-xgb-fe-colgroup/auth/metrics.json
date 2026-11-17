@@ -1,0 +1,54 @@
+{
+  "exp_id": "174-xgb-fe-colgroup/auth",
+  "oof_auc": 0.88585,
+  "fold_auc": [
+    0.88281,
+    0.89087,
+    0.89118,
+    0.88913,
+    0.87875
+  ],
+  "fold_std": 0.00493,
+  "minutes": 1.54,
+  "iters": [
+    328,
+    306,
+    329,
+    478,
+    174
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.88585,
+      "minutes": 1.54
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.89254,
+      0.89118,
+      0.89352,
+      0.87489,
+      0.87009
+    ]
+  },
+  "n_features": 27,
+  "group_gain_share": {
+    "te": 0.45237,
+    "flag": 0.34293,
+    "count": 0.08267,
+    "ratio": 0.06448,
+    "raw": 0.05706,
+    "arith": 0.00049
+  },
+  "group_n_features": {
+    "arith": 1,
+    "count": 2,
+    "flag": 6,
+    "ratio": 1,
+    "raw": 9,
+    "te": 8
+  }
+}
