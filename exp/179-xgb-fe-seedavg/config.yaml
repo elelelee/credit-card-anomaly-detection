@@ -1,0 +1,24 @@
+exp_id: 179-xgb-fe-seedavg
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# exp/165-nested-es/047-xgb-fe-noorig/config.yaml에서 이것만 변경: seeds [42] → 8개, seed_avg true (OOF·test 모두 seed 8개의 확률 평균).
+# es_holdout의 홀드아웃 행도 seed마다 다르게 뽑힌다(src/train.py run_seed). seed 42 실행은 165의 047과 같은 모델이다
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42, 43, 44, 45, 46, 47, 48, 49]
+seed_avg: true
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0

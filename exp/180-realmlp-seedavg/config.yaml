@@ -1,0 +1,22 @@
+exp_id: 180-realmlp-seedavg
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# exp/165-nested-es/068-realmlp-nols/config.yaml에서 이것만 변경: seeds [42] → 5개, seed_avg true (OOF·test 모두 seed 5개의 확률 평균).
+# es_holdout의 홀드아웃 행도 seed마다 다르게 뽑힌다(src/train.py run_seed). seed 42 실행은 165의 068과 같은 모델이다
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds: [42, 43, 44, 45, 46]
+seed_avg: true
+model:
+  type: realmlp          # src/train.py. 나머지는 pytabkit RealMLP_TD 기본값
+  params:
+    n_epochs: 24
+    batch_size: 1024
+    val_metric_name: cross_entropy
+    use_ls: false
