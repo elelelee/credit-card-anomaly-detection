@@ -66,18 +66,15 @@ def _fill_num_nan(frames, cat_cols):
 VALID_SELECT = {"lgbm", "xgb", "xgb_rank", "cat", "nn", "realmlp", "pytabkit", "hgb"}
 
 
-def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None, margin=None):
+def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
     """모델 1개를 학습하고 (valid 예측, test 예측, 사용한 트리 수, 학습 곡선)을 돌려준다.
 
     early stopping은 넘겨받은 검증 셋(X_va)으로만 판단하고, 기준 지표는 config의 early_stopping_metric(auc 기본 | logloss)이다.
     es_holdout이면 run_seed가 X_va 자리에 학습 fold 안 holdout을 넘기므로 점수를 매기는 fold는 여기 오지 않는다.
     학습셋 곡선은 기록용이고 멈추는 데 쓰지 않는다.
     out에 dict를 넘기면 GBDT는 out["gain"]에 {피처: 그 피처로 나눈 분할들의 gain 합}을 담는다.
-    margin: (학습, 검증, test) 행의 출발 logit. 있으면 그 값에서 시작해 보정만 학습한다 (xgb의 base_margin, train_rows mode resid).
     """
     kind = cfg["type"]
-    if margin is not None and kind != "xgb":
-        raise ValueError("train_rows mode resid(base margin)는 model.type xgb만 지원한다")
     params = dict(cfg.get("params", {}))
     es = cfg.get("early_stopping_rounds")
     es_metric = cfg.get("early_stopping_metric", "auc")
@@ -112,13 +109,11 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None, mar
             sample_weight=np.where(y_tr == 1, pw, 1.0),
             sample_weight_eval_set=[np.where(y_tr == 1, pw, 1.0), np.where(y_va == 1, pw, 1.0)])
         # XGBoost는 마지막 eval set(검증)의 마지막 지표로 early stopping한다
-        bm = {} if margin is None else dict(base_margin=margin[0], base_margin_eval_set=[margin[0], margin[1]])
-        m.fit(X_tr, y_tr, eval_set=[(X_tr, y_tr), (X_va, y_va)], verbose=False, **wts, **bm)
+        m.fit(X_tr, y_tr, eval_set=[(X_tr, y_tr), (X_va, y_va)], verbose=False, **wts)
         if out is not None:  # 한 번도 쓰이지 않은 피처는 빠져 있다
             out["gain"] = m.get_booster().get_score(importance_type="total_gain")
-        mv, mt = (None, None) if margin is None else (margin[1], margin[2])
-        return (m.predict_proba(X_va, base_margin=mv)[:, 1], m.predict_proba(X_te, base_margin=mt)[:, 1],
-                int(m.best_iteration) + 1, curves.from_xgb(m.evals_result()))
+        return (m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1], int(m.best_iteration) + 1,
+                curves.from_xgb(m.evals_result()))
 
     if kind == "xgb_rank":
         # 순위 목적함수 (objective 기본 rank:pairwise): 양성·음성 쌍의 점수 차에 logistic 손실을 건다 — AUC의 대리 손실이다.
@@ -387,16 +382,11 @@ def _logloss(y, p):
 
 
 def _band_rows(rows, n_train):
-    """train_rows {ref, top}: 기준 실험 OOF 확률이 상위 top 비율에 드는 행. (train 마스크, test 마스크, 기준 oof, 기준 pred).
-
-    outside: true면 반대로 상위 top 비율 밖의 행(기준 실험이 낮게 본 구간)을 고른다.
-    """
+    """train_rows {ref, top}: 기준 실험 OOF 확률이 상위 top 비율에 드는 행. (train 마스크, test 마스크, 기준 oof, 기준 pred)."""
     ref_oof = np.load(ROOT / "exp" / rows["ref"] / "oof.npy").astype(np.float64)
     ref_pred = np.load(ROOT / "exp" / rows["ref"] / "pred.npy").astype(np.float64)
     assert len(ref_oof) == n_train, "기준 실험의 OOF 길이가 대회 train 행 수와 다르다"
     cut = float(np.quantile(ref_oof, 1 - float(rows["top"])))
-    if rows.get("outside"):
-        return ref_oof < cut, ref_pred < cut, ref_oof, ref_pred
     return ref_oof >= cut, ref_pred >= cut, ref_oof, ref_pred
 
 
@@ -417,10 +407,6 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
       구간 밖 순서와 확률 분포는 기준 실험과 같으므로 기준 대비 차이는 구간 안 순서에서만 나온다.
       학습 행을 고를 때 쓰는 기준 OOF는 다른 fold 라벨로 학습한 모델의 예측이라, 2단계 스태킹과 같은 정도의 간접 의존이 있다
       apply: q2 (q2 <= q) — 순서를 바꾸는 구간을 학습 구간보다 좁은 상위 q2로 둔다. 학습은 넓게, 적용은 좁게
-      outside: true — 구간을 상위 q '밖'으로 둔다(기준 실험이 낮게 본 행. 깊이 묻힌 사기 전용). apply와 함께 쓰지 않는다
-      mode: resid — 구간 안 순서를 통째로 바꾸는 대신, 기준 실험의 logit을 출발점(base margin)으로 두고 보정만 학습한다.
-      구간 안 행의 출력은 보정된 확률이고 구간 밖은 기준 그대로다. 보정이 0이면 기준 실험과 같다. 구간 안 행이 보정으로
-      구간 밖 행보다 위로 올라갈 수 있다(reorder는 구간 경계를 넘지 못한다). model.type xgb만
     """
     rows = cfg.get("train_rows")
     if rows == "orig" and te is not None:
@@ -432,14 +418,6 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
     if isinstance(rows, dict):
         band, band_te, ref_oof, ref_pred = _band_rows(rows, int((fold >= 0).sum()))
         app, app_te = band, band_te
-        resid = rows.get("mode", "reorder") == "resid"
-        if rows.get("mode", "reorder") not in ("reorder", "resid"):
-            raise ValueError(f"train_rows.mode는 reorder, resid 중 하나: {rows['mode']}")
-        if "apply" in rows and (rows.get("outside") or resid):
-            raise ValueError("train_rows.apply는 outside·mode resid와 함께 쓰지 않는다")
-        if resid:  # 기준 실험의 logit. 학습 행은 OOF, test 행은 test 예측
-            clip = lambda a: np.clip(a, 1e-7, 1 - 1e-7)
-            mg, mg_te = np.log(clip(ref_oof) / (1 - clip(ref_oof))), np.log(clip(ref_pred) / (1 - clip(ref_pred)))
         if "apply" in rows:
             assert float(rows["apply"]) <= float(rows["top"]), "적용 구간은 학습 구간 안에 있어야 한다"
             app, app_te, _, _ = _band_rows({"ref": rows["ref"], "top": rows["apply"]}, len(ref_oof))
@@ -464,7 +442,6 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
             sel_va = band[va_idx]
             X_va, va_idx = X_va.iloc[np.flatnonzero(sel_va)], va_idx[sel_va]
         out = {}
-        mar = (mg[tr_idx], mg[va_idx], mg_te) if band is not None and resid else None
         if hold > 0:  # nested: 멈춤 시점(early stopping·best epoch)은 학습 행에서 뗀 holdout으로만 정하고, fold k는 예측에만 쓴다
             rng = np.random.default_rng(seed * 100 + k)
             y_tr_all = y[tr_idx]
@@ -477,15 +454,14 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
             n_va = len(X_va)
             X_both = pd.concat([X_va, X_te_k], ignore_index=True)  # fold k 행과 test를 한 번에 예측한다
             del X_va, X_te_k
-            mar_h = None if mar is None else (mar[0][~h], mar[0][h], np.r_[mar[1], mar[2]])
             p_hold, p_both, it, cv = fit_predict(cfg["model"], seed, X_fit, y_tr_all[~h], X_hold, y_tr_all[h], X_both,
-                                                 cat_cols, out=out, margin=mar_h)
+                                                 cat_cols, out=out)
             del X_fit, X_hold, X_both
             p_va, p_te = p_both[:n_va], p_both[n_va:]
             hold_auc.append(competition_metric(y_tr_all[h], p_hold))
         else:
             p_va, p_te, it, cv = fit_predict(cfg["model"], seed, X_tr, y[tr_idx], X_va, y[va_idx], X_te_k, cat_cols,
-                                             out=out, margin=mar)
+                                             out=out)
             del X_tr, X_va, X_te_k
         oof[va_idx] = p_va
         pred += p_te / n_folds
@@ -507,16 +483,11 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
             idx = np.flatnonzero(app & (fold[:n] == k))
             app_auc.append((competition_metric(y[idx], ref_oof[idx]), competition_metric(y[idx], oof[idx])))
             full = _reorder(full, oof[:n], idx)
-        if resid:  # 구간 안은 보정된 확률, 구간 밖은 기준 그대로
-            full = np.where(band[:n], oof[:n], ref_oof)
-            pred = np.where(band_te, pred, ref_pred)
-        else:
-            pred = _reorder(ref_pred, pred, np.flatnonzero(app_te))
         oof = np.r_[full, oof[n:]]
+        pred = _reorder(ref_pred, pred, np.flatnonzero(app_te))
         fold_auc = [competition_metric(y[:n][fold[:n] == k], full[fold[:n] == k]) for k in range(n_folds)]
         if info is not None:
-            info["band"] = dict(ref=rows["ref"], top=float(rows["top"]), outside=bool(rows.get("outside", False)),
-                                mode=rows.get("mode", "reorder"), n_test=int(band_te.sum()),
+            info["band"] = dict(ref=rows["ref"], top=float(rows["top"]), n_test=int(band_te.sum()),
                                 ref_band_auc=[round(a[0], 5) for a in band_auc],
                                 band_auc=[round(a[1], 5) for a in band_auc],
                                 n_train_rows=[a[2] for a in band_auc], n_valid_rows=[a[3] for a in band_auc])
