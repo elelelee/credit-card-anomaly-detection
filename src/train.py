@@ -26,6 +26,9 @@ GBDT는 fold 평균 피처 중요도(gain)를 importance.csv로 남기고, 그�
 - train_rows: orig — 원본 데이터 행만 학습한다 (data: train+orig와 함께)
 - train_rows: {ref: <exp_id>, top: q} — 기준 실험 OOF 상위 q 구간의 행만 학습하고, 출력은 구간 안 순서만 바꾼 기준 예측 (run_seed)
   train_rows.apply: q2 — 순서를 바꾸는 구간만 더 좁은 상위 q2로 (학습은 상위 q)
+- pseudo_test_fold: k — 진단용. fold k를 통째로 떼어 test 자리에 두고 나머지 4개 fold만으로 4-fold 학습한다.
+  oof.npy는 나머지 fold 행(folds.csv 순서)의 OOF, pred.npy는 fold k 행의 예측(안쪽 fold 모델 평균 — 실제 test와 같은 조건)이다.
+  fold k의 라벨은 학습·target encoding·멈춤 시점 어디에도 쓰이지 않는다. 라벨을 보지 않는 피처는 전체 행으로 만든다
 - es_holdout: f — nested 멈춤 시점. fold마다 학습 행에서 사기 비율을 맞춰 f만큼 떼어 early stopping·best epoch를 그 행으로만 정한다.
   점수를 매기는 fold는 학습에도 멈춤 시점에도 쓰지 않고 예측에만 쓴다. 0이면 그 fold로 멈춘다 — OOF가 조금 낙관적이다.
   2026-11-17부터 nested가 규칙이다: 검증 셋으로 멈춤 시점을 고르는 모델(VALID_SELECT)은 이 키를 반드시 적는다.
@@ -580,17 +583,28 @@ def main(config_path):
         X, y, fold, X_te, cat_cols = load_stack_features(cfg["stack"])
     else:
         X, y, fold, X_te, cat_cols = load_features(cfg.get("data", "train"))
+        pt, held = cfg.get("pseudo_test_fold"), None
+        if pt is not None:  # 진단용: fold pt를 통째로 떼어 test 자리에 두고, 나머지 fold만으로 학습한다 (아래에서 행을 옮긴다)
+            if cfg.get("data", "train") != "train" or "class_knn" in cfg or (cfg.get("target_enc") or {}).get("screen"):
+                raise ValueError("pseudo_test_fold는 data: train에서만, class_knn·target_enc.screen 없이 쓴다")
+            held = fold == int(pt)
+            fold_in = np.where(fold[~held] > int(pt), fold[~held] - 1, fold[~held])
+        te_ids = np.r_[load_folds()["id"].to_numpy(), load_test_ids()]
         if "target_enc" in cfg:  # 키는 원본 24개에서만 만든다. 파생 열을 붙이기 전에 fold별 합·개수 표를 만들어 둔다
             from target_enc import NestedTE
 
             tcfg, both = cfg["target_enc"], pd.concat([X, X_te], ignore_index=True)
+            y_te, fold_te = y, fold
+            if held is not None:  # 떼어 둔 fold의 라벨이 target encoding에 들어가지 않게, 줄인 행으로 표를 만든다
+                both = pd.concat([X[~held], X[held]], ignore_index=True)
+                y_te, fold_te, te_ids = y[~held], fold_in, np.r_[te_ids[:len(y)][~held], te_ids[:len(y)][held]]
             extras = []
             if "class_knn" in cfg:  # 클래스 조건부 이웃 거리. target encoding과 같은 fold 규칙으로 fold마다 붙는다
                 from class_knn import ClassKNN
 
                 extras.append(ClassKNN(both, y, fold, **(cfg["class_knn"] or {})))
-            te = NestedTE(both, y, fold, tcfg.get("smooth", 30.0), screen=tcfg.get("screen"), exp_dir=exp_dir,
-                          ids=np.r_[load_folds()["id"].to_numpy(), load_test_ids()],
+            te = NestedTE(both, y_te, fold_te, tcfg.get("smooth", 30.0), screen=tcfg.get("screen"), exp_dir=exp_dir,
+                          ids=te_ids,
                           method=tcfg.get("method", "mest"), joint=tcfg.get("joint"),
                           rowstat=tcfg.get("rowstat", False), zstat=tcfg.get("zstat", False),
                           multi_smooth=tcfg.get("multi_smooth"), valid=tcfg.get("valid", "full"), extras=extras)
@@ -631,6 +645,9 @@ def main(config_path):
             cat_cols = [c for c in cat_cols if c in keep]
             col_group = {c: g for c, g in col_group.items() if c in keep}
             (exp_dir / "features.txt").write_text("\n".join(col_group) + "\n", encoding="utf-8")
+    if "stack" not in cfg and held is not None:  # 라벨을 보지 않는 피처는 실제 파이프라인처럼 전체 행으로 만든 뒤, 여기서 행만 옮긴다
+        X_te = X[held].reset_index(drop=True)
+        X, y, fold = X[~held].reset_index(drop=True), y[~held], fold_in
     n = int((fold >= 0).sum())  # 대회 행 수. 원본 행(fold -1)은 뒤에 붙어 학습에만 쓰이고 OOF·점수에서 빠진다
     n_te_cols = sum(g == "te" for g in col_group.values())
     print(f"{exp_id}: train {X.shape}, test {X_te.shape}, fold마다 붙는 target encoding 열 {n_te_cols}, "

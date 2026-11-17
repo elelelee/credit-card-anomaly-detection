@@ -509,11 +509,12 @@ def _resid(df, cat_cols):
 
 def _unsup(df, cat_cols):
     """비지도 표현: PCA 성분, k-means 중심까지의 거리, Mahalanobis 거리, Isolation Forest 이상 점수."""
-    from sklearn.cluster import MiniBatchKMeans
-    from sklearn.decomposition import PCA
-    from sklearn.ensemble import IsolationForest
-
     def build():
+        # 저장된 값(data/processed)을 읽을 때는 이 라이브러리들이 필요 없다. 새로 만들 때만 불러온다
+        from sklearn.cluster import MiniBatchKMeans
+        from sklearn.decomposition import PCA
+        from sklearn.ensemble import IsolationForest
+
         Z = {}
         for c in CONT + ["txn_count_last_24h", "cvv_retry_count", "prior_disputes", "customer_age",
                          "card_age_months"] + BOOL_COLS:
