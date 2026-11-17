@@ -31,7 +31,9 @@ GBDT는 fold 평균 피처 중요도(gain)를 importance.csv로 남기고, 그�
   2026-11-17부터 nested가 규칙이다: 검증 셋으로 멈춤 시점을 고르는 모델(VALID_SELECT)은 이 키를 반드시 적는다.
   새 실험은 0.1, 기록된 이전 실험을 그대로 재현할 때만 0. 검증 셋을 고르는 데 쓰지 않는 모델은 이 키를 무시하고 학습 행을 다 쓴다
 """
+import contextlib
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -63,7 +65,7 @@ def _fill_num_nan(frames, cat_cols):
 
 # 검증 셋(X_va)으로 멈춤 시점·best epoch를 고르는 모델 종류. 이 모델들은 config에 es_holdout을 반드시 적는다(main).
 # ae는 라벨 없이 재구성 오차로 멈춰 검증 라벨을 보지 않으므로 넣지 않는다
-VALID_SELECT = {"lgbm", "xgb", "xgb_rank", "cat", "nn", "realmlp", "pytabkit", "hgb"}
+VALID_SELECT = {"lgbm", "xgb", "xgb_rank", "cat", "nn", "realmlp", "pytabkit", "hgb", "xrfm"}
 
 
 def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
@@ -274,6 +276,29 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
               "train_logloss": curves._xy(h[:, "train_loss"])}  # 학습 손실은 dropout이 켜진 상태의 배치 평균
         return (m.predict_proba(str_cols(X_va))[:, 1], m.predict_proba(str_cols(X_te))[:, 1],
                 int(np.argmin(vl)) + 1, cv)
+
+    if kind == "xrfm":
+        # xRFM (pytabkit XRFM_D, Beaglehole et al. 2025): 행을 잎(max_leaf_samples 이하)으로 나누고 잎마다 Recursive Feature
+        # Machine — 커널 회귀를 풀고, 그 해의 기울기 외적 평균(AGOP)으로 커널의 거리 척도를 다시 배우는 과정을 반복한다.
+        # 트리(축 정렬 분할)·신경망(경사 하강)과 달리 닫힌 해의 커널 기계다. 커널 행렬이 잎 행 수의 제곱이라 VRAM이 잎 크기를 정한다.
+        # 검증 셋으로 반복 횟수(잎마다 best_iter)와 분할 온도를 고르므로 VALID_SELECT다. 곡선은 내지 않는다
+        from pytabkit import XRFM_D_Classifier
+
+        def str_cols(X):
+            return X.set_axis([str(c) for c in X.columns], axis=1)
+
+        def predict(X, step=20000):
+            # 예측은 (행 수 × 잎 수) 가중치 행렬을 GPU에 만든다. 잎이 수백 개면 수십만 행을 한 번에 넣을 수 없어 나눠 넣는다
+            X = str_cols(X)
+            return np.concatenate([m.predict_proba(X.iloc[i:i + step])[:, 1] for i in range(0, len(X), step)])
+
+        params.setdefault("val_metric_name", "cross_entropy")
+        X_tr, X_va, X_te = _fill_num_nan([X_tr, X_va, X_te], cat_cols)
+        m = XRFM_D_Classifier(**params, random_state=seed, device="cuda", verbosity=0)
+        # pytabkit이 잎마다 진행 상황을 찍도록 고정해 두어(verbose=True) 로그가 수만 줄이 된다. 학습 중 출력만 버린다
+        with open(os.devnull, "w") as null, contextlib.redirect_stdout(null), contextlib.redirect_stderr(null):
+            m.fit(str_cols(X_tr), y_tr, X_val=str_cols(X_va), y_val=y_va, cat_col_names=[str(c) for c in cat_cols])
+        return predict(X_va), predict(X_te), 0, None
 
     if kind == "qda":
         # 이차 판별 분석: 클래스마다 다변량 정규분포(평균·공분산 각각)를 맞춰 베이즈 규칙으로 점수를 낸다. logit이 입력의

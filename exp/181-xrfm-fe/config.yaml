@@ -1,0 +1,19 @@
+exp_id: 181-xrfm-fe
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# exp/165-nested-es/068-realmlp-nols/config.yaml에서 이것만 변경: model RealMLP-TD → xRFM (pytabkit XRFM_D, src/train.py type xrfm).
+# 입력 122열(047의 파생 피처·target encoding 중 고른 것 + 원본 24개)과 es_holdout은 068과 같다
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: xrfm             # 나머지는 pytabkit XRFM_D 기본값
+  params:
+    max_leaf_samples: 28000          # xrfm이 이 값에 sqrt(빈 VRAM / 40GB)를 곱해 쓴다. 8GB에서 실제 상한 약 11,700행 → 잎 256개, 잎마다 약 8,500행
+    val_metric_name: cross_entropy   # 홀드아웃 logloss로 잎마다 반복 횟수와 분할 온도를 고른다
