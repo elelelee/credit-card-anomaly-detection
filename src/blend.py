@@ -7,6 +7,7 @@ metas·member_groups·level3·reuse(multi_meta 전용: 메타마다 멤버 묶�
 합친다. 정의가 같은 메타는 이전 실험 산출물을 재사용한다. multi_meta docstring 참조),
 meta_features(stack_lr·stack_meta, src/features.py의 피처 그룹 목록. 값을 원-핫으로 바꿔 멤버 logit 옆에 붙인다),
 meta_te(stack_lr·stack_meta, {cols: 원본 컬럼 목록, smooth: 평활 m}. 컬럼 값별 사기율의 logit을 nested OOF로 붙인다),
+member_calib(모든 method, fold_rank만 있다. 멤버 OOF를 fold_rank_calibrate로 fold 사이 눈금을 맞춘 뒤 결합한다),
 prune(stack_lr 전용, 규칙 dict. 1차 적합의 fold별 멤버 계수로 prune_members가 멤버를 고르고 남은 멤버로 다시 적합한다)
 산출물: exp/<exp_id>/{oof.npy, pred.npy, metrics.json}, sub/<exp_id>.csv
 
@@ -214,6 +215,24 @@ class MetaTE:
                 a[self.rows[j], i] = self._table(i, {j})[code[self.rows[j]]]
             t[:, i] = self._table(i, set())[code[self.n:]]
         return a, t
+
+
+def fold_rank_calibrate(oofs, fold):
+    """멤버 OOF의 fold 사이 눈금을 맞춘다 (config member_calib: fold_rank). 라벨을 보지 않는다.
+
+    멤버 하나의 OOF는 fold 모델 5개가 나눠서 낸 값이라, 같은 순위의 행이라도 fold마다 확률이 조금 다르다.
+    fold마다 값을 정렬해 같은 분위 위치끼리 평균한 것을 공유 격자로 두고, 각 행의 값을 자기 fold 안 순위에 해당하는
+    격자 값으로 바꾼다. fold 안의 순서는 그대로라 fold별 AUC는 같고, fold를 합친 순서와 메타가 보는 입력 눈금만 바뀐다.
+    동점은 평균 순위를 써서 같은 값을 받는다. test 예측(fold 모델 평균)은 건드리지 않는다.
+    """
+    rows = [np.where(fold == k)[0] for k in range(int(fold.max()) + 1)]
+    u = (np.arange(min(len(r) for r in rows)) + 0.5) / min(len(r) for r in rows)
+    out = np.empty_like(oofs)
+    for i, o in enumerate(oofs):
+        grid = np.mean([np.interp(u, (np.arange(len(r)) + 0.5) / len(r), np.sort(o[r])) for r in rows], axis=0)
+        for r in rows:
+            out[i, r] = np.interp((rankdata(o[r]) - 0.5) / len(r), u, grid)
+    return out
 
 
 def member_inputs(oofs, preds, transform="logit"):
@@ -687,6 +706,8 @@ def _meta_spec(cfg, meta, members=None):
             "meta_te": cfg.get("meta_te")}
     if meta.get("disagree"):  # 있을 때만 키를 둔다 — 이 키가 없던 이전 실험의 메타와도 재사용 판단이 그대로 맞는다
         spec["disagree"] = meta["disagree"]
+    if cfg.get("member_calib"):  # 멤버 입력이 달라지므로 보정 없는 실험의 메타를 재사용하지 않는다
+        spec["member_calib"] = cfg["member_calib"]
     return spec
 
 
@@ -721,9 +742,15 @@ def main(config_path):
     oofs = np.stack([np.load(ROOT / "exp" / m / "oof.npy").astype(np.float64) for m in members])
     preds = np.stack([np.load(ROOT / "exp" / m / "pred.npy").astype(np.float64) for m in members])
 
-    print("멤버별 OOF AUC")
+    raw_auc = None
+    if cfg.get("member_calib"):
+        if cfg["member_calib"] != "fold_rank":
+            raise ValueError(f"member_calib는 fold_rank: {cfg['member_calib']}")
+        raw_auc = {m: round(competition_metric(y, o), 5) for m, o in zip(members, oofs)}
+        oofs = fold_rank_calibrate(oofs, fold)
+    print("멤버별 OOF AUC" + (" (fold별 순위 보정 뒤 · 괄호는 보정 전)" if raw_auc else ""))
     for m, o in zip(members, oofs):
-        print(f"  {m}: {competition_metric(y, o):.5f}")
+        print(f"  {m}: {competition_metric(y, o):.5f}" + (f" ({raw_auc[m]:.5f})" if raw_auc else ""))
     print("OOF 예측 Spearman 상관 (1에 가까우면 사실상 같은 모델)")
     corr = spearmanr(oofs, axis=1).statistic
     if np.ndim(corr) == 0:  # 멤버가 2개면 행렬 대신 상관계수 하나가 나온다
@@ -773,6 +800,9 @@ def main(config_path):
         spearman=np.round(corr, 4).tolist(),
         combine=info,
     )
+    if raw_auc:
+        metrics["member_calib"] = cfg["member_calib"]
+        metrics["member_oof_auc_raw"] = raw_auc
     np.save(exp_dir / "oof.npy", blend_oof.astype(np.float32))
     np.save(exp_dir / "pred.npy", blend_pred.astype(np.float32))
     (ROOT / "sub").mkdir(exist_ok=True)
