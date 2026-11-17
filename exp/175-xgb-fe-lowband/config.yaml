@@ -1,0 +1,28 @@
+exp_id: 175-xgb-fe-lowband
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+data: train
+# nested 047(exp/165-nested-es/047-xgb-fe-noorig)에서 이것만 변경: 학습 행을 nested 스택 167의 OOF 상위 8% 밖 구간(약 64만 행, 사기 약 2,300건)으로.
+# 출력은 167의 확률에서 그 구간 안 순서만 이 모델로 바꾼 것이라 멤버가 아니고, 대조는 167이다(스택 뒤 단계).
+# 167이 틀리는 순서 쌍의 82%가 상위 8% 밖 사기에서 온다(exp/ensemble.md 173 사후 분석 3)
+train_rows:
+  ref: 167-stack-meta-reg-nested
+  top: 0.08
+  outside: true
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
