@@ -140,6 +140,102 @@ def logit_mean(oofs, preds, y):
             {"method": "logit_mean", "scale": round(a, 4), "intercept": round(b, 4)})
 
 
+def search_metas(oofs, preds, y, fold, mode, names=None):
+    """메타 조합 탐색 (스태킹 3단계용). 조합의 점수는 '고른 메타 logit의 평균'의 AUC이고, 메타를 다시 학습하지 않는다.
+
+    mode:
+    - backward: 전부에서 시작해, 뺐을 때 AUC가 가장 높아지는 메타를 하나씩 뺀다. 지나온 조합 중 AUC가 가장 높은 것(같으면 작은 쪽)
+    - forward: 빈 조합에서 시작해, 넣었을 때 AUC가 가장 높아지는 메타를 하나씩 넣는다(중복 없음). 같은 기준으로 고른다
+    - caruana: forward와 같되 같은 메타를 여러 번 넣을 수 있다(Caruana 2004 ensemble selection) — 넣은 횟수가 가중치가 된다. 최대 40번
+    - bruteN: 크기 N 이하의 모든 조합을 다 재서 가장 높은 것 (N은 1~4)
+    fold k에 쓰는 조합은 나머지 fold 행으로만 고르고(nested) fold k에는 적용만 하므로, OOF가 조합 선택으로 부풀려지지 않는다.
+    test에는 전체 행으로 고른 조합을 쓴다. 확률 눈금은 전체 OOF에 맞춘 1차원 LR 하나 — 순위는 바뀌지 않는다.
+    탐색 중 AUC는 GPU에서 후보 여러 개를 한꺼번에 정렬해 순위 합으로 계산한다(동점 무시, float32). 보고하는 점수는 competition_metric으로 다시 잰다.
+    """
+    from itertools import combinations
+    from sklearn.linear_model import LogisticRegression
+
+    def logit(a):
+        a = np.clip(a, 1e-6, 1 - 1e-6)
+        return np.log(a / (1 - a)).T
+
+    Z, Zt = logit(oofs), logit(preds)
+    m = Z.shape[1]
+    names = list(names or range(m))
+
+    import torch
+
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+    def search(rows):
+        A = torch.from_numpy(Z[rows].astype(np.float32)).to(dev)
+        pos = torch.from_numpy(y[rows] == 1).to(dev)
+        n1 = int(pos.sum())
+        n0 = len(pos) - n1
+        rank = torch.arange(1, len(pos) + 1, device=dev, dtype=torch.float64)
+
+        def aucs(C, bs=16):  # C: (행, 후보) 점수 → 후보마다 AUC. 양성 행의 순위 합으로 계산한다
+            out = []
+            for i in range(0, C.shape[1], bs):
+                order = torch.argsort(C[:, i:i + bs], dim=0)
+                out.append(((pos[order] * rank[:, None]).sum(0) - n1 * (n1 + 1) / 2) / (n1 * n0))
+            return torch.cat(out).cpu().numpy()
+
+        path = []  # (AUC, 가중치로 쓸 메타 번호 목록)
+        if mode == "backward":
+            S, tot = list(range(m)), A.sum(1)
+            path.append((float(aucs(tot[:, None])[0]), list(S)))
+            while len(S) > 1:
+                a = aucs(tot[:, None] - A[:, S])
+                j = S[int(a.argmax())]
+                S.remove(j)
+                tot = tot - A[:, j]
+                path.append((float(a.max()), list(S)))
+        elif mode in ("forward", "caruana"):
+            S, tot = [], torch.zeros(len(pos), device=dev)
+            for _ in range(40 if mode == "caruana" else m):
+                cand = list(range(m)) if mode == "caruana" else [j for j in range(m) if j not in S]
+                a = aucs(tot[:, None] + A[:, cand])
+                j = cand[int(a.argmax())]
+                S.append(j)
+                tot = tot + A[:, j]
+                path.append((float(a.max()), list(S)))
+        elif mode.startswith("brute"):
+            for r in range(1, int(mode[5:]) + 1):
+                combos = list(combinations(range(m), r))
+                for i in range(0, len(combos), 16):
+                    part = combos[i:i + 16]
+                    a = aucs(A[:, torch.tensor(part, device=dev)].sum(2))
+                    path += [(float(x), list(c)) for x, c in zip(a, part)]
+        else:
+            raise ValueError(f"알 수 없는 탐색 mode: {mode}")
+        del A
+        best = max(a for a, _ in path)
+        a, S = min(((a, S) for a, S in path if a >= best - 1e-9), key=lambda t: len(t[1]))
+        return np.bincount(S, minlength=m) / len(S), round(float(a), 5), len(path)
+
+    z = np.zeros(len(y))
+    fold_w, fold_sel = [], []
+    for k in range(int(fold.max()) + 1):
+        tr, va = fold != k, fold == k
+        w, s, n_eval = search(tr)
+        z[va] = Z[va] @ w
+        fold_w.append(w)
+        fold_sel.append({"train_auc": s, "metas": {names[j]: round(float(w[j]), 3) for j in np.flatnonzero(w)}})
+    w, s, n_eval = search(np.ones(len(y), bool))
+    # 확률 눈금은 전체 OOF 행에 하나만 맞춘다(logit_mean과 같다). 모든 행에 같은 증가 변환이라 AUC를 바꾸지 않는다.
+    # fold마다 따로 맞추면 같은 조합이어도 fold 사이 눈금이 조금씩 어긋나 전체 OOF AUC가 깎인다(메타 하나만 고른 경우에도 −0.00008)
+    cal = LogisticRegression(C=1e6, max_iter=1000).fit(z[:, None], y)
+    a, b = float(cal.coef_[0, 0]), float(cal.intercept_[0])
+    oof = 1 / (1 + np.exp(-(a * z + b)))
+    pred = 1 / (1 + np.exp(-(a * (Zt @ w) + b)))
+    kept = np.sum([fw > 0 for fw in fold_w], axis=0)
+    info = {"method": f"search_{mode}", "evaluated_per_fit": n_eval,
+            "selected": {names[j]: round(float(w[j]), 3) for j in np.flatnonzero(w)}, "selected_auc_all_rows": s,
+            "fold_selected": fold_sel, "kept_folds": {names[j]: int(kept[j]) for j in range(m)}}
+    return oof, pred, info
+
+
 def meta_onehot(groups):
     """메타 모델에 붙일 피처. 그룹 피처 값을 원-핫으로 바꿔 (train, test, 열 이름)을 돌려준다. 타깃은 보지 않는다."""
     from data import load_features
@@ -313,6 +409,8 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
 
     meta: config의 meta_model dict. type:
     - xgb: XGBoost 메타 (GPU). params.max_depth로 상호작용 차수를 정한다(1이면 입력마다 계단 함수의 합, 상호작용 없음)
+    - lgbm: LightGBM 메타 (CPU). 잎 우선 성장이라 params.num_leaves로 크기를 정한다
+    - cat: CatBoost 메타 (GPU). 같은 깊이의 노드가 같은 분할을 쓰는 대칭 트리
     - xgb_resid: stack_lr과 같은 LR 메타(C)의 logit을 base_margin으로 두고 XGBoost가 그 위의 보정만 배운다
     - mlp: torch MLP 메타 (GPU). 입력은 메타 학습 행 기준으로 표준화. seeds 개수만큼 학습해 확률을 평균한다
     - rank_lr: 선형 메타를 logloss 대신 쌍 순위 손실로 학습한다 — 양성 하나마다 음성 pairs_per_pos개를 뽑아
@@ -376,6 +474,39 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
         out = [bst.predict(dm(B, mm=mb), iteration_range=(0, n_iter)) for B, mb in zip(others, m_others)]
         gain = bst.get_score(importance_type="total_gain")
         return out, n_iter, {names[int(k[1:])]: v for k, v in gain.items()}
+
+    def fit_lgbm(A, yA, others, n_iter=None):
+        import lightgbm as lgb
+
+        prm = dict(objective="binary", learning_rate=p.get("learning_rate", 0.03), num_leaves=p.get("num_leaves", 8),
+                   min_child_samples=p.get("min_child_samples", 200), bagging_fraction=p.get("subsample", 0.8),
+                   bagging_freq=1, feature_fraction=p.get("colsample_bytree", 0.8), lambda_l2=p.get("reg_lambda", 1.0),
+                   seed=seed, verbose=-1)
+        if n_iter is None:
+            i_fit, i_hold = train_test_split(np.arange(len(A)), test_size=hold, stratify=yA, random_state=seed)
+            d_fit = lgb.Dataset(A[i_fit], yA[i_fit])
+            bst = lgb.train(prm, d_fit, num_boost_round=20000, valid_sets=[lgb.Dataset(A[i_hold], yA[i_hold], reference=d_fit)],
+                            callbacks=[lgb.early_stopping(es, verbose=False)])
+            n_iter = bst.best_iteration
+        else:
+            bst = lgb.train(prm, lgb.Dataset(A, yA), num_boost_round=n_iter)
+        gain = {n: float(g) for n, g in zip(names, bst.feature_importance("gain")) if g > 0}
+        return [bst.predict(B, num_iteration=n_iter) for B in others], n_iter, gain
+
+    def fit_cat(A, yA, others, n_iter=None):
+        from catboost import CatBoostClassifier
+
+        kw = dict(learning_rate=p.get("learning_rate", 0.05), depth=p.get("max_depth", 4), l2_leaf_reg=p.get("reg_lambda", 3.0),
+                  loss_function="Logloss", task_type="GPU", random_seed=seed, verbose=0)
+        if n_iter is None:
+            i_fit, i_hold = train_test_split(np.arange(len(A)), test_size=hold, stratify=yA, random_state=seed)
+            m = CatBoostClassifier(iterations=20000, od_type="Iter", od_wait=es, use_best_model=True, **kw)
+            m.fit(A[i_fit], yA[i_fit], eval_set=(A[i_hold], yA[i_hold]))
+            n_iter = m.get_best_iteration() + 1
+        else:
+            m = CatBoostClassifier(iterations=n_iter, **kw).fit(A, yA)
+        gain = {n: float(g) for n, g in zip(names, m.get_feature_importance()) if g > 0}
+        return [m.predict_proba(B)[:, 1] for B in others], n_iter, gain
 
     def fit_mlp(A, yA, others, n_ep=None, s=0):
         import torch
@@ -473,6 +604,10 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
             (oof[va],), it, gain = fit_xgb(Ztr, y[tr], mtr, [Zva], [mva])
             fold_iters.append(it)
             gains.append(gain)
+        elif kind in ("lgbm", "cat"):
+            (oof[va],), it, gain = (fit_lgbm if kind == "lgbm" else fit_cat)(Ztr, y[tr], [Zva])
+            fold_iters.append(it)
+            gains.append(gain)
         elif kind == "mlp":
             res = [fit_mlp(Ztr, y[tr], [Zva], s=s) for s in range(n_seeds)]
             oof[va] = np.mean([r[0][0] for r in res], axis=0)
@@ -491,6 +626,9 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
         n_full = int(np.median(fold_iters))
         mz, mzt = lr_margin(Z, y, [Zt]) if kind == "xgb_resid" else (None, None)
         (pred,), _, _ = fit_xgb(Z, y, mz, [Zt], [mzt], n_iter=n_full)
+    elif kind in ("lgbm", "cat"):
+        n_full = int(np.median(fold_iters))
+        (pred,), _, _ = (fit_lgbm if kind == "lgbm" else fit_cat)(Z, y, [Zt], n_iter=n_full)
     elif kind == "rank_lr":  # 반복 수는 수렴까지라 test도 같은 방식으로 전체 행에 다시 푼다
         (pred,), n_full, w_full = fit_rank(Z, y, [Zt])
     else:
@@ -582,10 +720,12 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
     - digit, te: 자릿수 원핫·메타 TE를 입력에 붙일지 (기본 true — 069와 같은 입력)
     - raw: 원본 피처 24개를 입력에 붙일지 (기본 false. 트리 메타 전용 — '어떤 거래에서 어느 멤버를 믿을지'를 원본 값으로 가른다)
     - disagree: true 또는 {top, div_corr} — 이 메타가 보는 멤버들 사이의 불일치 피처 5열을 붙인다 (disagree_features, 라벨 미사용)
-    - model: {type: lr, C} 또는 stack_meta의 meta_model과 같은 dict(type xgb | xgb_resid | mlp)
+    - model: {type: lr, C} 또는 stack_meta의 meta_model과 같은 dict(type xgb | lgbm | cat | xgb_resid | mlp | rank_lr)
 
     config 최상위 키:
     - level3: weight_logit(기본, nested 가중 평균) | mean(동일 가중 logit 평균). 어느 쪽이든 둘 다 계산해 info에 남긴다
+    - level3_search: [backward, forward, caruana, brute3, ...] — 메타 조합 탐색(search_metas)을 mode마다 돌려 info에 남긴다.
+      level3에 그중 하나를 적으면 그 조합이 실험의 출력이 된다
     - reuse: [exp_id, ...] — 그 실험에 이름·정의(보는 멤버 순서, digit·te·raw, model, meta_features·meta_te)가 같은 메타가 있으면
       다시 학습하지 않고 저장된 meta_<name>_oof.npy·_pred.npy를 쓴다(float32로 저장된 값)
     """
@@ -669,12 +809,24 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
         m_preds.append(p)
     M, Mt = np.stack(m_oofs), np.stack(m_preds)
     kind = cfg.get("level3", "weight_logit")
-    if kind not in ("weight_logit", "mean"):
-        raise ValueError(f"level3는 weight_logit 또는 mean: {kind}")
+    modes = list(cfg.get("level3_search", []))  # 메타 조합 탐색(search_metas) mode 목록. 결과는 info["level3_search"]에 남긴다
+    if kind not in ("weight_logit", "mean") and kind not in modes:
+        raise ValueError(f"level3는 weight_logit, mean, 또는 level3_search에 적은 mode: {kind}")
     l3f = weight_logit if kind == "weight_logit" else (lambda a, b, yy, ff: logit_mean(a, b, yy))
     oof_w, pred_w, l3 = weight_logit(M, Mt, y, fold)
     oof_m, pred_m, l3m = logit_mean(M, Mt, y)
     oof, pred = (oof_w, pred_w) if kind == "weight_logit" else (oof_m, pred_m)
+    searched = {}
+    for mode in modes:
+        o_s, p_s, inf = search_metas(M, Mt, y, fold, mode, names)
+        inf["oof_auc"] = round(competition_metric(y, o_s), 5)
+        inf["fold_auc"] = [round(competition_metric(y[fold == k], o_s[fold == k]), 5) for k in range(K)]
+        np.save(exp_dir / f"l3_{mode}_oof.npy", o_s.astype(np.float32))
+        np.save(exp_dir / f"l3_{mode}_pred.npy", p_s.astype(np.float32))
+        searched[mode] = inf
+        print(f"탐색 {mode}: nested OOF AUC {inf['oof_auc']:.5f} · fold {inf['fold_auc']} · 전체 행으로 고른 조합 {inf['selected']}", flush=True)
+        if mode == kind:
+            oof, pred = o_s, p_s
     l3["metas"] = names
     l3m["oof_auc"] = round(competition_metric(y, oof_m), 5)
     l3m["fold_auc"] = [round(competition_metric(y[fold == k], oof_m[fold == k]), 5) for k in range(K)]
@@ -682,13 +834,15 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
     print(f"3단계: weight_logit {l3['oof_auc']:.5f} (가중치 고정 시 {l3['fixed_weight_oof_auc']:.5f}) · "
           f"mean {l3m['oof_auc']:.5f} · 채택 {kind}", flush=True)
     loo = {}
-    for j, n in enumerate(names):  # 메타 j를 뺀 3단계 (level3로 고른 방식)
+    for j, n in enumerate(names if kind in ("weight_logit", "mean") else []):  # 메타 j를 뺀 3단계 (탐색 mode면 생략)
         keep = [i for i in range(len(names)) if i != j]
         o_j, _, _ = l3f(M[keep], Mt[keep], y, fold)
         loo[n] = round(competition_metric(y, o_j), 5)
     corr = spearmanr(M, axis=1).statistic
     info = {"method": "multi_meta", "level3_type": kind, "level3": l3, "level3_mean": l3m, "metas": summary,
             "level3_without": loo, "meta_spearman": np.round(np.atleast_2d(corr), 4).tolist()}
+    if searched:
+        info["level3_search"] = searched
     return oof, pred, info
 
 

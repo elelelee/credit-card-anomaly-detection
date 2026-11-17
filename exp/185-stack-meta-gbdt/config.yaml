@@ -1,0 +1,417 @@
+exp_id: 185-stack-meta-gbdt
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 167에서 바꾼 것: 2단계 메타 후보에 GBDT 메타 10개를 더하고(18 → 28개), 3단계를 nested 가중 평균(weight_logit) 대신
+# 메타 조합 탐색(src/blend.py search_metas)으로 바꾼다. 멤버 46개·메타 입력(자릿수·TE)은 같다. 167의 메타 18개는 재사용한다.
+# 더한 GBDT 메타: XGBoost 6개(xgb_mem 원본 피처 없이 · xgb_d1 깊이 1 · xgb_raw_reg 얕고 규제 강함 · xgb_only 멤버 logit만 ·
+#   xgb_raw_d6 깊이 6 · 기존 xgb_raw), LightGBM 3개(lgbm_raw · lgbm_mem · lgbm_raw_l31), CatBoost 2개(cat_raw · cat_mem).
+# 탐색: 조합의 점수 = 고른 메타 logit 평균의 AUC. fold k의 조합은 나머지 fold 행으로만 고른다(nested).
+#   backward(하나씩 빼기, 이 실험의 출력) · forward(하나씩 넣기) · caruana(중복 허용 넣기) · brute3·brute4(크기 3·4 이하 전부)
+members:
+- 165-nested-es/001-lgbm-base
+- 165-nested-es/014-lgbm-esll
+- 165-nested-es/015-xgb-esll
+- 165-nested-es/016-cat-esll
+- 165-nested-es/022-lgbm-shallow
+- 165-nested-es/023-lgbm-deep
+- 165-nested-es/024-xgb-deep
+- 165-nested-es/025-cat-deep
+- 165-nested-es/031-xgb-shallow
+- 165-nested-es/032-cat-shallow
+- 165-nested-es/041-xgb-fe-all
+- 165-nested-es/047-xgb-fe-noorig
+- 165-nested-es/048-xgb-fe-note
+- 165-nested-es/049-xgb-fe-core
+- 165-nested-es/050-xgb-fe-deep
+- 165-nested-es/090-xgb-fe-fourier
+- 165-nested-es/091-xgb-fe-emb
+- 165-nested-es/092-xgb-te-glmm
+- 165-nested-es/093-xgb-te-joint
+- 109-et-fe
+- 165-nested-es/110-hgb-fe
+- 165-nested-es/121-hgb-fe-l2
+- 165-nested-es/021-mlp-base
+- 165-nested-es/053-mlp-seedavg
+- 165-nested-es/055-tabm-base
+- 165-nested-es/082-tabm-k1
+- 165-nested-es/085-mlp-ple
+- 165-nested-es/057-dcn-base
+- 165-nested-es/061-deepfm-fix
+- 165-nested-es/051-mlp-fe-all
+- 165-nested-es/062-tabm-fe
+- 165-nested-es/068-realmlp-nols
+- 165-nested-es/083-tabm-fe-note
+- 020-lr-base
+- 026-knn-k200
+- 070-iforest
+- 073-ae-ratio
+- 052-lr-fe-keep
+- 104-ridge-fe
+- 107-svm-fe
+- 108-nb-fe
+- 111-svm-rbf-te
+- 064-knn-te
+- 076-iforest-fe
+- 119-lasso-fe
+- 106-enet-fe
+member_groups:
+  gbdt_raw:
+  - 165-nested-es/001-lgbm-base
+  - 165-nested-es/014-lgbm-esll
+  - 165-nested-es/015-xgb-esll
+  - 165-nested-es/016-cat-esll
+  - 165-nested-es/022-lgbm-shallow
+  - 165-nested-es/023-lgbm-deep
+  - 165-nested-es/024-xgb-deep
+  - 165-nested-es/025-cat-deep
+  - 165-nested-es/031-xgb-shallow
+  - 165-nested-es/032-cat-shallow
+  gbdt_fe:
+  - 165-nested-es/041-xgb-fe-all
+  - 165-nested-es/047-xgb-fe-noorig
+  - 165-nested-es/048-xgb-fe-note
+  - 165-nested-es/049-xgb-fe-core
+  - 165-nested-es/050-xgb-fe-deep
+  - 165-nested-es/090-xgb-fe-fourier
+  - 165-nested-es/091-xgb-fe-emb
+  - 165-nested-es/092-xgb-te-glmm
+  - 165-nested-es/093-xgb-te-joint
+  - 109-et-fe
+  - 165-nested-es/110-hgb-fe
+  - 165-nested-es/121-hgb-fe-l2
+  nn_raw:
+  - 165-nested-es/021-mlp-base
+  - 165-nested-es/053-mlp-seedavg
+  - 165-nested-es/055-tabm-base
+  - 165-nested-es/082-tabm-k1
+  - 165-nested-es/085-mlp-ple
+  - 165-nested-es/057-dcn-base
+  - 165-nested-es/061-deepfm-fix
+  nn_fe:
+  - 165-nested-es/051-mlp-fe-all
+  - 165-nested-es/062-tabm-fe
+  - 165-nested-es/068-realmlp-nols
+  - 165-nested-es/083-tabm-fe-note
+  other_raw:
+  - 020-lr-base
+  - 026-knn-k200
+  - 070-iforest
+  - 073-ae-ratio
+  other_fe:
+  - 052-lr-fe-keep
+  - 104-ridge-fe
+  - 107-svm-fe
+  - 108-nb-fe
+  - 111-svm-rbf-te
+  - 064-knn-te
+  - 076-iforest-fe
+  - 119-lasso-fe
+  - 106-enet-fe
+metas:
+- name: lr_069
+  members:
+  - 165-nested-es/014-lgbm-esll
+  - 165-nested-es/015-xgb-esll
+  - 165-nested-es/016-cat-esll
+  - 020-lr-base
+  - 165-nested-es/021-mlp-base
+  - 165-nested-es/022-lgbm-shallow
+  - 165-nested-es/023-lgbm-deep
+  - 165-nested-es/024-xgb-deep
+  - 165-nested-es/025-cat-deep
+  - 026-knn-k200
+  - 165-nested-es/031-xgb-shallow
+  - 165-nested-es/032-cat-shallow
+  - 165-nested-es/041-xgb-fe-all
+  - 165-nested-es/047-xgb-fe-noorig
+  - 165-nested-es/048-xgb-fe-note
+  - 165-nested-es/049-xgb-fe-core
+  - 165-nested-es/050-xgb-fe-deep
+  - 165-nested-es/051-mlp-fe-all
+  - 052-lr-fe-keep
+  - 165-nested-es/053-mlp-seedavg
+  - 165-nested-es/062-tabm-fe
+  - 165-nested-es/068-realmlp-nols
+  model:
+    type: lr
+    C: 1.0
+- name: lr_pool
+  model:
+    type: lr
+    C: 1.0
+- name: lr_gbdt
+  groups:
+  - gbdt_raw
+  - gbdt_fe
+  model:
+    type: lr
+    C: 1.0
+- name: lr_nn
+  groups:
+  - nn_raw
+  - nn_fe
+  model:
+    type: lr
+    C: 1.0
+- name: lr_other
+  groups:
+  - other_raw
+  - other_fe
+  model:
+    type: lr
+    C: 1.0
+- name: lr_rawin
+  groups:
+  - gbdt_raw
+  - nn_raw
+  - other_raw
+  model:
+    type: lr
+    C: 1.0
+- name: lr_fein
+  groups:
+  - gbdt_fe
+  - nn_fe
+  - other_fe
+  model:
+    type: lr
+    C: 1.0
+- name: xgb_raw
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: resid_raw
+  raw: true
+  model:
+    type: xgb_resid
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.02
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: mlp_pool
+  model:
+    type: mlp
+    seeds: 3
+    params:
+      hidden:
+      - 64
+      - 32
+      dropout: 0.1
+      lr: 0.001
+      weight_decay: 0.0001
+      batch_size: 4096
+      max_epochs: 60
+      patience: 6
+- name: rank_pool
+  model:
+    type: rank_lr
+    params:
+      pairs_per_pos: 50
+      l2: 0.0001
+- name: lr_pool_nr
+  model:
+    type: lr
+    C: 1.0
+    transform: normal_rank
+- name: lr_pool_l1
+  model:
+    type: lr
+    C: 0.01
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: mono_raw
+  raw: true
+  model:
+    type: xgb_resid
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.02
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+      monotone_members: true
+- name: lr_pool_l2s
+  model:
+    type: lr
+    C: 0.01
+- name: lr_pool_l1a
+  model:
+    type: lr
+    C: 0.003
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: lr_pool_l1c
+  model:
+    type: lr
+    C: 0.03
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: lr_pool_l1d
+  model:
+    type: lr
+    C: 0.1
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: xgb_mem
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: xgb_d1
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 1
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: xgb_raw_reg
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 2
+      learning_rate: 0.02
+      min_child_weight: 200
+      subsample: 0.8
+      colsample_bytree: 0.3
+      reg_lambda: 5.0
+- name: lgbm_raw
+  raw: true
+  model:
+    type: lgbm
+    early_stopping_rounds: 200
+    params:
+      num_leaves: 8
+      learning_rate: 0.03
+      min_child_samples: 200
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: cat_raw
+  raw: true
+  model:
+    type: cat
+    early_stopping_rounds: 200
+    params:
+      max_depth: 4
+      learning_rate: 0.05
+      reg_lambda: 3.0
+- name: lgbm_mem
+  model:
+    type: lgbm
+    early_stopping_rounds: 200
+    params:
+      num_leaves: 8
+      learning_rate: 0.03
+      min_child_samples: 200
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: cat_mem
+  model:
+    type: cat
+    early_stopping_rounds: 200
+    params:
+      max_depth: 6
+      learning_rate: 0.05
+      reg_lambda: 3.0
+- name: xgb_only
+  digit: false
+  te: false
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 2
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: lgbm_raw_l31
+  raw: true
+  model:
+    type: lgbm
+    early_stopping_rounds: 200
+    params:
+      num_leaves: 31
+      learning_rate: 0.02
+      min_child_samples: 500
+      subsample: 0.8
+      colsample_bytree: 0.5
+      reg_lambda: 5.0
+- name: xgb_raw_d6
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 6
+      learning_rate: 0.02
+      min_child_weight: 200
+      subsample: 0.8
+      colsample_bytree: 0.5
+      reg_lambda: 5.0
+method: multi_meta
+C: 1.0
+meta_features:
+- digit
+meta_te:
+  cols:
+  - amount_usd
+  - hours_since_last_txn
+  - distance_from_home_km
+  - account_balance_usd
+  - velocity_score
+  - merchant_risk_score
+  - txn_count_last_24h
+  - cvv_retry_count
+  - prior_disputes
+  - customer_age
+  - card_age_months
+  - time_of_day_hour
+  - day_of_week
+  - merchant_category
+  - card_type
+  - auth_method
+  - channel
+  - device_type
+  smooth: 200
+reuse:
+- 167-stack-meta-reg-nested
+level3_search:
+- backward
+- forward
+- caruana
+- brute3
+- brute4
+level3: backward
