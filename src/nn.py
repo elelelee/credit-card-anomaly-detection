@@ -1,6 +1,7 @@
 """03-nn: 범주 임베딩 신경망. train.py의 fit_predict(kind="nn")가 부른다.
 
-구조는 config params의 arch로 고른다: mlp(기본) | tabm | ftt(FT-Transformer) | dcn(DCN-v2) | deepfm. 학습 루프·전처리는 공통이다.
+구조는 config params의 arch로 고른다: mlp(기본) | tabm | ftt(FT-Transformer) | dcn(DCN-v2) | deepfm | node | tabnet.
+학습 루프·전처리는 공통이다.
 
 입력 전처리는 학습 fold에서만 맞춘다:
 - 고유값이 많은 수치 열 → QuantileTransformer(정규분포), 나머지 수치·bool → 표준화
@@ -199,6 +200,116 @@ class DeepFM(torch.nn.Module):
         return self.bias + self.w1(idx).sum((1, 2)) + fm + self.deep(v.flatten(1)).squeeze(1)
 
 
+def sparsemax(z, dim=-1):
+    """softmax처럼 합이 1인 가중치를 내되 작은 값은 정확히 0으로 만든다 (Martins & Astudillo 2016). 단체(simplex) 위로의 사영."""
+    zs, _ = torch.sort(z, dim=dim, descending=True)
+    shape = [1] * z.dim()
+    shape[dim] = -1
+    k = torch.arange(1, z.size(dim) + 1, device=z.device, dtype=z.dtype).view(shape)
+    cs = zs.cumsum(dim)
+    n = ((1 + k * zs) > cs).sum(dim, keepdim=True)  # 0이 아닌 칸 수
+    tau = (cs.gather(dim, n - 1) - 1) / n
+    return torch.clamp(z - tau, min=0)
+
+
+class ODST(torch.nn.Module):
+    """NODE의 한 층: 깊이 depth인 망각 트리(같은 깊이의 모든 노드가 같은 분할을 쓴다) n_trees개.
+    분할 피처는 sparsemax 가중합으로, 좌우 선택은 sparsemoid로 부드럽게 해 경사 하강으로 학습한다. 출력 (B, n_trees)."""
+
+    def __init__(self, d_in, n_trees, depth):
+        super().__init__()
+        self.feat = torch.nn.Parameter(torch.rand(n_trees, depth, d_in))
+        self.thr = torch.nn.Parameter(torch.randn(n_trees, depth))  # 입력이 정규·표준화돼 있어 분할점을 표준정규에서 뽑는다
+        self.log_temp = torch.nn.Parameter(torch.zeros(n_trees, depth))
+        self.resp = torch.nn.Parameter(torch.randn(n_trees, 2 ** depth))
+        self.depth = depth
+
+    def forward(self, x):
+        f = torch.einsum("bd,tkd->btk", x, sparsemax(self.feat, -1))
+        p = torch.clamp(0.5 * (f - self.thr) * torch.exp(-self.log_temp) + 0.5, 0, 1)  # sparsemoid: 오른쪽으로 갈 확률
+        pp = torch.stack([1 - p, p], -1)  # (B, T, depth, 2)
+        leaf = pp[:, :, 0]
+        for k in range(1, self.depth):  # 잎 확률 = 깊이마다 고른 쪽 확률의 곱
+            leaf = (leaf[..., :, None] * pp[:, :, k, None, :]).flatten(-2)
+        return (leaf * self.resp).sum(-1)
+
+
+class NODE(torch.nn.Module):
+    """Neural Oblivious Decision Ensembles (Popov et al. 2019): ODST 층을 쌓되 층마다 입력에 앞 층들의 트리 출력을 이어 붙이고
+    (dense 연결), 모든 층의 트리 출력 평균을 logit으로 쓴다. 트리의 함수 꼴(축 정렬 분할의 곱)을 신경망 학습으로 맞춘다."""
+
+    def __init__(self, n_num, cards, emb_dim_max, n_trees, depth, n_layers, dropout):
+        super().__init__()
+        self.embs = torch.nn.ModuleList(
+            [torch.nn.Embedding(n, min(emb_dim_max, (n + 1) // 2)) for n in cards])
+        d = n_num + sum(e.embedding_dim for e in self.embs)
+        self.layers = torch.nn.ModuleList([ODST(d + i * n_trees, n_trees, depth) for i in range(n_layers)])
+        self.drop = torch.nn.Dropout(dropout)
+
+    def forward(self, xn, xc):
+        x = torch.cat([xn] + [emb(xc[:, i]) for i, emb in enumerate(self.embs)], dim=1)
+        outs = []
+        for layer in self.layers:
+            h = layer(x)
+            outs.append(h)
+            x = torch.cat([x, self.drop(h)], dim=1)
+        return torch.cat(outs, dim=1).mean(1)
+
+
+class _GLU(torch.nn.Module):
+    """선형 → BatchNorm → 절반은 값, 절반은 sigmoid 문(gate). fc를 밖에서 받아 TabNet의 단계들이 가중치를 나눠 쓰게 한다."""
+
+    def __init__(self, fc, d_out):
+        super().__init__()
+        self.fc, self.bn = fc, torch.nn.BatchNorm1d(2 * d_out)
+
+    def forward(self, x):
+        a, b = self.bn(self.fc(x)).chunk(2, -1)
+        return a * torch.sigmoid(b)
+
+
+class TabNet(torch.nn.Module):
+    """TabNet (Arik & Pfister 2019): 결정 단계마다 sparsemax 주의 마스크로 피처 일부만 골라 읽고, 이미 쓴 피처는 prior로 덜 고르게 한다.
+    단계의 출력을 더해 예측한다. 행마다 다른 피처 부분집합을 차례로 보는 구조라 모든 열을 한꺼번에 섞는 MLP와 다르다.
+    희소성 손실(lambda_sparse)과 ghost BatchNorm은 넣지 않았다."""
+
+    def __init__(self, n_num, cards, emb_dim_max, n_d, n_a, n_steps, gamma, n_shared=2, n_indep=2):
+        super().__init__()
+        self.embs = torch.nn.ModuleList(
+            [torch.nn.Embedding(n, min(emb_dim_max, (n + 1) // 2)) for n in cards])
+        d = n_num + sum(e.embedding_dim for e in self.embs)
+        h = n_d + n_a
+        lin = lambda i: torch.nn.Linear(i, 2 * h, bias=False)  # noqa: E731
+        shared = [lin(d)] + [lin(h) for _ in range(n_shared - 1)]
+        block = lambda: torch.nn.ModuleList(  # noqa: E731  피처 변환기: 단계가 나눠 쓰는 층 + 단계마다 따로 갖는 층
+            [_GLU(fc, h) for fc in shared] + [_GLU(lin(h), h) for _ in range(n_indep)])
+        self.bn = torch.nn.BatchNorm1d(d)
+        self.first = block()
+        self.steps = torch.nn.ModuleList([block() for _ in range(n_steps)])
+        self.att = torch.nn.ModuleList(
+            [torch.nn.Sequential(torch.nn.Linear(n_a, d, bias=False), torch.nn.BatchNorm1d(d)) for _ in range(n_steps)])
+        self.head = torch.nn.Linear(n_d, 1)
+        self.n_d, self.gamma = n_d, gamma
+
+    @staticmethod
+    def _ft(block, x):
+        h = block[0](x)
+        for g in list(block)[1:]:
+            h = (h + g(h)) * 0.5 ** 0.5
+        return h
+
+    def forward(self, xn, xc):
+        x = self.bn(torch.cat([xn] + [emb(xc[:, i]) for i, emb in enumerate(self.embs)], dim=1))
+        prior, a, out = torch.ones_like(x), self._ft(self.first, x)[:, self.n_d:], 0
+        for block, att in zip(self.steps, self.att):
+            m = sparsemax(att(a) * prior)
+            prior = prior * (self.gamma - m)
+            h = self._ft(block, m * x)
+            out = out + torch.relu(h[:, :self.n_d])
+            a = h[:, self.n_d:]
+        return self.head(out).squeeze(1)
+
+
 def build_model(p, n_num, cards, tn, seed):
     """config params의 arch(기본 mlp)로 모델을 만든다. tn: 학습 fold의 수치 입력(구간 경계를 정할 때만 쓴다)."""
     arch = p.get("arch", "mlp")
@@ -219,6 +330,12 @@ def build_model(p, n_num, cards, tn, seed):
         return DeepFM(n_num, cards, quantile_edges(tn, p.get("n_bins", 32), seed, discrete_max=p.get("discrete_max", 0)),
                       p.get("k", 16),
                       p.get("hidden", [256, 128]), p.get("dropout", 0.3))
+    if arch == "node":
+        return NODE(n_num, cards, p.get("emb_dim_max", 8), p.get("n_trees", 512), p.get("depth", 6),
+                    p.get("n_layers", 2), p.get("dropout", 0.0))
+    if arch == "tabnet":
+        return TabNet(n_num, cards, p.get("emb_dim_max", 8), p.get("n_d", 32), p.get("n_a", 32), p.get("n_steps", 4),
+                      p.get("gamma", 1.5))
     raise ValueError(f"알 수 없는 arch: {arch}")
 
 

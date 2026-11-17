@@ -1,0 +1,14 @@
+exp_id: 182-tabicl-base
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 대조 165-nested-es/055-tabm-base에서 바꾼 것: 모델 TabM → TabICL (사전학습 테이블 모델, 가중치 학습 없음). 입력은 같은 원본 24개.
+# 검증 셋으로 고르는 것이 없어 es_holdout을 쓰지 않고 학습 fold 행 전부에서 문맥을 뽑는다
+data: train
+features: raw          # 원본 24개. 전처리는 TabICL 내부(수치 정규화, 범주 순서 인코딩)
+seeds: [42]
+model:
+  type: tabicl         # src/train.py. 체크포인트 tabicl-classifier-v2-20260212 (Hugging Face jingang/TabICL)
+  params:
+    ctx_neg: 20000     # 문맥 = 학습 fold의 사기 행 전부(약 9,350) + 정상 행 2만. fold 0 시험에서 정상 4만·9만과 AUC가 같았다
+    n_bags: 4          # 정상 행을 다시 뽑아 logit 평균. fold 0 시험에서 2번 이후 더 오르지 않았다
+    n_estimators: 1    # TabICL 자체 앙상블(열 순서·정규화 변형) 수. fold 0 시험에서 4개가 문맥 4번 평균과 같았다

@@ -25,7 +25,6 @@ dependencies = [
 # 03-nn 전용. torch(CUDA 빌드)가 2.6 GB라 기본 설치에서 뺐다.
 # 설치: uv sync --group nn  (RTX 5060 = Blackwell sm_120 → CUDA 12.8 이상 빌드 필요)
 nn = [
-    "interpret-core>=0.7.8",
     "pytabkit>=1.8.0",
     "skorch>=1.4.0",
     "tabicl>=2.2.0",

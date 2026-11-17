@@ -1,0 +1,30 @@
+exp_id: 183-node-fe
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 대조 165-nested-es/062-tabm-fe에서 바꾼 것: 구조 TabM → NODE (src/nn.py arch node). 입력 122열·전처리·학습 루프는 같다
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: node             # 미분 가능한 망각 트리 512개 × 2층(dense 연결), 깊이 6. 분할 피처는 sparsemax, 좌우 선택은 sparsemoid
+    n_trees: 512
+    depth: 6
+    n_layers: 2
+    dropout: 0.0
+    emb_dim_max: 8
+    lr: 0.001
+    weight_decay: 0.00001
+    batch_size: 2048
+    predict_batch_size: 4096   # (행 × 트리 512 × 잎 64) 활성값이 커서 예측 배치를 줄인다
+    max_epochs: 40
+    onehot_max_unique: 30

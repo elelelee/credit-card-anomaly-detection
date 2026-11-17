@@ -300,6 +300,34 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
             m.fit(str_cols(X_tr), y_tr, X_val=str_cols(X_va), y_val=y_va, cat_col_names=[str(c) for c in cat_cols])
         return predict(X_va), predict(X_te), 0, None
 
+    if kind == "tabicl":
+        # TabICL (Qu et al., 사전학습 테이블 모델): 가중치를 학습하지 않고, 라벨 붙은 학습 행을 문맥으로 넣어 한 번의 순전파로
+        # 새 행의 확률을 낸다. 합성 표 수백만 개로 미리 학습한 "표를 읽는 법"이 전부라 GBDT·신경망과 만드는 방식이 다르다.
+        # 문맥이 20만 행이면 8GB VRAM·15GB RAM을 넘어, 사기 행 전부 + 정상 행 ctx_neg개로 줄이고 n_bags번 다시 뽑아
+        # logit을 평균한다. 사기 행을 전부 넣어 부푼 확률은 logit에서 표본 비율의 로그를 빼 원래 척도로 되돌린다(순위 불변).
+        # 검증 셋으로 고르는 것이 없어 VALID_SELECT가 아니다
+        from tabicl import TabICLClassifier
+
+        ctx_neg, n_bags = int(params.pop("ctx_neg", 20000)), int(params.pop("n_bags", 4))
+        rng = np.random.default_rng(seed)
+        pos, neg = np.flatnonzero(y_tr == 1), np.flatnonzero(y_tr == 0)
+        shift = np.log(len(neg) / min(ctx_neg, len(neg)))  # 정상 행을 줄인 만큼 odds가 커진다
+
+        def logit(m, X, step=35000):
+            p = np.concatenate([m.predict_proba(X.iloc[i:i + step])[:, 1] for i in range(0, len(X), step)])
+            p = np.clip(p.astype(np.float64), 1e-7, 1 - 1e-7)
+            return np.log(p / (1 - p)) - shift
+
+        z_va, z_te = np.zeros(len(X_va)), np.zeros(len(X_te))
+        for b in range(n_bags):
+            idx = np.r_[pos, rng.choice(neg, min(ctx_neg, len(neg)), replace=False)]
+            m = TabICLClassifier(**params, device="cuda", random_state=seed + b, verbose=False)
+            m.fit(X_tr.iloc[idx], y_tr[idx])
+            z_va += logit(m, X_va) / n_bags
+            z_te += logit(m, X_te) / n_bags
+            del m
+        return 1 / (1 + np.exp(-z_va)), 1 / (1 + np.exp(-z_te)), 0, None
+
     if kind == "qda":
         # 이차 판별 분석: 클래스마다 다변량 정규분포(평균·공분산 각각)를 맞춰 베이즈 규칙으로 점수를 낸다. logit이 입력의
         # 이차식이라 모든 열 쌍의 곱 항을 한꺼번에 가진다 — 축 정렬 분할(트리)·선형(LR)·국소 평균(KNN)과 함수 꼴이 다르다.
