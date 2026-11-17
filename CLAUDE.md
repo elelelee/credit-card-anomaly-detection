@@ -34,6 +34,10 @@ Kaggle 대회 작업공간. 아래 규칙은 대회 종료까지 유지된다.
 
 **`src/metric.py`가 검증되기 전의 검증 점수는 신뢰하지 않는다.** 완전 예측과 상수 예측에 대해 손으로 계산한 값과 일치하는지 확인한다.
 
+**점수를 매기는 fold를 학습 선택에 쓰지 않는다 (nested CV, 2026-11-17부터).** early stopping 지점과 best epoch는 config `es_holdout: 0.1`로 학습 fold 안에서 뗀 holdout으로 고른다. 검증 셋으로 멈춤 시점을 고르는 모델(`src/train.py` `VALID_SELECT`)은 이 키가 없으면 학습이 시작되지 않는다. 기록된 이전 실험을 그대로 재현할 때만 `es_holdout: 0`을 적는다. 피처 선택·하이퍼파라미터 선택도 학습 fold 안에서 한다. 2·3단계 메타는 이미 학습 행 안 holdout과 nested 가중치를 쓴다.
+
+nested 결과는 학습 행이 90%라 이전(검증 fold로 멈춘) 결과보다 OOF가 평균 0.0005쯤 낮다(`165-nested-es`). 그래서 **대조도 nested 결과여야 한다.** 단일 멤버의 대조는 `exp/165-nested-es/<exp_id>`, 채택 구조 132의 대조는 `167-stack-meta-reg-nested`다. nested 대조가 없으면 대조를 nested로 먼저 다시 만든다. nested와 이전 결과를 섞어 비교하지 않는다.
+
 ---
 
 ## 문서 구조

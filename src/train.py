@@ -24,7 +24,9 @@ GBDT는 fold 평균 피처 중요도(gain)를 importance.csv로 남기고, 그�
 - train_rows: {ref: <exp_id>, top: q} — 기준 실험 OOF 상위 q 구간의 행만 학습하고, 출력은 구간 안 순서만 바꾼 기준 예측 (run_seed)
   train_rows.apply: q2 — 순서를 바꾸는 구간만 더 좁은 상위 q2로 (학습은 상위 q)
 - es_holdout: f — nested 멈춤 시점. fold마다 학습 행에서 사기 비율을 맞춰 f만큼 떼어 early stopping·best epoch를 그 행으로만 정한다.
-  점수를 매기는 fold는 학습에도 멈춤 시점에도 쓰지 않고 예측에만 쓴다(기본은 그 fold로 멈춘다 — OOF가 조금 낙관적이다)
+  점수를 매기는 fold는 학습에도 멈춤 시점에도 쓰지 않고 예측에만 쓴다. 0이면 그 fold로 멈춘다 — OOF가 조금 낙관적이다.
+  2026-11-17부터 nested가 규칙이다: 검증 셋으로 멈춤 시점을 고르는 모델(VALID_SELECT)은 이 키를 반드시 적는다.
+  새 실험은 0.1, 기록된 이전 실험을 그대로 재현할 때만 0. 검증 셋을 고르는 데 쓰지 않는 모델은 이 키를 무시하고 학습 행을 다 쓴다
 """
 import json
 import sys
@@ -56,10 +58,16 @@ def _fill_num_nan(frames, cat_cols):
     return out
 
 
+# 검증 셋(X_va)으로 멈춤 시점·best epoch를 고르는 모델 종류. 이 모델들은 config에 es_holdout을 반드시 적는다(main).
+# ae는 라벨 없이 재구성 오차로 멈춰 검증 라벨을 보지 않으므로 넣지 않는다
+VALID_SELECT = {"lgbm", "xgb", "xgb_rank", "cat", "nn", "realmlp", "pytabkit", "hgb"}
+
+
 def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
     """모델 1개를 학습하고 (valid 예측, test 예측, 사용한 트리 수, 학습 곡선)을 돌려준다.
 
-    early stopping은 검증 fold로만 판단하고, 기준 지표는 config의 early_stopping_metric(auc 기본 | logloss)이다.
+    early stopping은 넘겨받은 검증 셋(X_va)으로만 판단하고, 기준 지표는 config의 early_stopping_metric(auc 기본 | logloss)이다.
+    es_holdout이면 run_seed가 X_va 자리에 학습 fold 안 holdout을 넘기므로 점수를 매기는 fold는 여기 오지 않는다.
     학습셋 곡선은 기록용이고 멈추는 데 쓰지 않는다.
     out에 dict를 넘기면 GBDT는 out["gain"]에 {피처: 그 피처로 나눈 분할들의 gain 합}을 담는다.
     """
@@ -412,7 +420,8 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
             app, app_te, _, _ = _band_rows({"ref": rows["ref"], "top": rows["apply"]}, len(ref_oof))
         band = np.r_[band, np.zeros(len(X) - len(band), bool)]
     fold_auc, iters, fold_curves, gains, band_auc, hold_auc = [], [], [], [], [], []
-    hold = float(cfg.get("es_holdout", 0) or 0)
+    # 검증 셋으로 고르는 것이 없는 모델은 holdout을 떼지 않는다(떼면 학습 행만 줄어든다)
+    hold = float(cfg.get("es_holdout", 0) or 0) if cfg["model"]["type"] in VALID_SELECT else 0.0
     t0 = time.time()
     for k in range(n_folds):
         tr_idx, va_idx = np.where(fold != k)[0], np.where(fold == k)[0]
@@ -506,6 +515,9 @@ def main(config_path):
     # 한 실험 아래 멤버 여러 개를 두는 경우(exp/<exp_id>/<멤버>/config.yaml) exp_id는 'exp/' 아래 경로 전체다
     rel = exp_dir.relative_to(ROOT / "exp").as_posix() if exp_dir.is_relative_to(ROOT / "exp") else exp_dir.name
     assert exp_id in (exp_dir.name, rel), f"config의 exp_id({exp_id})와 디렉토리명({rel})이 다르다"
+    if cfg["model"]["type"] in VALID_SELECT and "es_holdout" not in cfg:  # 2026-11-17 규칙: nested가 기본
+        raise ValueError(f"{cfg['model']['type']}는 검증 셋으로 멈춤 시점을 고르므로 config에 es_holdout을 적어야 한다. "
+                         "새 실험은 es_holdout: 0.1(nested). 기록된 이전 실험을 그대로 재현할 때만 es_holdout: 0")
 
     te, keep, col_group = None, None, {}
     if "stack" in cfg:  # 스태킹 2단계: 입력이 1단계 멤버의 OOF 예측 (src/data.py load_stack_features)
