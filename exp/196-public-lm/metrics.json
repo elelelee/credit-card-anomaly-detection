@@ -1,0 +1,117 @@
+{
+  "exp_id": "196-public-lm",
+  "members": [
+    {
+      "exp_id": "196-public-lm/lm-megayak",
+      "source": "megayak__s6e11-target-first-lm/lm_oof.npy · lm_test.npy",
+      "license": "CC0",
+      "sha256": {
+        "lm_oof.npy": "181ceac8f3a48fcf9a1702e1222ee13178f0688a28c1aff22c8f881532ea981a",
+        "lm_test.npy": "3168779be644a530c6bdc4c141cae168bfc2feb01ac21090c917cc978a7687d3"
+      },
+      "conversion": {
+        "oof": "logodds",
+        "test": "rank"
+      },
+      "oof_auc": 0.95043,
+      "fold_auc": [
+        0.94851,
+        0.95068,
+        0.95608,
+        0.9506,
+        0.94638
+      ],
+      "fold_std": 0.00323,
+      "oof_auc_raw": 0.950428,
+      "oof_auc_clipped": 0.950428,
+      "rows_below_clip": {
+        "oof": 262,
+        "test": 105
+      }
+    },
+    {
+      "exp_id": "196-public-lm/lm-goodpjw-s7",
+      "source": "goodpjw2008__s6e11-compact-lm-seed7/lm7_oof_5fold.npy · lm7_test_5fold.npy",
+      "license": "CC0",
+      "sha256": {
+        "lm7_oof_5fold.npy": "c56d6b7282e7ea8c4c5927ac27e8b286d539ffbd66d5795564323c8b92b65242",
+        "lm7_test_5fold.npy": "68639fec79f081e97d40185443fa3903c9db3e62698abb01dfe31dcee217462a"
+      },
+      "conversion": {
+        "oof": "logodds",
+        "test": "logodds"
+      },
+      "oof_auc": 0.94945,
+      "fold_auc": [
+        0.94754,
+        0.94977,
+        0.95517,
+        0.94907,
+        0.94568
+      ],
+      "fold_std": 0.00319,
+      "oof_auc_raw": 0.949448,
+      "oof_auc_clipped": 0.949448,
+      "rows_below_clip": {
+        "oof": 277,
+        "test": 107
+      }
+    },
+    {
+      "exp_id": "196-public-lm/gpt2-masaya",
+      "source": "masayakawamata__s6e11-gpt2-target-first-oof/oof.npy · test.npy",
+      "license": "CC BY 4.0 (Masaya Kawamata, 방법 출처 Chris Deotte)",
+      "sha256": {
+        "oof.npy": "3468aaaeb7851739ec0de1e06b780da6d2777fcaeef638a6852c56e68e67a206",
+        "test.npy": "6c27aff7be744f7a0cc17809e0cd04fcdea0664234af88e3040a25235fb67906"
+      },
+      "conversion": {
+        "oof": "logodds",
+        "test": "logodds"
+      },
+      "oof_auc": 0.95003,
+      "fold_auc": [
+        0.94888,
+        0.95032,
+        0.95531,
+        0.94987,
+        0.94585
+      ],
+      "fold_std": 0.00306,
+      "oof_auc_raw": 0.950027,
+      "oof_auc_clipped": 0.950027,
+      "rows_below_clip": {
+        "oof": 35,
+        "test": 12
+      }
+    },
+    {
+      "exp_id": "196-public-lm/gpt2-goodpjw-s2026",
+      "source": "goodpjw2008__s6e11-target-first-gpt2-seed-2026/gpt2_s2026_oof_5fold.npy · gpt2_s2026_test_5fold.npy",
+      "license": "CC0",
+      "sha256": {
+        "gpt2_s2026_oof_5fold.npy": "4a902ecd3d725d21123f5b6239ac2190a9fd94f3de37e3157be391fcf3fe996a",
+        "gpt2_s2026_test_5fold.npy": "cea5f578ddf9118d7ea47ea38e2591ea66102ab2ce9aff37f5586c81adfbaa0e"
+      },
+      "conversion": {
+        "oof": "logodds",
+        "test": "logodds"
+      },
+      "oof_auc": 0.95014,
+      "fold_auc": [
+        0.94919,
+        0.95037,
+        0.95524,
+        0.95021,
+        0.94586
+      ],
+      "fold_std": 0.00301,
+      "oof_auc_raw": 0.95014,
+      "oof_auc_clipped": 0.95014,
+      "rows_below_clip": {
+        "oof": 143,
+        "test": 45
+      }
+    }
+  ]
+}

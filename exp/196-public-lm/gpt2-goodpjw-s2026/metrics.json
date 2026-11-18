@@ -1,0 +1,28 @@
+{
+  "exp_id": "196-public-lm/gpt2-goodpjw-s2026",
+  "source": "goodpjw2008__s6e11-target-first-gpt2-seed-2026/gpt2_s2026_oof_5fold.npy · gpt2_s2026_test_5fold.npy",
+  "license": "CC0",
+  "sha256": {
+    "gpt2_s2026_oof_5fold.npy": "4a902ecd3d725d21123f5b6239ac2190a9fd94f3de37e3157be391fcf3fe996a",
+    "gpt2_s2026_test_5fold.npy": "cea5f578ddf9118d7ea47ea38e2591ea66102ab2ce9aff37f5586c81adfbaa0e"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "logodds"
+  },
+  "oof_auc": 0.95014,
+  "fold_auc": [
+    0.94919,
+    0.95037,
+    0.95524,
+    0.95021,
+    0.94586
+  ],
+  "fold_std": 0.00301,
+  "oof_auc_raw": 0.95014,
+  "oof_auc_clipped": 0.95014,
+  "rows_below_clip": {
+    "oof": 143,
+    "test": 45
+  }
+}

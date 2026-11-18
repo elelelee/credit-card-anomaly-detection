@@ -1,0 +1,28 @@
+{
+  "exp_id": "196-public-lm/gpt2-masaya",
+  "source": "masayakawamata__s6e11-gpt2-target-first-oof/oof.npy · test.npy",
+  "license": "CC BY 4.0 (Masaya Kawamata, 방법 출처 Chris Deotte)",
+  "sha256": {
+    "oof.npy": "3468aaaeb7851739ec0de1e06b780da6d2777fcaeef638a6852c56e68e67a206",
+    "test.npy": "6c27aff7be744f7a0cc17809e0cd04fcdea0664234af88e3040a25235fb67906"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "logodds"
+  },
+  "oof_auc": 0.95003,
+  "fold_auc": [
+    0.94888,
+    0.95032,
+    0.95531,
+    0.94987,
+    0.94585
+  ],
+  "fold_std": 0.00306,
+  "oof_auc_raw": 0.950027,
+  "oof_auc_clipped": 0.950027,
+  "rows_below_clip": {
+    "oof": 35,
+    "test": 12
+  }
+}

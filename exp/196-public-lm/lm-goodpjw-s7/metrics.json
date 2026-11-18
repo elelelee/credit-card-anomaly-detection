@@ -1,0 +1,28 @@
+{
+  "exp_id": "196-public-lm/lm-goodpjw-s7",
+  "source": "goodpjw2008__s6e11-compact-lm-seed7/lm7_oof_5fold.npy · lm7_test_5fold.npy",
+  "license": "CC0",
+  "sha256": {
+    "lm7_oof_5fold.npy": "c56d6b7282e7ea8c4c5927ac27e8b286d539ffbd66d5795564323c8b92b65242",
+    "lm7_test_5fold.npy": "68639fec79f081e97d40185443fa3903c9db3e62698abb01dfe31dcee217462a"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "logodds"
+  },
+  "oof_auc": 0.94945,
+  "fold_auc": [
+    0.94754,
+    0.94977,
+    0.95517,
+    0.94907,
+    0.94568
+  ],
+  "fold_std": 0.00319,
+  "oof_auc_raw": 0.949448,
+  "oof_auc_clipped": 0.949448,
+  "rows_below_clip": {
+    "oof": 277,
+    "test": 107
+  }
+}

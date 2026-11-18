@@ -1,0 +1,37 @@
+exp_id: 196-public-lm
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 공개 target-first 언어 모델 예측 4개를 1단계 멤버로 가져온다 (src/import_public.py, 재학습 없음).
+# 넷 다 우리와 같은 folds.csv로 만든 5-fold OOF이고(fold 파일이 있는 둘은 행 단위 일치 확인), 학습 epoch가 고정이라
+# 검증 fold로 멈춤 시점을 고르지 않는다. 원본은 data/raw/public/에 받은 그대로 있다 (2026-11-18 사용자 승인 후 다운로드)
+# 멤버 id: 196-public-lm/<name>
+sources:
+- name: lm-megayak
+  dir: megayak__s6e11-target-first-lm
+  oof: lm_oof.npy
+  test: lm_test.npy
+  oof_kind: logodds
+  test_kind: rank   # test 파일만 순위 비율(0~1)로 공개됐다. OOF log-odds 분포의 같은 분위수로 옮긴다
+  license: CC0
+- name: lm-goodpjw-s7
+  dir: goodpjw2008__s6e11-compact-lm-seed7
+  oof: lm7_oof_5fold.npy
+  test: lm7_test_5fold.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: CC0
+- name: gpt2-masaya
+  dir: masayakawamata__s6e11-gpt2-target-first-oof
+  oof: oof.npy
+  test: test.npy
+  oof_kind: logodds
+  test_kind: logodds
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (Masaya Kawamata, 방법 출처 Chris Deotte)
+- name: gpt2-goodpjw-s2026
+  dir: goodpjw2008__s6e11-target-first-gpt2-seed-2026
+  oof: gpt2_s2026_oof_5fold.npy
+  test: gpt2_s2026_test_5fold.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: CC0

@@ -1,0 +1,28 @@
+{
+  "exp_id": "196-public-lm/lm-megayak",
+  "source": "megayak__s6e11-target-first-lm/lm_oof.npy · lm_test.npy",
+  "license": "CC0",
+  "sha256": {
+    "lm_oof.npy": "181ceac8f3a48fcf9a1702e1222ee13178f0688a28c1aff22c8f881532ea981a",
+    "lm_test.npy": "3168779be644a530c6bdc4c141cae168bfc2feb01ac21090c917cc978a7687d3"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "rank"
+  },
+  "oof_auc": 0.95043,
+  "fold_auc": [
+    0.94851,
+    0.95068,
+    0.95608,
+    0.9506,
+    0.94638
+  ],
+  "fold_std": 0.00323,
+  "oof_auc_raw": 0.950428,
+  "oof_auc_clipped": 0.950428,
+  "rows_below_clip": {
+    "oof": 262,
+    "test": 105
+  }
+}
