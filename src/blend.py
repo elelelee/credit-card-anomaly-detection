@@ -716,7 +716,7 @@ def meta_raw():
     return arr(X), arr(X_te), [f"raw_{c}" for c in X.columns]
 
 
-def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
+def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir, metas_only=False):
     """다중 메타 + 3단계. cfg["metas"]의 메타마다 (보는 멤버 묶음, 입력, 모델)을 따로 정해 2단계 예측을 만들고,
     3단계에서 weight_logit(nested 가중 평균)으로 합친다. 메타를 하나씩 뺀 3단계 점수도 낸다(빼보기 = 그 메타의 몫).
 
@@ -734,6 +734,9 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
       level3에 그중 하나를 적으면 그 조합이 실험의 출력이 된다
     - reuse: [exp_id, ...] — 그 실험에 이름·정의(보는 멤버 순서, digit·te·raw, model, meta_features·meta_te)가 같은 메타가 있으면
       다시 학습하지 않고 저장된 meta_<name>_oof.npy·_pred.npy를 쓴다(float32로 저장된 값)
+
+    metas_only: true면 메타 산출물만 저장하고 3단계 없이 (None, None, {"metas": summary})를 돌려준다.
+    main의 --only로 느린 메타 몇 개를 프로세스마다 나눠 돌린 뒤, 같은 config를 다시 돌려 자기 디렉토리 재사용으로 3단계를 낸다
     """
     need_digit = any(m.get("digit", True) for m in cfg["metas"]) and cfg.get("meta_features")
     reuse = {}  # 메타 이름 → 같은 정의의 메타를 저장한 실험 디렉토리
@@ -813,6 +816,8 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir):
         names.append(meta["name"])
         m_oofs.append(o)
         m_preds.append(p)
+    if metas_only:
+        return None, None, {"metas": summary}
     M, Mt = np.stack(m_oofs), np.stack(m_preds)
     kind = cfg.get("level3", "weight_logit")
     modes = list(cfg.get("level3_search", []))  # 메타 조합 탐색(search_metas) mode 목록. 결과는 info["level3_search"]에 남긴다
@@ -892,9 +897,18 @@ def prune_members(fold_coef, names, rule):
     raise NotImplementedError
 
 
-def main(config_path):
+def main(config_path, only=None):
+    """only: multi_meta의 메타 이름 목록. 주면 그 메타만 학습해 exp/<id>/meta_<name>_*.npy로 저장하고 끝낸다
+    (3단계·oof.npy·metrics.json·제출 파일은 만들지 않는다). 나머지는 같은 config를 다시 돌릴 때 자기 디렉토리에서 재사용된다."""
     config_path = Path(config_path).resolve()
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    if only:
+        if cfg.get("method") != "multi_meta":
+            raise ValueError("--only는 method: multi_meta 전용")
+        unknown = set(only) - {m["name"] for m in cfg["metas"]}
+        if unknown:
+            raise ValueError(f"config에 없는 메타: {sorted(unknown)}")
+        cfg["metas"] = [m for m in cfg["metas"] if m["name"] in only]
     exp_dir, exp_id, members = config_path.parent, cfg["exp_id"], cfg["members"]
     assert exp_dir.name == exp_id
 
@@ -908,6 +922,10 @@ def main(config_path):
             raise ValueError(f"member_calib는 fold_rank: {cfg['member_calib']}")
         raw_auc = {m: round(competition_metric(y, o), 5) for m, o in zip(members, oofs)}
         oofs = fold_rank_calibrate(oofs, fold)
+    if only:  # 메타 산출물만 만들고 끝낸다. 계수 등 메타 요약은 재사용 때 metrics.json에 남지 않으므로 로그로 남긴다
+        _, _, info = multi_meta(cfg, members, oofs, preds, y, fold, exp_dir, metas_only=True)
+        print(json.dumps(info, ensure_ascii=False))
+        return
     print("멤버별 OOF AUC" + (" (fold별 순위 보정 뒤 · 괄호는 보정 전)" if raw_auc else ""))
     for m, o in zip(members, oofs):
         print(f"  {m}: {competition_metric(y, o):.5f}" + (f" ({raw_auc[m]:.5f})" if raw_auc else ""))
@@ -972,4 +990,7 @@ def main(config_path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    # python src/blend.py <config.yaml> [--only 메타이름[,메타이름...]]
+    args = sys.argv[1:]
+    only = args[args.index("--only") + 1].split(",") if "--only" in args else None
+    main(args[0], only=only)
