@@ -336,6 +336,9 @@ def member_inputs(oofs, preds, transform="logit"):
     - logit(기본): 확률의 logit. 꼬리가 길다 — p 1e-5와 1e-3의 차이가 p 0.3과 0.6의 차이보다 크게 들어간다
     - normal_rank: 멤버마다 OOF 순위를 표준 정규 분위수로 바꾼 값(test는 OOF 분포에서의 위치). 라벨을 보지 않는 변환이고,
       양 끝 꼬리가 눌려 높은 점수 구간 안의 순서가 logit보다 크게 들어간다. 멤버 사이 눈금도 같아진다
+    - rank_logit: normal_rank와 같은 순위 u에 분위수 함수만 logit(u)로 바꾼 값(표준 로지스틱 분위수). 멤버 사이 눈금은
+      normal_rank처럼 같아지고, 꼬리 길이는 logit 쪽이다(양 끝 ±log 2n, OOF 70만 행에서 ±14.2. normal_rank는 ±4.8).
+      확률 0 같은 큰 동점 묶음은 평균 순위 하나를 받아 logit의 clip 값(−13.8)이 아니라 묶음 크기만큼 안쪽에 놓인다
     """
     if transform == "logit":
         def logit(a):
@@ -343,16 +346,19 @@ def member_inputs(oofs, preds, transform="logit"):
             return np.log(a / (1 - a)).T
 
         return logit(oofs), logit(preds)
-    if transform == "normal_rank":
-        from scipy.stats import norm
-
+    if transform in ("normal_rank", "rank_logit"):
+        # u: OOF 순위 (r − 0.5)/n, 동점은 평균 순위. test는 OOF 분포 안의 위치(같은 값이면 그 동점 묶음의 평균 순위와 같다)
         n = oofs.shape[1]
-        Z = norm.ppf((rankdata(oofs, axis=1) - 0.5) / n).T
+        U = (rankdata(oofs, axis=1) - 0.5) / n
         srt = np.sort(oofs, axis=1)
-        u = np.stack([(np.searchsorted(s, p, side="left") + np.searchsorted(s, p, side="right")) / 2 for s, p in zip(srt, preds)])
-        Zt = norm.ppf(np.clip(u, 0.5, n - 0.5) / n).T
-        return Z, Zt
-    raise ValueError(f"transform은 logit 또는 normal_rank: {transform}")
+        Ut = np.stack([(np.searchsorted(s, p, side="left") + np.searchsorted(s, p, side="right")) / 2 for s, p in zip(srt, preds)])
+        Ut = np.clip(Ut, 0.5, n - 0.5) / n
+        if transform == "normal_rank":
+            from scipy.stats import norm
+
+            return norm.ppf(U).T, norm.ppf(Ut).T
+        return np.log(U / (1 - U)).T, np.log(Ut / (1 - Ut)).T
+    raise ValueError(f"transform은 logit, normal_rank, rank_logit 중 하나: {transform}")
 
 
 def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, transform="logit"):
@@ -389,7 +395,7 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, t
     pred = lr.predict_proba(Zt)[:, 1]
     coef = lr.coef_[0]
     member_coef = coef[:n_members]
-    info = {"method": "stack_lr", "input": "logit", "C": C,
+    info = {"method": "stack_lr", "input": transform, "C": C,
             "coef": member_coef.round(4).tolist(), "intercept": round(float(lr.intercept_[0]), 4),
             "coef_share": (member_coef / member_coef.sum()).round(4).tolist(),
             "fold_coef": [c[:n_members] for c in fold_coef]}
