@@ -1,0 +1,23 @@
+exp_id: 191-realmlp-valcat
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# exp/165-nested-es/068-realmlp-nols/config.yaml에서 이것만 변경: features에 valcat 추가 (feature_keep.keep_groups로 그 열을 통째로 남긴다).
+# valcat = 수치 값을 통째로 범주로 바꾼 열(src/features.py _valcat): 정수부 13 + 소수부 4 + 분위수 구간 3 + 조합 키 2 = 범주 22개, 소수부 수치 4개.
+# 공개 RealMLP 노트북의 입력 표현이다 — 신경망이 값마다 임베딩을 배운다. 모델 설정은 068 그대로라 입력 표현의 몫만 본다
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise, valcat]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+  keep_groups: [valcat]
+seeds: [42]
+model:
+  type: realmlp          # src/train.py. 나머지는 pytabkit RealMLP_TD 기본값
+  params:
+    n_epochs: 24
+    batch_size: 1024
+    val_metric_name: cross_entropy
+    use_ls: false

@@ -636,6 +636,8 @@ def main(config_path):
             # 예) also: [{from: exp/093-xgb-te-joint/importance.csv, groups: [te_joint]}]
             for extra in rule.get("also", []):
                 keep |= set(select_features(pd.read_csv(ROOT / extra["from"]), {"always": [], **extra}))
+            # keep_groups: 중요도 표가 없는 그룹의 열을 통째로 남긴다. 예) keep_groups: [valcat]
+            keep |= {c for c, g in col_group.items() if g in rule.get("keep_groups", [])}
         if src is not None:  # 출처가 전부 source_cols 안인 열만. 출처가 없는 열(난수 열)과 묶음을 넘나드는 열은 빠진다
             want = set(cfg["source_cols"])
             inside = {c for c in col_group if src.get(c) and set(src[c]) <= want}

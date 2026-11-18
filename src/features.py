@@ -1008,11 +1008,54 @@ def _origx(df, cat_cols):
     return f[cols].rename(columns=lambda c: "ox_" + c[5:]), []
 
 
+VALCAT_DEC = ["amount_usd", "hours_since_last_txn", "velocity_score", "distance_from_home_km"]
+VALCAT_BINS = [("merchant_risk_score", 7), ("hours_since_last_txn", 500), ("hours_since_last_txn", 1000)]
+VALCAT_COMBOS = [("merchant_category", "card_type", "txn_count_last_24h"), ("merchant_category", "customer_age")]
+
+
+def _valcat(df, cat_cols):
+    """수치 값을 통째로 범주로 바꾼 열 — 신경망이 값마다 임베딩을 배우게 한다 (공개 RealMLP 노트북의 입력 표현).
+
+    target encoding은 '값별 사기율'을 숫자 하나로 줄여 넘긴다. 범주로 넘기면 모델이 값마다 벡터를 직접 배운다.
+    - vc_int_<약칭>: 수치 13개의 정수부. 잔고·금액은 수준이 수천~수만이다
+    - vc_dec_<약칭>: 금액·시간·속도 점수·거리의 소수부(0~99. 속도 점수는 소수 1자리라 10 단위)
+    - vn_dec_<약칭>: 같은 소수부를 수치 열(0~0.99)로
+    - vc_q<구간 수>_<약칭>: 분위수 구간 — 가맹점 위험 점수 7, 시간 500·1000
+    - vc_x_<약칭>_...: 조합 키 2개 (업종 × 카드 종류 × 24시간 거래 수, 업종 × 나이)
+    범주 코드는 train+test 합집합으로 매긴다. 타깃을 보지 않는다. 트리 모델에는 수준이 너무 많아 맞지 않는다.
+    """
+    def cat(a):
+        return pd.Categorical(pd.factorize(np.asarray(a), sort=True)[0])
+
+    nums = CONT + INT_COLS
+    u = {c: _units(df, c) for c in nums}
+    unit = {c: 100 if c in CENT2 else 10 if c in SCORE1 else 1 for c in nums}
+    cols = {}
+    for c in nums:
+        cols[f"vc_int_{S[c]}"] = cat(u[c] // unit[c])
+    for c in VALCAT_DEC:
+        dec = (u[c] % unit[c]) * (100 // unit[c])
+        cols[f"vc_dec_{S[c]}"] = cat(dec)
+        cols[f"vn_dec_{S[c]}"] = (dec / 100).astype(np.float32)
+    for c, q in VALCAT_BINS:
+        cols[f"vc_q{q}_{S[c]}"] = cat(_qbin(df[c].to_numpy(np.float64), q))
+    for combo in VALCAT_COMBOS:
+        code = np.zeros(len(df), dtype=np.int64)
+        for c in combo:
+            a = df[c].cat.codes.to_numpy(np.int64) if c in CATS else u[c]
+            code = code * (int(a.max()) + 1) + a
+        cols["vc_x_" + "_".join(S[c] for c in combo)] = cat(code)
+    f = pd.DataFrame(cols, index=df.index)
+    return f, [c for c in f.columns if c.startswith("vc_")]
+
+
 GROUPS = {"ratio": _ratio, "freq": _freq, "catcombo": _catcombo, "digit": _digit,
           "digit_all": _digit_all, "digitx": _digitx, "arith": _arith, "cyc": _cyc, "flag": _flag,
           "count": _count, "orig": _orig, "grpstat": _grpstat, "resid": _resid, "unsup": _unsup,
           "rowstat": _rowstat, "noise": _noise, "fourier": _fourier, "emb": _emb,
-          "pmi": _pmi, "gap": _gap, "latent": _latent, "resid2": _resid2, "origx": _origx, "daew": _daew}
+          "pmi": _pmi, "gap": _gap, "latent": _latent, "resid2": _resid2, "origx": _origx, "daew": _daew,
+          "valcat": _valcat}
+CAT_GROUPS = {"catcombo", "valcat"}  # 범주 열을 내는 그룹. 무한대 치환(replace)을 거치지 않는다
 
 
 # ---------------------------------------------------------------- target encoding용 키
@@ -1122,7 +1165,7 @@ def add_features(X, X_te, cat_cols, groups, return_groups=False):
         if g == "raw":
             continue
         f, new_cats = GROUPS[g](both, cat_cols if g != "catcombo" else list(cat_cols))
-        f = f.replace([np.inf, -np.inf], np.nan) if g != "catcombo" else f
+        f = f.replace([np.inf, -np.inf], np.nan) if g not in CAT_GROUPS else f
         dup = [c for c in f.columns if c in col_group]
         if dup:
             raise ValueError(f"그룹 {g}의 열 이름이 겹친다: {dup}")
