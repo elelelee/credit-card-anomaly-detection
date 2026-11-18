@@ -1,0 +1,24 @@
+exp_id: 193-xgb-te-numparts
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# exp/165-nested-es/047-xgb-fe-noorig/config.yaml에서 이것만 변경: target_enc.key_groups [numparts] — 연속형 6개의 정수부·앞자리·자릿수 개수 등 34개 키를 target encoding에 더한다 (src/features.py _te_key_parts). 공개 XGBoost·GLM 노트북이 쓰는 digit key에 해당한다
+es_holdout: 0.1
+data: train
+# 041에서 바꾼 것: features에서 orig(원본 데이터셋 참조, orig_model_pred 포함) 그룹만 뺀다. 모델·target encoding은 041과 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0

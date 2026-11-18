@@ -108,7 +108,7 @@ class JointGLMM:
 
 class NestedTE:
     def __init__(self, both, y, fold, smooth=30.0, screen=None, exp_dir=None, ids=None, method="mest", joint=None,
-                 rowstat=False, zstat=False, multi_smooth=None, valid="full", extras=None):
+                 rowstat=False, zstat=False, multi_smooth=None, valid="full", extras=None, key_groups=None):
         """both: train 행 뒤에 test 행을 붙인 원본 피처. y, fold: train 행의 타깃과 fold 번호(0~K-1).
 
         screen: {base, top, ...}가 있으면 후보 키를 fold마다 골라(src/key_screen.py) 그 키의 인코딩 열 ts_*를 더 붙인다.
@@ -137,7 +137,7 @@ class NestedTE:
         self.ysum = np.array([y[r].sum() for r in self.rows])
         self.ycnt = np.array([len(r) for r in self.rows], dtype=np.float64)
         self.names, self.codes, self.S, self.N = [], [], [], []
-        for name, code in te_keys(both):
+        for name, code in te_keys(both, tuple(key_groups or ())):  # key_groups: 기본 키에 더할 묶음 (features._te_key_parts)
             _, inv = np.unique(code, return_inverse=True)
             L = int(inv.max()) + 1
             inv = inv.astype(np.uint16 if L <= 65535 else np.int32)

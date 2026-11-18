@@ -42,6 +42,7 @@ nested 규칙(2026-11-17) 전의 실험은 early stopping 지점을 점수를 �
 
 ## 다음 후보
 
+- [ ] 수를 글로 썼을 때의 조각을 target encoding 키로 (encoding) — 공개 XGBoost·GLM 노트북은 연속형 값의 정수부·소수부·값 그대로를 키로 쓰고, 그것만으로 우리 047 계열보다 높은 단독 점수를 적었다(`docs/competition-spec.md`). 우리 키에는 소수 두 자리·값 그대로·자릿수 하나씩은 있고 정수부 계열이 없다. 그 34개 키를 선택 묶음으로 넣었다(`src/features.py` `_te_key_parts`의 `numparts`, config `target_enc.key_groups`). 설정만 만들어 두었고 아직 돌리지 않았다: `193-xgb-te-numparts`(nested 047에 이 키만 추가). 남은 것: 생성기가 언어 모델 계열로 보이므로 숫자 문자열을 GPT-2 토크나이저로 쪼갠 조각을 키로 쓰는 것, 조합 키(공개 쪽의 joint key)
 - [ ] 입력 표현 네 가지 재활용 (feature·encoding) — 069에 하나씩 더하는 방향은 닫혔다. 얕은 XGBoost(`094`, 기각), RealMLP·TabM(`103`, 기각) 세 계열 모두에서 069에 더한 것이 없었다. 현재 구조 132에는 얕은 XGBoost 입력으로 만든 `090`~`093` 네 멤버가 들어 있고, L1 메타가 그중 `093`·`090`에 큰 계수를 준다(기존 GBDT 멤버의 몫을 나눠 가진 것으로 본다, `122` 항목). 신경망 입력으로 만든 멤버는 현재 구조에 없다. 시험하지 않은 것은 `052` LR 입력, 메타 모델 입력, 그리고 069와 다른 구조(멤버 수가 적거나 target encoding이 없는 `080` 쪽)다. 다시 쓸 때 켜는 방법:
   - 주기 표현 `fourier` 78열 — config `features`에 `fourier` 추가. `src/features.py` `_fourier`. 자릿수 위상(소수부·센트 자리·잔고 100단위를 감은 각도), 연속형 6개의 분위수 위치, 카드 나이 12개월·고객 나이 10년 주기의 sin·cos. 타깃을 쓰지 않는다. 정의는 `090`, 신경망 입력은 `097`·`101`
   - 타깃 미사용 임베딩 `emb` 31열 — config `features`에 `emb` 추가. `src/features.py` `_emb`(`_dae_embed`, `_cooc_embed`). 잡음 제거 오토인코더 병목 16 + 복원 오차 1(`dae_*`), 범주·정수·bool·구간 토큰의 동시 등장 8(`tok_*`), 자릿수 토큰의 동시 등장 6(`dg_*`). train+test로 한 번 학습해 `data/processed/fe_emb_v1_999944.npz`에 캐시하고, 캐시가 없으면 다시 학습한다. 정의는 `091`, 신경망 입력은 `098`·`102`

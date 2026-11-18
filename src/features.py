@@ -124,6 +124,20 @@ class _Parts(dict):
             v = (_units(df, c) // 10 ** p) % 10
         elif name.endswith("_frac2"):
             v = _units(df, INV_S[name[:-6]]) % 100
+        elif name.endswith(("_int", "_tens", "_t1", "_lead2")):   # 수를 글로 썼을 때의 조각 (numparts 키)
+            s, kind = name.rsplit("_", 1)
+            c = INV_S[s]
+            u = _units(df, c)
+            ip = u // (100 if c in CENT2 else 10 if c in SCORE1 else 1)   # 정수부
+            if kind == "int":
+                v = ip
+            elif kind == "tens":       # 정수부에서 일의 자리를 뗀 것
+                v = ip // 10
+            elif kind == "t1":         # 소수 첫째 자리까지의 값 (소수 2자리 컬럼용)
+                v = u // 10
+            else:                      # 최소 단위 정수의 앞 두 자리
+                nd = np.floor(np.log10(np.maximum(u, 1))).astype(np.int64)
+                v = u // 10 ** np.maximum(nd - 1, 0)
         elif name.startswith("x_"):
             v = np.unique(_units(df, INV_S[name[2:]]), return_inverse=True)[1]
         elif name[0] == "q" and name[1].isdigit():
@@ -1060,8 +1074,20 @@ CAT_GROUPS = {"catcombo", "valcat"}  # 범주 열을 내는 그룹. 무한대 �
 
 # ---------------------------------------------------------------- target encoding용 키
 
-def _te_key_parts():
-    """target encoding 키 이름 → 그 키를 이루는 부품 이름 목록. te_keys와 feature_sources가 함께 쓴다."""
+TE_KEY_GROUPS = {"numparts"}
+
+
+def _te_key_parts(groups=()):
+    """target encoding 키 이름 → 그 키를 이루는 부품 이름 목록. te_keys와 feature_sources가 함께 쓴다.
+
+    groups: 기본 키에 더할 묶음 이름 (config target_enc.key_groups). 기본 키 집합은 바꾸지 않는다 — 기존 실험의 열이 그대로여야 한다.
+    - numparts: 연속형 6개를 글로 썼을 때의 조각 — 정수부(_int), 정수부에서 일의 자리를 뗀 것(_tens), 앞 한 자리(_lead)·두 자리(_lead2),
+      자릿수 개수(_ndig), 소수 2자리 컬럼은 소수 첫째 자리까지의 값(_t1). 공개 노트북의 digit key(integer·tens·tenths·leading·length)에
+      해당한다. 소수 두 자리(_frac2)와 값 그대로(x_)는 기본 키에 이미 있다
+    """
+    unknown = set(groups) - TE_KEY_GROUPS
+    if unknown:
+        raise ValueError(f"알 수 없는 target_enc.key_groups: {sorted(unknown)}")
     cats = [S[c] for c in CATS]
     ints = [S[c] for c in INT_COLS]
     cont = [S[c] for c in CONT]
@@ -1090,13 +1116,17 @@ def _te_key_parts():
         keys[f"q20{c}_mcat"] = [f"q20_{c}", "mcat"]
     for a, b in combinations(cont, 2):       # 20×20 구간의 2차원 사기율 지도
         keys[f"q20{a}_q20{b}"] = [f"q20_{a}", f"q20_{b}"]
+    if "numparts" in groups:
+        for c in CONT:
+            for kind in ("int", "tens", "lead", "lead2", "ndig") + (("t1",) if c in CENT2 else ()):
+                keys[f"{S[c]}_{kind}"] = [f"{S[c]}_{kind}"]
     return keys
 
 
-def te_keys(df):
+def te_keys(df, groups=()):
     """target encoding에 쓸 (이름, 정수 코드) 쌍을 하나씩 내놓는다. 인코딩 자체는 src/target_enc.py가 fold 안에서 한다."""
     p = _Parts(df)
-    for name, parts in _te_key_parts().items():
+    for name, parts in _te_key_parts(groups).items():
         yield name, p.combo(parts)
 
 

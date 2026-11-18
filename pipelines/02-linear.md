@@ -28,6 +28,7 @@ GBDT와 예측이 덜 겹치는 모델을 확보해 앙상블에 다양성을 �
 
 ## 다음 후보
 
+- [ ] logit target encoding만 넣은 GLM (model·encoding) — 공개 노트북의 plain GLM 구성: 표준화한 수치(금액·잔고·시간은 log), bool, 범주 원-핫에 모든 컬럼의 값 그대로와 digit key의 target encoding(logit, 표준화)을 더한 로지스틱 회귀. 구간화·스플라인이 없다. 공개 수치는 우리 `052`보다 크게 높다(`docs/competition-spec.md`). 우리 `052`는 구간화 LR에 고른 인코딩 열을 붙인 것이라 구성이 다르다. `01-gbdt`의 `numparts` 키(`193`)가 먼저 돌아야 같은 키를 쓸 수 있다
 - [ ] 스태킹 1단계 멤버로 투입 (ensemble)
 - [ ] 규제 C·구간 수 조정 (training)
 - [ ] 주요 피처 상호작용 항 추가, 예: `cvv_retry_count` × 다른 위험 신호 (feature) — 트리와의 차이를 줄이므로 다양성과 맞바꾸게 된다

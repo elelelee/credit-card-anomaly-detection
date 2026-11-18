@@ -607,7 +607,8 @@ def main(config_path):
                           ids=te_ids,
                           method=tcfg.get("method", "mest"), joint=tcfg.get("joint"),
                           rowstat=tcfg.get("rowstat", False), zstat=tcfg.get("zstat", False),
-                          multi_smooth=tcfg.get("multi_smooth"), valid=tcfg.get("valid", "full"), extras=extras)
+                          multi_smooth=tcfg.get("multi_smooth"), valid=tcfg.get("valid", "full"), extras=extras,
+                          key_groups=tcfg.get("key_groups"))
             del both
         elif "class_knn" in cfg:
             raise ValueError("class_knn은 target_enc와 함께 쓴다 (같은 fold 규칙으로 붙는다)")
