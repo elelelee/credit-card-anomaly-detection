@@ -1,0 +1,27 @@
+{
+  "exp_id": "198-numparts-members/052-lr-fe-keep",
+  "oof_auc": 0.94441,
+  "fold_auc": [
+    0.94262,
+    0.94613,
+    0.94996,
+    0.9445,
+    0.93913
+  ],
+  "fold_std": 0.0036,
+  "minutes": 4.22,
+  "iters": [
+    25,
+    27,
+    26,
+    26,
+    25
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94441,
+      "minutes": 4.22
+    }
+  ]
+}

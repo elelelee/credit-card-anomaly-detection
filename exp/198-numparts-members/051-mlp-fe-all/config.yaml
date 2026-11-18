@@ -1,0 +1,26 @@
+exp_id: 198-numparts-members/051-mlp-fe-all
+# 198: exp/165-nested-es/051-mlp-fe-all/config.yaml에서 target_enc.key_groups [numparts]만 더한다(열 선택 규칙이 있는 멤버는 193 중요도로 고른 새 키 열을 also로 더한다)
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 165: exp/051-mlp-fe-all/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
+es_holdout: 0.1
+data: train
+# 041에서 바꾼 것: model만 (얕은 XGBoost → 021의 MLP, 설정은 021과 같다). 피처와 target encoding은 041과 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, orig, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: nn               # src/nn.py. 결측(orig_te_x* 6열)은 변환 뒤 0
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    hidden: [256, 128]
+    dropout: 0.3
+    emb_dim_max: 8
+    lr: 0.002
+    weight_decay: 0.00001
+    batch_size: 4096
+    max_epochs: 40
+    onehot_max_unique: 30

@@ -1,0 +1,22 @@
+exp_id: 198-numparts-members/121-hgb-fe-l2
+# 198: exp/165-nested-es/121-hgb-fe-l2/config.yaml에서 target_enc.key_groups [numparts]만 더한다(열 선택 규칙이 있는 멤버는 193 중요도로 고른 새 키 열을 also로 더한다)
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 165: exp/121-hgb-fe-l2/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
+es_holdout: 0.1
+data: train
+# 110에서 이것만 변경: L2 규제(l2_regularization) 0(sklearn 기본) → 1.0 (047의 reg_lambda와 같다). 110은 L2 0에서 H가 작은 잎의 값이 커져 검증 logloss가 125회쯤부터 튀고 그 가시로 멈췄다
+# 나머지 나무 설정은 sklearn 기본값 그대로다(잎 31개 best-first, 잎 최소 20행, 열·행 샘플링 없음, 255구간)
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: hgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    learning_rate: 0.05
+    max_iter: 10000
+    l2_regularization: 1.0
