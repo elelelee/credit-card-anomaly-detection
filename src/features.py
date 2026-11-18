@@ -1296,6 +1296,8 @@ def select_features(imp, rule):
                & (imp["n_folds"] >= rule.get("min_folds", imp["n_folds"].max()))]
     if rule.get("groups"):
         cand = cand[cand["group"].isin(rule["groups"])]
+    if rule.get("regex"):  # 이름이 이 정규식에 걸리는 피처만 후보로 삼는다. 예) "_(int|tens|lead|lead2|ndig|t1)$" — numparts 키의 인코딩 열만
+        cand = cand[cand["feature"].str.contains(rule["regex"])]
     cand = cand.sort_values("gain_share", ascending=False)
     if rule.get("top"):
         cand = cand.head(rule["top"])
