@@ -1,0 +1,31 @@
+exp_id: 223-xgb-glm-refit-seeds
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 213-xgb-glm-refit에서 이것만 변경: seed 1개 → 5개 확률 평균(215와 같은 seed 42~46). = 215에 refit: true를 더한 판
+# 219에서 215 위에 213을 얹으면 nr +0.00008(4/5)로 문턱에 가장 가까웠다 → 215 자리에 바꿔 넣을 후보
+es_holdout: 0.1
+refit: true
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42, 43, 44, 45, 46]
+seed_avg: true
+save_seeds: true
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 0
+    grow_policy: lossguide
+    max_leaves: 4
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+  glm:
+    C: 0.5

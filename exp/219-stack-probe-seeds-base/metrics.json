@@ -475,6 +475,54 @@
         2e-05
       ],
       "vs_base_up": 4
+    },
+    "refitseeds_swap@nr": {
+      "oof_auc": 0.95016,
+      "vs_base": 8e-05,
+      "vs_base_fold": [
+        -3e-05,
+        0.00027,
+        1e-05,
+        9e-05,
+        -1e-05
+      ],
+      "vs_base_up": 3
+    },
+    "refitseeds_swap@l1c_rs0": {
+      "oof_auc": 0.95055,
+      "vs_base": 2e-05,
+      "vs_base_fold": [
+        5e-05,
+        -5e-05,
+        -0.0,
+        3e-05,
+        6e-05
+      ],
+      "vs_base_up": 3
+    },
+    "refitseeds_add@nr": {
+      "oof_auc": 0.95013,
+      "vs_base": 5e-05,
+      "vs_base_fold": [
+        9e-05,
+        0.0001,
+        -2e-05,
+        3e-05,
+        3e-05
+      ],
+      "vs_base_up": 4
+    },
+    "refitseeds_add@l1c_rs0": {
+      "oof_auc": 0.95056,
+      "vs_base": 3e-05,
+      "vs_base_fold": [
+        0.0001,
+        -3e-05,
+        1e-05,
+        3e-05,
+        5e-05
+      ],
+      "vs_base_up": 4
     }
   }
 }
