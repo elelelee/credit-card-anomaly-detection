@@ -1,0 +1,10 @@
+exp_id: 207-zone-risk-200
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 200-stack-lm-numparts-add의 출력에 후처리 하나를 더한다(src/zone.py): train에 사기가 없는 merchant_risk_score 아래쪽 구간의 행을
+# 맨 아래로 보낸다. 경계는 바깥 fold마다 나머지 fold의 사기 최솟값으로 다시 정한다(nested). 두 번째 구간(velocity ≤ 4.1 · risk ≤ 20)은
+# 우연으로도 흔한 0건이라 넣지 않는다(EDA.md `극단값 구간 사기율`)
+base: 200-stack-lm-numparts-add
+zones:
+- col: merchant_risk_score
+  side: low

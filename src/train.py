@@ -71,6 +71,45 @@ def _fill_num_nan(frames, cat_cols):
 VALID_SELECT = {"lgbm", "xgb", "xgb_rank", "cat", "nn", "realmlp", "pytabkit", "hgb", "xrfm"}
 
 
+def glm_start(gcfg, X_tr, y_tr, others):
+    """GLM 시작 부스팅의 시작점: 학습 행으로 맞춘 로지스틱 회귀의 logit. 반환 (학습 행 logit, [others 각각의 logit]).
+
+    입력: target encoding 열(te_*) 중 값이 (0, 1) 안인 수준별 사기율은 logit으로, 그 밖의 te_* 열(logit 합 등)은 그대로,
+    원본 수치 13개는 학습 행 분위수로 정규분포에 맞춘 값, bool 6개. 모두 학습 행 기준으로 표준화한다.
+    학습 행의 target encoding은 이미 자기 안쪽 fold를 뺀 값이라, 학습 행 logit을 in-sample로 써도 자기 라벨은 회귀 계수
+    몇백 개를 통해서만 들어간다(공개 노트북 davutkursun·sameershaikh27과 같은 방식). gcfg: {C: 역규제 강도(기본 0.5)}
+    """
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import QuantileTransformer, StandardScaler
+
+    from features import BOOL_COLS, CONT, INT_COLS
+
+    te_cols = [c for c in X_tr.columns if c.startswith("te_")]
+    rate = [c for c in te_cols if X_tr[c].min() > 0 and X_tr[c].max() < 1]
+    lin = [c for c in te_cols if c not in rate]
+    num = [c for c in CONT + INT_COLS if c in X_tr.columns]
+    flags = [c for c in BOOL_COLS if c in X_tr.columns]
+    qt = QuantileTransformer(n_quantiles=1000, output_distribution="normal", subsample=200_000, random_state=0)
+    qt.fit(X_tr[num].to_numpy(np.float64))
+
+    def design(X):
+        p = np.clip(X[rate].to_numpy(np.float64), 1e-6, 1 - 1e-6)
+        return np.hstack([np.log(p / (1 - p)), X[lin].to_numpy(np.float64), qt.transform(X[num].to_numpy(np.float64)),
+                          X[flags].to_numpy(np.float64)])
+
+    D = design(X_tr)
+    sc = StandardScaler().fit(D)
+    lr = LogisticRegression(C=float(gcfg.get("C", 0.5)), solver="newton-cholesky", max_iter=200)
+    lr.fit(np.nan_to_num(sc.transform(D)), y_tr)
+    del D
+
+    def margin(X):
+        return lr.decision_function(np.nan_to_num(sc.transform(design(X))))
+
+    print(f"    GLM 시작점: 사기율 logit {len(rate)} · 그 밖의 te {len(lin)} · 수치 {len(num)} · bool {len(flags)}", flush=True)
+    return margin(X_tr), [margin(X) for X in others]
+
+
 def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
     """모델 1개를 학습하고 (valid 예측, test 예측, 사용한 트리 수, 학습 곡선)을 돌려준다.
 
@@ -104,6 +143,14 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
     if kind == "xgb":
         import xgboost as xgb
 
+        # glm: {C: ...} — GLM 시작 부스팅. 학습 행으로 맞춘 로지스틱 회귀의 logit을 base_margin으로 두고 트리는 그 나머지만 배운다
+        mg, pred_mg = {}, (None, None)
+        if cfg.get("glm") is not None:
+            m_tr, (m_va, m_te) = glm_start(cfg["glm"], X_tr, y_tr, [X_va, X_te])
+            mg = dict(base_margin=m_tr, base_margin_eval_set=[m_tr, m_va])
+            pred_mg = (m_va, m_te)
+            if out is not None:
+                out["glm_margin"] = (m_va, m_te)
         m = xgb.XGBClassifier(**params, random_state=seed, device="cuda", tree_method="hist",
                               enable_categorical=True, early_stopping_rounds=es,
                               eval_metric=["logloss", "auc"] if es_metric == "auc" else ["auc", "logloss"])
@@ -114,11 +161,11 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
             sample_weight=np.where(y_tr == 1, pw, 1.0),
             sample_weight_eval_set=[np.where(y_tr == 1, pw, 1.0), np.where(y_va == 1, pw, 1.0)])
         # XGBoost는 마지막 eval set(검증)의 마지막 지표로 early stopping한다
-        m.fit(X_tr, y_tr, eval_set=[(X_tr, y_tr), (X_va, y_va)], verbose=False, **wts)
+        m.fit(X_tr, y_tr, eval_set=[(X_tr, y_tr), (X_va, y_va)], verbose=False, **wts, **mg)
         if out is not None:  # 한 번도 쓰이지 않은 피처는 빠져 있다
             out["gain"] = m.get_booster().get_score(importance_type="total_gain")
-        return (m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1], int(m.best_iteration) + 1,
-                curves.from_xgb(m.evals_result()))
+        return (m.predict_proba(X_va, base_margin=pred_mg[0])[:, 1], m.predict_proba(X_te, base_margin=pred_mg[1])[:, 1],
+                int(m.best_iteration) + 1, curves.from_xgb(m.evals_result()))
 
     if kind == "xgb_rank":
         # 순위 목적함수 (objective 기본 rank:pairwise): 양성·음성 쌍의 점수 차에 logistic 손실을 건다 — AUC의 대리 손실이다.
@@ -481,6 +528,7 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
     fold_auc, iters, fold_curves, gains, band_auc, hold_auc = [], [], [], [], [], []
     # 검증 셋으로 고르는 것이 없는 모델은 holdout을 떼지 않는다(떼면 학습 행만 줄어든다)
     hold = float(cfg.get("es_holdout", 0) or 0) if cfg["model"]["type"] in VALID_SELECT else 0.0
+    glm_oof = glm_pred = glm_auc = None
     t0 = time.time()
     for k in range(n_folds):
         tr_idx, va_idx = np.where(fold != k)[0], np.where(fold == k)[0]
@@ -521,6 +569,15 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
             del X_tr, X_va, X_te_k
         oof[va_idx] = p_va
         pred += p_te / n_folds
+        if "glm_margin" in out:  # GLM 시작 부스팅: 시작점(GLM 단독)의 OOF도 모아 부스팅이 더한 몫을 본다
+            g_va, g_te = out["glm_margin"]
+            if hold > 0:  # X_te 자리에 (fold k 행 + test)를 넘겼다
+                g_va, g_te = g_te[:n_va], g_te[n_va:]
+            if glm_oof is None:
+                glm_oof, glm_pred, glm_auc = np.zeros(len(X)), np.zeros(len(X_te)), []
+            glm_oof[va_idx] = 1 / (1 + np.exp(-g_va))
+            glm_pred += 1 / (1 + np.exp(-g_te)) / n_folds
+            glm_auc.append(competition_metric(y[va_idx], glm_oof[va_idx]))
         fold_auc.append(competition_metric(y[va_idx], p_va))
         iters.append(it)
         fold_curves.append(cv)
@@ -553,6 +610,10 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
                                     apply_auc=[round(a[1], 5) for a in app_auc])
     if hold > 0 and info is not None:
         info["es_holdout"] = dict(frac=hold, holdout_auc=[round(a, 5) for a in hold_auc])
+    if glm_oof is not None and info is not None:  # main이 glm_oof.npy·glm_pred.npy로 저장하고 metrics에는 점수만 남긴다
+        info["glm_start"] = dict(oof_auc=round(competition_metric(y[:len(glm_oof)][fold >= 0], glm_oof[fold >= 0]), 5),
+                                 fold_auc=[round(a, 5) for a in glm_auc])
+        info["_glm_arrays"] = (glm_oof, glm_pred)
     return oof, pred, fold_auc, iters, fold_curves, time.time() - t0, gains
 
 
@@ -715,6 +776,11 @@ def main(config_path):
     )
     if seed_avg:
         metrics["seed_avg"] = len(seeds)
+    if "_glm_arrays" in info:  # GLM 시작 부스팅의 시작점(GLM 단독) 예측. 멤버 <exp_id>/glm 으로 쓸 수 있게 하위 디렉토리에 둔다
+        g_oof, g_pred = info.pop("_glm_arrays")
+        (exp_dir / "glm").mkdir(exist_ok=True)
+        np.save(exp_dir / "glm" / "oof.npy", g_oof[:n].astype(np.float32))
+        np.save(exp_dir / "glm" / "pred.npy", g_pred.astype(np.float32))
     metrics.update(info)
     if imp is not None:
         metrics["n_features"] = len(imp)

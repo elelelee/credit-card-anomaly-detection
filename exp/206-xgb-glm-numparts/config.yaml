@@ -1,0 +1,26 @@
+exp_id: 206-xgb-glm-numparts
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 193-xgb-te-numparts에서 이것만 변경: model.glm — 학습 행으로 맞춘 로지스틱 회귀(TE 사기율 logit + 그 밖의 te 열 + 분위수 정규화 수치 + bool)의 logit을 XGBoost base_margin으로 둔다(GLM 시작 부스팅, src/train.py glm_start). 트리 설정·입력·target encoding은 193과 같다
+es_holdout: 0.1
+data: train
+# 041에서 바꾼 것: features에서 orig(원본 데이터셋 참조, orig_model_pred 포함) 그룹만 뺀다. 모델·target encoding은 041과 같다
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+  glm:
+    C: 0.5
