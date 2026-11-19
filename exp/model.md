@@ -573,3 +573,35 @@
   - 공개 쪽 기록: sameershaikh27도 GLM 중심 단일 모델 넷이 public에서 자기 OOF보다 낮았다고 적었다(GLM boost 10-fold OOF 0.95159 → LB 0.95118).
   - 단일 모델의 public 순서로는 멤버의 쓸모를 가르지 않는다는 기존 결정(2026-11-13·11-16)을 바꿀 근거는 아니다. 판정은 `208`(스택 기여)과 함께 한다.
   → 채택 (2026-11-19): 사용자 결정. 같은 모델·같은 입력에서 시작점만 바꾼 비교라 멤버로 넣을 판을 정하는 판정이다. 얕은 XGBoost(193 입력) 멤버로는 206을 쓴다. 근거는 nested OOF +0.00046(4/5)과 logloss 5/5 하락이다. public 역전(−0.00069, 잡음 아래 3.5%)은 193의 public이 높게 나온 몫으로 보고 판정에 넣지 않았다. 멤버로서의 쓸모는 `208-stack-glm-add`에서 사실로 적는다.
+
+## `214-lgbm-glm-numparts` — 212 `lg4`의 XGBoost → LightGBM (잎 4개, GLM 시작은 init_score, 입력 525열 같음) · 진행중(멤버)
+
+- 파이프라인: `01-gbdt`
+- 대조: `212-xgb-glm-leaves/lg4` (OOF AUC 0.95020, 진행중(멤버) — 미판정). 멤버로서의 쓸모는 다음 스태킹 실험에서 정리한다
+- 바꾼 것: model.type xgb → lgbm. `src/train.py`의 LightGBM에 GLM 시작을 넣었다(학습 `init_score`, 멈춤 판정 `eval_init_score`, 예측은 raw_score + GLM logit의 시그모이드). params: num_leaves 4, n_estimators 10000, learning_rate 0.05, min_child_samples 200, subsample 0.8(freq 1), colsample_bytree 0.7, reg_lambda 1, n_jobs 8, logloss 멈춤 200. GLM(C 0.5), 입력·target encoding은 같다
+- 조건: folds.csv v1 · seed 42 · train만 · es_holdout 0.1 · CPU · exp/214-lgbm-glm-numparts/config.yaml
+- 결과: OOF AUC 0.95010 · fold별 [0.94912, 0.95080, 0.95486, 0.95025, 0.94587] · fold std 0.00290 · 8.6분 · best iter [1247, 137, 602, 484, 656] · `lg4` 대비 −0.00010, Δ [−0.00042, +0.00003, −0.00007, −0.00002, +0.00010] (2/5) · OOF logloss 0.044340 → 0.044352 (3/5 하락) · 안쪽 holdout AUC 평균 0.95042 (`lg4` 0.95025, 5개 fold 모두 높음) · OOF Spearman `lg4` 0.9968, `210` 0.9798
+  - 스택 기여 (`216`, 210 풀 `lr_pool_nr`): +0.00003 (4/5). 계수 −0.090, 다섯 fold 모두 음수(−0.07~−0.20)
+  - 스택 기여 (`217`(우리 멤버만 64개, 206 포함, 기준 `l1c_rs0` 0.95043·`nr` 0.94999. 기여는 OOF AUC 차, 괄호는 fold 상승·logloss 하락 수와 메타 계수)): 더함 `l1c` +0.00006 (5/5, 5/5, 0.254) · `nr` +0.00006 (4/5, 3/5, 0.545). `215`와 함께 더하면 `nr`에서 `215`만 더한 판보다 +0.00005 (계수 0.420)
+- 가설: GLM 시작과 잎 수가 같아도 분할 탐색(히스토그램, leaf-wise)과 행·열 표본 방식이 달라 XGBoost와 다르게 틀린다. 멤버 다양성을 노린다.
+- 해석: 단독으로는 조금 낮다. −0.00010은 변동폭 안이고, fold 0의 −0.00042가 대부분이다.
+  - 엇갈리는 것: 멈춤을 고른 안쪽 holdout에서는 5개 fold 모두 `lg4`보다 높다. 바깥 OOF와 반대 방향이라 어느 쪽도 판을 가를 만큼 강하지 않다.
+  - fold 1의 best iter가 137로 다른 fold(484~1247)보다 훨씬 짧다. 그래도 그 fold의 OOF는 `lg4`와 같다(+0.00003).
+  - `lg4`와 Spearman 0.997로 예측이 거의 같다. 기대한 다양성은 작다.
+  - 210 풀 nr에서는 재 본 판 중 기여가 가장 크다(+0.00003, 4/5). 다만 쓰이는 방식은 음수 계수의 보정이고, 문턱(+0.00007)에는 못 미친다.
+  - 우리 멤버만의 풀에서는 양수 계수로 쓰이고, `l1c`에서 fold·logloss 모두 5/5로 가장 고르다. 다만 크기(+0.00006)는 문턱 아래다. `lg4`와 Spearman 0.997인데도 `215`와 함께 넣으면 `nr`에서 더 얹힌다.
+  - 판정을 가르는 데 부족한 것: `215`를 기준에 넣은 풀에서의 기여 — `219`
+
+## `222-cat-glm-numparts` — 212 `lg4`의 XGBoost(손실 순 성장 잎 4개) → CatBoost(대칭 트리 깊이 2 = 잎 4개), GLM 시작은 Pool baseline · 진행중(멤버)
+
+- 파이프라인: `01-gbdt`
+- 대조: `212-xgb-glm-leaves/lg4` (OOF AUC 0.95020, 진행중(멤버) — 미판정). 멤버로서의 쓸모는 다음 스태킹 실험에서 정리한다
+- 바꾼 것: model.type xgb → cat. `src/train.py`의 CatBoost에 GLM 시작을 넣었다. 학습·멈춤 판정 Pool의 `baseline`에 GLM logit을 두고 `boost_from_average`를 끈다. 예측은 baseline 없는 Pool의 `RawFormulaVal` + GLM logit의 시그모이드다. params: iterations 10000, learning_rate 0.05, depth 2, l2_leaf_reg 3. 입력 525열·target encoding(numparts)·GLM(C 0.5)·logloss 멈춤 200은 같다
+- 조건: folds.csv v1 · seed 42 · train만 · es_holdout 0.1 · GPU · exp/222-cat-glm-numparts/config.yaml
+- 결과: OOF AUC 0.94984 · fold별 [0.94887, 0.95049, 0.95508, 0.94995, 0.94496] · fold std 0.00324 · 7.5분 · best iter [850, 495, 981, 1919, 100] · `lg4` 대비 −0.00036, Δ [−0.00067, −0.00028, +0.00015, −0.00032, −0.00081] (1/5) · OOF logloss 0.044340 → 0.044494 (1/5 하락) · 안쪽 holdout 평균 0.94963 (`lg4` 0.95025) · GLM 단독 0.94959 · OOF Spearman `lg4` 0.9935, `210` 0.9781
+- 가설: 대칭 트리는 한 깊이에서 모든 잎이 같은 분할을 쓴다. 그래서 XGBoost 잎 4개와 다른 모양의 나머지를 배워 다르게 틀린다.
+- 해석: 단독으로는 낮다. −0.00036은 변동폭의 2.6배이고 fold 1/5, logloss 1/5다. 세 신호가 모두 불리하다.
+  - 곡선(holdout)은 다섯 fold 모두 처음부터 거의 평평하다. fold 4는 100회에서 멈춰 GLM 단독(0.94476)보다 +0.00020만 더했다. 대칭 깊이 2 트리가 lr 0.05로 GLM 위에 더하는 몫이 작다.
+  - 같은 모델의 어느 판이 나은가로는 이 설정(깊이 2, lr 0.05)이 XGBoost 잎 4개보다 낮다. 깊이·학습률을 바꾼 판은 재지 않았다. CatBoost 계열 자체를 기각하는 근거는 아니다.
+  - `lg4`와 Spearman 0.9935로, 재 본 GLM 시작 판들(0.994~0.998) 중 가장 다르다.
+  - 판정을 가르는 데 부족한 것: 스택 기여(`219` 기준 위) — 약 6분

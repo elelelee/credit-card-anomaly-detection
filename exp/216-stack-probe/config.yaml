@@ -1,0 +1,26 @@
+exp_id: 216-stack-probe
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 진단: 210-stack-public-wide의 멤버 325개 위에서 메타 하나만 다시 맞춰, 212~215의 1단계 판을 넣고 뺀 몫과 메타 재적합 잡음을 잰다(3단계 없음).
+# l1c = 210 lr_pool_l1c(L1 C 0.03 liblinear, 자릿수 원핫 + 메타 TE). 210은 random_state를 주지 않아 다시 맞출 때마다 결과가 달라진다 → rs·tol 판으로 잡음을 잰다.
+# nr = 210 lr_pool_nr(L2 C 1.0, 순위 정규 분위수, lbfgs). 해가 하나라 짝 비교에 잡음이 없다
+# 실행: python src/stack_probe.py exp/216-stack-probe/config.yaml (이미 probe.jsonl에 있는 tag는 건너뛴다)
+base: 210-stack-public-wide
+meta: lr_pool_l1c
+runs:
+- "base@l1c="
+- "lg4@l1c=+212-xgb-glm-leaves/lg4"
+- "swap_lg4@l1c=+212-xgb-glm-leaves/lg4,-206-xgb-glm-numparts"
+- "lg3@l1c=+212-xgb-glm-leaves/lg3"
+- "d1@l1c=+212-xgb-glm-leaves/d1"
+- "d2@l1c=+212-xgb-glm-leaves/d2"
+- "base@l1c_rs0="
+- "base@l1c_rs1="
+- "base@l1c_rs0_tol6="
+- "base@l1c_rs1_tol6="
+- "base@nr="
+- "lg4@nr=+212-xgb-glm-leaves/lg4"
+- "seeds@nr=+215-xgb-glm-seeds"
+- "refit@nr=+213-xgb-glm-refit"
+- "lgbm@nr=+214-lgbm-glm-numparts"
+- "d1@nr=+212-xgb-glm-leaves/d1"

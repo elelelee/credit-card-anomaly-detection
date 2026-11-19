@@ -1,0 +1,114 @@
+"""기준 스택의 메타 하나만 다시 맞춰 1단계 멤버를 넣고 뺀 몫을 잰다 (멤버 기여 진단, 3단계 없음).
+
+실행: python src/stack_probe.py exp/<exp_id>/config.yaml
+config 키:
+- base: 기준 스택 실험 (members·meta_features·meta_te·metas를 거기서 읽는다)
+- meta: 기준 스택의 L1 메타 이름 (l1c 계열 설정의 출처, 기본 lr_pool_l1c)
+- base_drop, base_add: 기준 스택의 멤버 목록에서 빼고 더할 멤버 (없으면 그대로)
+- runs: ["<tag>@<메타>=<+멤버,-멤버,...>", ...]. 메타:
+    l1c[_rs<k>][_tol<e>] — 기준의 L1 LR(liblinear)에 random_state k·tol 1e-e를 지정 (안 주면 기준 그대로: random_state 없음)
+    nr — L2 LR C 1.0, 순위 정규 분위수 입력, lbfgs (기준 스택 lr_pool_nr과 같은 정의. 해가 하나라 결정적이다)
+  tag가 base로 시작하면 그 메타의 짝 비교 기준이 된다. 뒤의 run은 같은 메타의 base와 fold별로 비교한다
+산출물: exp/<exp_id>/probe.jsonl (run마다 한 줄: OOF AUC, fold별 AUC·logloss, 기준 대비, 더한 멤버의 계수), metrics.json
+"""
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from blend import MetaTE, meta_onehot, stack_lr  # noqa: E402
+from data import ROOT, load_target  # noqa: E402
+from metric import competition_metric  # noqa: E402
+
+
+def logloss(y, p):
+    p = np.clip(p, 1e-7, 1 - 1e-7)
+    return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
+
+
+def meta_setting(name, l1):
+    """메타 이름 → (C, lr_kwargs, transform)."""
+    if name == "nr":
+        return 1.0, None, "normal_rank"
+    kw = dict(l1["model"].get("lr_kwargs") or {})
+    for part in name.split("_")[1:]:
+        if part.startswith("rs"):
+            kw["random_state"] = int(part[2:])
+        elif part.startswith("tol"):
+            kw["tol"] = 10.0 ** -int(part[3:])
+    return l1["model"]["C"], kw, "logit"
+
+
+def main(config_path):
+    config_path = Path(config_path).resolve()
+    cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    exp_dir = config_path.parent
+    bcfg = yaml.safe_load((ROOT / "exp" / cfg["base"] / "config.yaml").read_text(encoding="utf-8"))
+    l1 = next(m for m in bcfg["metas"] if m["name"] == cfg.get("meta", "lr_pool_l1c"))
+    # base_drop·base_add: 기준 스택의 멤버 풀을 바꾼 판을 기준으로 삼는다 (예: 208에서 언어 모델 4개를 뺀 '우리 멤버만' 풀)
+    base_members = [m for m in bcfg["members"] if m not in set(cfg.get("base_drop", []))] + list(cfg.get("base_add", []))
+    y, fold = load_target()
+    K = int(fold.max()) + 1
+    oofs = {m: np.load(ROOT / "exp" / m / "oof.npy").astype(np.float64) for m in base_members}
+    preds = {m: np.load(ROOT / "exp" / m / "pred.npy").astype(np.float64) for m in base_members}
+    digit = meta_onehot(bcfg["meta_features"]) if bcfg.get("meta_features") else None
+    te = MetaTE(bcfg["meta_te"]["cols"], y, fold, bcfg["meta_te"].get("smooth", 200.0)) if bcfg.get("meta_te") else None
+    out_path = exp_dir / "probe.jsonl"
+    done = {json.loads(line)["tag"] for line in out_path.read_text(encoding="utf-8").splitlines()} if out_path.exists() else set()
+    base_by_meta, records = {}, []
+    if out_path.exists():  # 이어서 돌릴 때 이미 잰 base를 짝 비교 기준으로 다시 읽는다
+        for line in out_path.read_text(encoding="utf-8").splitlines():
+            r = json.loads(line)
+            records.append(r)
+            if r["tag"].startswith("base"):
+                base_by_meta[r["tag"].split("@")[1]] = (r["oof_auc"], r["fold_auc"], r["fold_logloss"])
+    for spec in cfg["runs"]:
+        head, _, ch = spec.partition("=")
+        tag, _, mname = head.partition("@")
+        mname = mname or "l1c"
+        tag = f"{tag}@{mname}"
+        if tag in done:
+            continue
+        C, kw, tf = meta_setting(mname, l1)
+        add = [c[1:] for c in ch.split(",") if c.startswith("+")]
+        drop = [c[1:] for c in ch.split(",") if c.startswith("-")]
+        for m in add:
+            if m not in oofs:
+                oofs[m] = np.load(ROOT / "exp" / m / "oof.npy").astype(np.float64)
+                preds[m] = np.load(ROOT / "exp" / m / "pred.npy").astype(np.float64)
+        members = [m for m in base_members if m not in drop] + add
+        t1 = time.time()
+        o, _, info = stack_lr(np.stack([oofs[m] for m in members]), np.stack([preds[m] for m in members]), y, fold,
+                              C=C, extra=digit, te=te, lr_kwargs=kw, transform=tf)
+        auc = competition_metric(y, o)
+        fa = [competition_metric(y[fold == k], o[fold == k]) for k in range(K)]
+        fl = [logloss(y[fold == k], o[fold == k]) for k in range(K)]
+        rec = dict(tag=tag, meta=dict(C=C, lr_kwargs=kw, transform=tf), add=add, drop=drop, n_members=len(members),
+                   oof_auc=round(auc, 5), fold_auc=[round(a, 5) for a in fa], fold_logloss=[round(x, 6) for x in fl],
+                   coef={m: dict(full=round(info["coef"][members.index(m)], 4),
+                                 folds=[round(fc[members.index(m)], 4) for fc in info["fold_coef"]]) for m in add},
+                   n_zero=int(sum(abs(c) < 1e-8 for c in info["coef"])), sec=round(time.time() - t1))
+        if tag.startswith("base"):
+            base_by_meta[mname] = (auc, fa, fl)
+        elif mname in base_by_meta:
+            b_auc, b_fa, b_fl = base_by_meta[mname]
+            d = [a - b for a, b in zip(fa, b_fa)]
+            dl = [a - b for a, b in zip(fl, b_fl)]
+            rec.update(vs_base=round(auc - b_auc, 5), vs_base_fold=[round(x, 5) for x in d],
+                       vs_base_up=int(sum(x > 0 for x in d)), vs_base_dlogloss=[round(x, 6) for x in dl],
+                       vs_base_ll_down=int(sum(x < 0 for x in dl)))
+        print(json.dumps(rec, ensure_ascii=False), flush=True)
+        records.append(rec)
+        with out_path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    summary = {r["tag"]: {k: r[k] for k in ("oof_auc", "vs_base", "vs_base_fold", "vs_base_up") if k in r} for r in records}
+    (exp_dir / "metrics.json").write_text(json.dumps(dict(exp_id=cfg["exp_id"], base=cfg["base"], runs=summary),
+                                                     indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

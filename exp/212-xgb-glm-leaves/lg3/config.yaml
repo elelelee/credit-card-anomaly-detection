@@ -1,0 +1,27 @@
+exp_id: 212-xgb-glm-leaves/lg3
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 206-xgb-glm-numparts에서 이것만 변경: 트리 크기 깊이 3(잎 최대 8) → 손실 순 성장 잎 3개(grow_policy lossguide, max_leaves 3, 깊이 제한 없음). 입력·target encoding·GLM 시작점·학습률·멈춤은 206과 같다
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 0
+    grow_policy: lossguide
+    max_leaves: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+  glm:
+    C: 0.5

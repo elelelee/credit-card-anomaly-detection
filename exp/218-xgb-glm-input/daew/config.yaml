@@ -1,0 +1,27 @@
+exp_id: 218-xgb-glm-input/daew
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 212-xgb-glm-leaves/lg4에서 이것만 변경: features에 daew 그룹을 더한다(이전 입력 표현 실험의 그룹을 지금 멤버에 다시 넣기)
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise, daew]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 0
+    grow_policy: lossguide
+    max_leaves: 4
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+  glm:
+    C: 0.5

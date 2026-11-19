@@ -1,0 +1,23 @@
+exp_id: 222-cat-glm-numparts
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 212-xgb-glm-leaves/lg4에서 바꾼 것: 모델 XGBoost(손실 순 성장 잎 4개) → CatBoost(대칭 트리 깊이 2 = 잎 4개). GLM 시작점은 Pool baseline으로.
+# 입력 525열·target encoding(numparts 키)·GLM(C 0.5)·학습률 0.05·logloss 멈춤 200·es_holdout은 lg4와 같다
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: cat
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    iterations: 10000
+    learning_rate: 0.05
+    depth: 2
+    l2_leaf_reg: 3.0
+  glm:
+    C: 0.5

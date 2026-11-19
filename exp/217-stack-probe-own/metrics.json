@@ -1,0 +1,231 @@
+{
+  "exp_id": "217-stack-probe-own",
+  "base": "208-stack-glm-add",
+  "runs": {
+    "base@l1c_rs0": {
+      "oof_auc": 0.95043
+    },
+    "base@l1c_rs1": {
+      "oof_auc": 0.95043
+    },
+    "base@nr": {
+      "oof_auc": 0.94999
+    },
+    "lg4@l1c_rs0": {
+      "oof_auc": 0.9505,
+      "vs_base": 7e-05,
+      "vs_base_fold": [
+        0.00018,
+        -1e-05,
+        -0.0,
+        7e-05,
+        7e-05
+      ],
+      "vs_base_up": 3
+    },
+    "lg4@nr": {
+      "oof_auc": 0.95006,
+      "vs_base": 7e-05,
+      "vs_base_fold": [
+        0.00011,
+        8e-05,
+        0.0002,
+        0.00011,
+        -0.00014
+      ],
+      "vs_base_up": 4
+    },
+    "swap_lg4@l1c_rs0": {
+      "oof_auc": 0.95054,
+      "vs_base": 0.00011,
+      "vs_base_fold": [
+        0.00033,
+        1e-05,
+        0.0,
+        7e-05,
+        7e-05
+      ],
+      "vs_base_up": 5
+    },
+    "swap_lg4@nr": {
+      "oof_auc": 0.95007,
+      "vs_base": 8e-05,
+      "vs_base_fold": [
+        0.00025,
+        5e-05,
+        0.00022,
+        -0.0,
+        -8e-05
+      ],
+      "vs_base_up": 3
+    },
+    "lg3@l1c_rs0": {
+      "oof_auc": 0.95049,
+      "vs_base": 6e-05,
+      "vs_base_fold": [
+        0.00014,
+        -7e-05,
+        8e-05,
+        1e-05,
+        0.00012
+      ],
+      "vs_base_up": 4
+    },
+    "lg3@nr": {
+      "oof_auc": 0.95009,
+      "vs_base": 0.0001,
+      "vs_base_fold": [
+        6e-05,
+        0.0001,
+        0.0003,
+        6e-05,
+        -5e-05
+      ],
+      "vs_base_up": 4
+    },
+    "d1@l1c_rs0": {
+      "oof_auc": 0.95048,
+      "vs_base": 5e-05,
+      "vs_base_fold": [
+        0.00013,
+        -7e-05,
+        1e-05,
+        5e-05,
+        9e-05
+      ],
+      "vs_base_up": 4
+    },
+    "d1@nr": {
+      "oof_auc": 0.95006,
+      "vs_base": 7e-05,
+      "vs_base_fold": [
+        0.00012,
+        8e-05,
+        0.00019,
+        7e-05,
+        -0.0001
+      ],
+      "vs_base_up": 4
+    },
+    "d2@l1c_rs0": {
+      "oof_auc": 0.95045,
+      "vs_base": 2e-05,
+      "vs_base_fold": [
+        5e-05,
+        -6e-05,
+        4e-05,
+        -2e-05,
+        8e-05
+      ],
+      "vs_base_up": 3
+    },
+    "d2@nr": {
+      "oof_auc": 0.95004,
+      "vs_base": 5e-05,
+      "vs_base_fold": [
+        -9e-05,
+        0.00015,
+        0.00036,
+        -3e-05,
+        -0.00011
+      ],
+      "vs_base_up": 2
+    },
+    "refit@l1c_rs0": {
+      "oof_auc": 0.95054,
+      "vs_base": 0.00011,
+      "vs_base_fold": [
+        0.00024,
+        -4e-05,
+        -0.0001,
+        0.00018,
+        0.00011
+      ],
+      "vs_base_up": 3
+    },
+    "refit@nr": {
+      "oof_auc": 0.95011,
+      "vs_base": 0.00012,
+      "vs_base_fold": [
+        0.00012,
+        0.00013,
+        0.00023,
+        0.00015,
+        -7e-05
+      ],
+      "vs_base_up": 4
+    },
+    "seeds@l1c_rs0": {
+      "oof_auc": 0.95053,
+      "vs_base": 0.0001,
+      "vs_base_fold": [
+        0.00023,
+        -0.00016,
+        0.00012,
+        0.00015,
+        5e-05
+      ],
+      "vs_base_up": 4
+    },
+    "seeds@nr": {
+      "oof_auc": 0.95008,
+      "vs_base": 9e-05,
+      "vs_base_fold": [
+        9e-05,
+        -9e-05,
+        0.0003,
+        0.0001,
+        2e-05
+      ],
+      "vs_base_up": 4
+    },
+    "lgbm@l1c_rs0": {
+      "oof_auc": 0.95049,
+      "vs_base": 6e-05,
+      "vs_base_fold": [
+        9e-05,
+        5e-05,
+        1e-05,
+        7e-05,
+        0.0001
+      ],
+      "vs_base_up": 5
+    },
+    "lgbm@nr": {
+      "oof_auc": 0.95005,
+      "vs_base": 6e-05,
+      "vs_base_fold": [
+        9e-05,
+        6e-05,
+        0.00027,
+        0.0,
+        -3e-05
+      ],
+      "vs_base_up": 4
+    },
+    "seeds_lgbm@l1c_rs0": {
+      "oof_auc": 0.95053,
+      "vs_base": 0.0001,
+      "vs_base_fold": [
+        0.00023,
+        -0.0001,
+        8e-05,
+        0.00013,
+        7e-05
+      ],
+      "vs_base_up": 4
+    },
+    "seeds_lgbm@nr": {
+      "oof_auc": 0.95013,
+      "vs_base": 0.00014,
+      "vs_base_fold": [
+        0.00015,
+        0.00019,
+        0.00028,
+        0.00012,
+        -6e-05
+      ],
+      "vs_base_up": 4
+    }
+  }
+}

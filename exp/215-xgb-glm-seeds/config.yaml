@@ -1,0 +1,29 @@
+exp_id: 215-xgb-glm-seeds
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 212-xgb-glm-leaves/lg4에서 이것만 변경: seed 1개 → 5개 확률 평균(seed_avg). seed마다 학습 fold 안 holdout 10% 행도 달라진다. save_seeds로 seed별 예측을 seed<s>/에 남겨 평균 개수별 단독·스택 기여를 잰다
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42, 43, 44, 45, 46]
+seed_avg: true
+save_seeds: true
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 0
+    grow_policy: lossguide
+    max_leaves: 4
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+  glm:
+    C: 0.5

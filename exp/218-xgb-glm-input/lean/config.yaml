@@ -1,0 +1,27 @@
+exp_id: 218-xgb-glm-input/lean
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 212-xgb-glm-leaves/lg4에서 이것만 변경: 입력을 원본 24개 + target encoding 180열로 줄인다(파생 피처 그룹을 모두 뺀다. 공개 XGBoost-on-GLM의 입력 폭에 가깝다)
+es_holdout: 0.1
+data: train
+features: [raw]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 0
+    grow_policy: lossguide
+    max_leaves: 4
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+  glm:
+    C: 0.5

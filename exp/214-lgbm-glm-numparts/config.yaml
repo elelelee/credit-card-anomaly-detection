@@ -1,0 +1,28 @@
+exp_id: 214-lgbm-glm-numparts
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 212-xgb-glm-leaves/lg4에서 이것만 변경: 모델 XGBoost → LightGBM (같은 입력 525열·target encoding·GLM 시작점·잎 4개·학습률 0.05·logloss 멈춤 200).
+# GLM logit을 LightGBM init_score로 둔다(src/train.py fit_predict lgbm). 잎 수 외의 트리 설정은 045-lgbm-fe-all(얕은 LightGBM)을 따른다
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: lgbm
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    num_leaves: 4
+    min_child_samples: 200
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+    n_jobs: 8
+  glm:
+    C: 0.5

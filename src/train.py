@@ -7,6 +7,8 @@ curves.png는 대표 seed의 fold별 학습 곡선(검증·학습 AUC, logloss)�
 seeds가 여러 개면 첫 seed의 결과가 대표값(oof.npy, pred.npy, OOF AUC)이고
 나머지는 변동폭 측정용으로 metrics.json의 seed별 OOF AUC에만 남긴다.
 seed_avg: true면 대표값이 모든 seed의 확률 평균이다 (예측 잡음을 줄인 스태킹 멤버용).
+save_seeds: true면 seed마다의 OOF·test 예측을 exp/<exp_id>/seed<s>/{oof.npy, pred.npy}에 따로 남긴다
+(seed 몇 개를 평균해야 하는지 같은 질문을 재학습 없이 재기 위한 것. 하위 디렉토리는 멤버로도 쓸 수 있다).
 
 피처 관련 config 키:
 - features: 타깃을 보지 않는 피처 그룹 목록 (src/features.py GROUPS)
@@ -33,6 +35,9 @@ GBDT는 fold 평균 피처 중요도(gain)를 importance.csv로 남기고, 그�
   점수를 매기는 fold는 학습에도 멈춤 시점에도 쓰지 않고 예측에만 쓴다. 0이면 그 fold로 멈춘다 — OOF가 조금 낙관적이다.
   2026-11-17부터 nested가 규칙이다: 검증 셋으로 멈춤 시점을 고르는 모델(VALID_SELECT)은 이 키를 반드시 적는다.
   새 실험은 0.1, 기록된 이전 실험을 그대로 재현할 때만 0. 검증 셋을 고르는 데 쓰지 않는 모델은 이 키를 무시하고 학습 행을 다 쓴다
+- refit: true — es_holdout과 함께(xgb·lgbm). holdout으로 정한 반복 수를 ÷(1−es_holdout)로 늘려 학습 fold 전체로 멈춤 없이
+  다시 학습하고, 그 모델로 fold k와 test를 예측한다. 멈춤 시점은 여전히 학습 fold 안에서만 정하므로 nested이고, 학습 행은 줄지 않는다.
+  곡선·반복 수·holdout AUC는 holdout 학습의 것이다
 """
 import contextlib
 import json
@@ -129,15 +134,30 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
     if kind == "lgbm":
         import lightgbm as lgb
 
+        # glm: {C: ...} — GLM 시작 부스팅(xgb와 같은 시작점). 학습 행 GLM logit을 init_score로 두고, 예측은 트리 raw 점수 + GLM logit
+        mg, pred_mg = {}, (None, None)
+        if cfg.get("glm") is not None:
+            m_tr, (m_va, m_te) = glm_start(cfg["glm"], X_tr, y_tr, [X_va, X_te])
+            mg = dict(init_score=m_tr, eval_init_score=[m_tr, m_va])
+            pred_mg = (m_va, m_te)
+            if out is not None:
+                out["glm_margin"] = (m_va, m_te)
         m = lgb.LGBMClassifier(**params, random_state=seed, verbose=-1)
         # 학습셋을 같은 객체로 넘기면 LightGBM이 학습셋으로 인식해 early stopping 판단에서 뺀다
         m.fit(X_tr, y_tr, eval_set=[(X_tr, y_tr), (X_va, y_va)], eval_names=["train", "valid"],
               # first_metric_only: 목록의 첫 지표로 멈춘다
               eval_metric="auc" if es_metric == "auc" else ["binary_logloss", "auc"],
-              callbacks=[lgb.early_stopping(es, first_metric_only=True, verbose=False)])
+              callbacks=[lgb.early_stopping(es, first_metric_only=True, verbose=False)] if es else [], **mg)
         if out is not None:
             out["gain"] = dict(zip(m.feature_name_, m.booster_.feature_importance("gain").tolist()))
-        return (m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1], int(m.best_iteration_),
+
+        def lgb_proba(X, margin):
+            if margin is None:
+                return m.predict_proba(X)[:, 1]
+            return 1 / (1 + np.exp(-(m.predict(X, raw_score=True) + margin)))
+
+        return (lgb_proba(X_va, pred_mg[0]), lgb_proba(X_te, pred_mg[1]),
+                int(m.best_iteration_) if es else int(params["n_estimators"]),
                 curves.from_lgbm(m.evals_result_))
 
     if kind == "xgb":
@@ -165,7 +185,7 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         if out is not None:  # 한 번도 쓰이지 않은 피처는 빠져 있다
             out["gain"] = m.get_booster().get_score(importance_type="total_gain")
         return (m.predict_proba(X_va, base_margin=pred_mg[0])[:, 1], m.predict_proba(X_te, base_margin=pred_mg[1])[:, 1],
-                int(m.best_iteration) + 1, curves.from_xgb(m.evals_result()))
+                int(m.best_iteration) + 1 if es else int(params["n_estimators"]), curves.from_xgb(m.evals_result()))
 
     if kind == "xgb_rank":
         # 순위 목적함수 (objective 기본 rank:pairwise): 양성·음성 쌍의 점수 차에 logistic 손실을 건다 — AUC의 대리 손실이다.
@@ -204,12 +224,20 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
     if kind == "cat":
         from catboost import CatBoostClassifier, Pool
 
-        def pool(X, y=None):  # CatBoost는 범주를 문자열로 받는다
+        def pool(X, y=None, baseline=None):  # CatBoost는 범주를 문자열로 받는다
             X = X.copy()
             for c in cat_cols:
                 X[c] = X[c].astype(str)
-            return Pool(X, y, cat_features=cat_cols)
+            return Pool(X, y, cat_features=cat_cols, baseline=baseline)
 
+        # glm: {C: ...} — GLM 시작 부스팅(xgb·lgbm과 같은 시작점). 학습·멈춤 판정 Pool의 baseline에 GLM logit을 두고,
+        # 예측은 트리 raw 점수(baseline 없는 Pool) + GLM logit. baseline이 시작점이므로 boost_from_average는 끈다
+        m_tr = m_va = m_te = None
+        if cfg.get("glm") is not None:
+            m_tr, (m_va, m_te) = glm_start(cfg["glm"], X_tr, y_tr, [X_va, X_te])
+            params["boost_from_average"] = False
+            if out is not None:
+                out["glm_margin"] = (m_va, m_te)
         # AUC 기준: metric_period 5는 GPU에서 AUC를 쓸 때의 기본값과 같다(AUC는 매 iteration, Logloss는 5마다 기록).
         # logloss 기준: 멈출 지점을 매 iteration 판단하도록 metric_period 1
         if es_metric == "auc":
@@ -218,8 +246,14 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
             cat_metrics = dict(eval_metric="Logloss", custom_metric=["AUC"], metric_period=1)
         m = CatBoostClassifier(**params, random_seed=seed, task_type="GPU", **cat_metrics,
                                od_type="Iter", od_wait=es, use_best_model=True, verbose=0)
-        m.fit(pool(X_tr, y_tr), eval_set=pool(X_va, y_va))
-        return (m.predict_proba(pool(X_va))[:, 1], m.predict_proba(pool(X_te))[:, 1], int(m.best_iteration_) + 1,
+        m.fit(pool(X_tr, y_tr, m_tr), eval_set=pool(X_va, y_va, m_va))
+
+        def cat_proba(X, margin):
+            if margin is None:
+                return m.predict_proba(pool(X))[:, 1]
+            return 1 / (1 + np.exp(-(m.predict(pool(X), prediction_type="RawFormulaVal") + margin)))
+
+        return (cat_proba(X_va, m_va), cat_proba(X_te, m_te), int(m.best_iteration_) + 1,
                 curves.from_cat(m.get_evals_result(), period=cat_metrics["metric_period"]))
 
     if kind == "nn":
@@ -528,6 +562,10 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
     fold_auc, iters, fold_curves, gains, band_auc, hold_auc = [], [], [], [], [], []
     # 검증 셋으로 고르는 것이 없는 모델은 holdout을 떼지 않는다(떼면 학습 행만 줄어든다)
     hold = float(cfg.get("es_holdout", 0) or 0) if cfg["model"]["type"] in VALID_SELECT else 0.0
+    # refit: true — nested 멈춤 뒤 학습 fold 전체 재학습 (xgb·lgbm). 선택은 holdout으로만 하고 학습 행은 줄이지 않는다
+    refit = bool(cfg.get("refit")) and hold > 0
+    if refit and cfg["model"]["type"] not in ("xgb", "lgbm"):
+        raise ValueError(f"refit은 xgb·lgbm만 지원한다: {cfg['model']['type']}")
     glm_oof = glm_pred = glm_auc = None
     t0 = time.time()
     for k in range(n_folds):
@@ -554,15 +592,22 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
                 idx_c = np.flatnonzero(y_tr_all == c)
                 h[rng.choice(idx_c, int(round(hold * len(idx_c))), replace=False)] = True
             X_fit, X_hold = X_tr.iloc[np.flatnonzero(~h)], X_tr.iloc[np.flatnonzero(h)]
-            del X_tr
+            if not refit:
+                del X_tr
             n_va = len(X_va)
             X_both = pd.concat([X_va, X_te_k], ignore_index=True)  # fold k 행과 test를 한 번에 예측한다
             del X_va, X_te_k
             p_hold, p_both, it, cv = fit_predict(cfg["model"], seed, X_fit, y_tr_all[~h], X_hold, y_tr_all[h], X_both,
-                                                 cat_cols, out=out)
+                                                 cat_cols, out={} if refit else out)
+            hold_auc.append(competition_metric(y_tr_all[h], p_hold))
+            if refit:  # holdout으로 정한 반복 수를 행 비율만큼 늘려(÷(1−hold)) 학습 fold 전체로 멈춤 없이 다시 학습한다
+                rcfg = {**cfg["model"], "early_stopping_rounds": None,
+                        "params": {**cfg["model"]["params"], "n_estimators": max(1, int(round(it / (1 - hold))))}}
+                # 평가 셋 자리의 holdout은 학습 행이라 곡선 기록용일 뿐이다. 곡선·반복 수는 holdout 학습의 것을 남긴다
+                _, p_both, _, _ = fit_predict(rcfg, seed, X_tr, y_tr_all, X_hold, y_tr_all[h], X_both, cat_cols, out=out)
+                del X_tr
             del X_fit, X_hold, X_both
             p_va, p_te = p_both[:n_va], p_both[n_va:]
-            hold_auc.append(competition_metric(y_tr_all[h], p_hold))
         else:
             p_va, p_te, it, cv = fit_predict(cfg["model"], seed, X_tr, y[tr_idx], X_va, y[va_idx], X_te_k, cat_cols,
                                              out=out)
@@ -728,6 +773,10 @@ def main(config_path):
                                                                        info if s == seeds[0] else None)
         oof = oof[:n]
         oof_sum, pred_sum = oof_sum + oof, pred_sum + pred
+        if cfg.get("save_seeds"):
+            (exp_dir / f"seed{s}").mkdir(exist_ok=True)
+            np.save(exp_dir / f"seed{s}" / "oof.npy", oof.astype(np.float32))
+            np.save(exp_dir / f"seed{s}" / "pred.npy", pred.astype(np.float32))
         auc = competition_metric(y[:n], oof)
         print(f"seed {s}: OOF AUC {auc:.5f} · fold std {np.std(fold_auc):.5f} · {sec / 60:.1f}분", flush=True)
         runs.append(dict(seed=s, oof_auc=auc, fold_auc=fold_auc, fold_std=float(np.std(fold_auc)),
