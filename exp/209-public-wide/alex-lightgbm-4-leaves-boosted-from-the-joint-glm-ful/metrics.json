@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-lightgbm-4-leaves-boosted-from-the-joint-glm-ful",
+  "source": "alexchilton__s6e11-oof-predictions/oof_3d3b857be7461ed5.npy · test_3d3b857be7461ed5.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.152,
+      "q10": -0.065,
+      "q50": -0.008,
+      "q90": -0.013,
+      "q99": 0.033
+    },
+    "ks": 0.005
+  },
+  "sha256": {
+    "oof_3d3b857be7461ed5.npy": "58d8bb8b57b37d30b3d8e61a1ef9c98e31bba0ae671c0288885e459a7767e31c",
+    "test_3d3b857be7461ed5.npy": "1ef6b6ab6f78a12e723d2afe73d2271d62c7bf837d2651dbac5b600b09ad331e"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "logodds"
+  },
+  "oof_auc": 0.95054,
+  "fold_auc": [
+    0.95019,
+    0.95104,
+    0.95529,
+    0.95101,
+    0.94536
+  ],
+  "fold_std": 0.00316,
+  "oof_auc_raw": 0.950544,
+  "oof_auc_clipped": 0.950544,
+  "rows_below_clip": {
+    "oof": 1039,
+    "test": 583
+  }
+}

@@ -1,0 +1,2677 @@
+# 공개 OOF·test 예측 묶음을 1단계 멤버로 가져온다 (src/import_public.py, 재학습 없음). 2026-11-19 사용자 요청(멤버 풀 넓히기)으로 받은 묶음.
+# 뺀 것: 스택·블렌드 출력, 10-fold 멤버, 피처 열, 채점 fold로 멈춤·epoch를 고른 것이 확인된 멤버(golem a·h·i, yekenot RealMLP,
+# sameershaikh27 노트북, megayak per-value 노트북, queyrusi CNN), public 기준을 섞은 malyshevdanil 묶음. test는 fold 평균이 있으면 그것을 쓴다.
+# 멤버 id: 209-public-wide/<name>
+exp_id: 209-public-wide
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+sources:
+- name: gpjbank-ebm-all-bag
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_ebm_all_bag.npy
+  test: test_ebm_all_bag.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-ebm-dig
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_ebm_dig.npy
+  test: test_ebm_dig.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-ebm-dig-bag
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_ebm_dig_bag.npy
+  test: test_ebm_dig_bag.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-ebm-dig-r7
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_ebm_dig_r7.npy
+  test: test_ebm_dig_r7.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-ebm-diglead-bag
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_ebm_diglead_bag.npy
+  test: test_ebm_diglead_bag.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-ebm-diglead-i25
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_ebm_diglead_i25.npy
+  test: test_ebm_diglead_i25.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-ebm-diglead-r11
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_ebm_diglead_r11.npy
+  test: test_ebm_diglead_r11.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-ebm-diglead-r13
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_ebm_diglead_r13.npy
+  test: test_ebm_diglead_r13.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-ebm-i25-bag
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_ebm_i25_bag.npy
+  test: test_ebm_i25_bag.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-ebm-i25-bag4
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_ebm_i25_bag4.npy
+  test: test_ebm_i25_bag4.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-ebm-lead4-bag
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_ebm_lead4_bag.npy
+  test: test_ebm_lead4_bag.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-gb-bag10
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_gb_bag10.npy
+  test: test_gb_bag10.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-gb-bag5
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_gb_bag5.npy
+  test: test_gb_bag5.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-gb-l3
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_gb_l3.npy
+  test: test_gb_l3.npy
+  oof_kind: logodds
+  test_kind: logodds
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-gb-ohk
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_gb_ohk.npy
+  test: test_gb_ohk.npy
+  oof_kind: logodds
+  test_kind: logodds
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-gbc-bag3
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_gbc_bag3.npy
+  test: test_gbc_bag3.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-gbe-bag3
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_gbe_bag3.npy
+  test: test_gbe_bag3.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-gbn-bag5-w128
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_gbn_bag5_w128.npy
+  test: test_gbn_bag5_w128.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-gbn-bag5-w512
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_gbn_bag5_w512.npy
+  test: test_gbn_bag5_w512.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-gbr-bag3
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_gbr_bag3.npy
+  test: test_gbr_bag3.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-gbx-bag3
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_gbx_bag3.npy
+  test: test_gbx_bag3.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-gbx-bag5
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_gbx_bag5.npy
+  test: test_gbx_bag5.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-glm-dig
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_glm_dig.npy
+  test: test_glm_dig.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-glm-dl
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_glm_dl.npy
+  test: test_glm_dl.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-glm-dl-bag
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_glm_dl_bag.npy
+  test: test_glm_dl_bag.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-glm-dl-s50
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_glm_dl_s50.npy
+  test: test_glm_dl_s50.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-glm-dl-s50-bag
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_glm_dl_s50_bag.npy
+  test: test_glm_dl_s50_bag.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-glm-ohk
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_glm_ohk.npy
+  test: test_glm_ohk.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-glm-ohk2
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_glm_ohk2.npy
+  test: test_glm_ohk2.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-glm-ohk2-bag
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_glm_ohk2_bag.npy
+  test: test_glm_ohk2_bag.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-glm-ohk-c01
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_glm_ohk_c01.npy
+  test: test_glm_ohk_c01.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-glm-ohkl
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_glm_ohkl.npy
+  test: test_glm_ohkl.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-glm-ohkl-bag
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_glm_ohkl_bag.npy
+  test: test_glm_ohkl_bag.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-glm-sb
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_glm_sb.npy
+  test: test_glm_sb.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-glm-te
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_glm_te.npy
+  test: test_glm_te.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-dig-l4
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_dig_l4.npy
+  test: test_lgb_dig_l4.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-dig-l7
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_dig_l7.npy
+  test: test_lgb_dig_l7.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-dig-s100
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_dig_s100.npy
+  test: test_lgb_dig_s100.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-dig-s100-bag
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_dig_s100_bag.npy
+  test: test_lgb_dig_s100_bag.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-dig-s100-bag5
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_dig_s100_bag5.npy
+  test: test_lgb_dig_s100_bag5.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-dig-s100-l3
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_dig_s100_l3.npy
+  test: test_lgb_dig_s100_l3.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-dig-s100-l3-bag
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_dig_s100_l3_bag.npy
+  test: test_lgb_dig_s100_l3_bag.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-diglead-bag
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_diglead_bag.npy
+  test: test_lgb_diglead_bag.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-diglead-bag5
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_diglead_bag5.npy
+  test: test_lgb_diglead_bag5.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-diglead-l2
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_diglead_l2.npy
+  test: test_lgb_diglead_l2.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-diglead-l3
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_diglead_l3.npy
+  test: test_lgb_diglead_l3.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-diglead-l3-bag
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_diglead_l3_bag.npy
+  test: test_lgb_diglead_l3_bag.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-diglead-l4
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_diglead_l4.npy
+  test: test_lgb_diglead_l4.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-dk-l4
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_dk_l4.npy
+  test: test_lgb_dk_l4.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-raw-l31
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_raw_l31.npy
+  test: test_lgb_raw_l31.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-raw-l4
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_raw_l4.npy
+  test: test_lgb_raw_l4.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-raw-l4-cnt
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_raw_l4_cnt.npy
+  test: test_lgb_raw_l4_cnt.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-rawdig-l4
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_rawdig_l4.npy
+  test: test_lgb_rawdig_l4.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-te-l4
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_te_l4.npy
+  test: test_lgb_te_l4.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-te-l4-s100
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_te_l4_s100.npy
+  test: test_lgb_te_l4_s100.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-te-l4-s300
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_te_l4_s300.npy
+  test: test_lgb_te_l4_s300.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-lgb-te-l4-s5
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_lgb_te_l4_s5.npy
+  test: test_lgb_te_l4_s5.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-realmlp-allcat
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_realmlp_allcat.npy
+  test: test_realmlp_allcat.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-realmlp-cnt
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_realmlp_cnt.npy
+  test: test_realmlp_cnt.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-realmlp-dig
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_realmlp_dig.npy
+  test: test_realmlp_dig.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-realmlp-dig-s100
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_realmlp_dig_s100.npy
+  test: test_realmlp_dig_s100.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-realmlp-dig-s2
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_realmlp_dig_s2.npy
+  test: test_realmlp_dig_s2.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-realmlp-rawdig
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_realmlp_rawdig.npy
+  test: test_realmlp_rawdig.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-realmlp-te
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_realmlp_te.npy
+  test: test_realmlp_te.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-realmlp-te-cnt
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_realmlp_te_cnt.npy
+  test: test_realmlp_te_cnt.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-realmlp-te-s2
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_realmlp_te_s2.npy
+  test: test_realmlp_te_s2.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-realmlp-v1
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_realmlp_v1.npy
+  test: test_realmlp_v1.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-xgb-dig-d2
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_xgb_dig_d2.npy
+  test: test_xgb_dig_d2.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-xgb-raw-d3
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_xgb_raw_d3.npy
+  test: test_xgb_raw_d3.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: gpjbank-xgb-te-d2
+  dir: goodpjw2008__s6e11-oof-bank
+  oof: oof_xgb_te_d2.npy
+  test: test_xgb_te_d2.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: CC0
+- name: busy-lgb-g2-plaininit-l4
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 0
+  test_col: 0
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-g2-plaininit-l3
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 1
+  test_col: 1
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-g2-glminit-l4
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 2
+  test_col: 2
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-g2-glminit-l5
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 3
+  test_col: 3
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-g2-glminit-s50
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 4
+  test_col: 4
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-g2-glminit
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 5
+  test_col: 5
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-g2-glminit-l7
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 6
+  test_col: 6
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-g2-glminit-l4-hier
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 7
+  test_col: 7
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-xgb-g2-glminit
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 8
+  test_col: 8
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl3-g2c3
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 9
+  test_col: 9
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl3
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 10
+  test_col: 10
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl4-g2cc
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 11
+  test_col: 11
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl4-g2
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 12
+  test_col: 12
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-plain-g2-s50
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 13
+  test_col: 13
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl3-cc
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 14
+  test_col: 14
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl3-hier
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 15
+  test_col: 15
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl3-trie
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 16
+  test_col: 16
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-ebm-g2-glminit
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 17
+  test_col: 17
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-g2-glminit-l2
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 18
+  test_col: 18
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl3-s10
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 19
+  test_col: 19
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl4-hier
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 20
+  test_col: 20
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-xgb-dl2
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 21
+  test_col: 21
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-plain-s50
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 22
+  test_col: 22
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl4
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 23
+  test_col: 23
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl4-c3
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 24
+  test_col: 24
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl3-s100
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 25
+  test_col: 25
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl4-s100
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 26
+  test_col: 26
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl4-s10
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 27
+  test_col: 27
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-ohk-g2-c0003-s50
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 28
+  test_col: 28
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-ohk-g2-c0003-s100
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 29
+  test_col: 29
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-ohk-g2-c0005-s50
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 30
+  test_col: 30
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-ohk-g2-c0005-s100
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 31
+  test_col: 31
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-ohk-g2-c0002-s50
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 32
+  test_col: 32
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-ohk-g2-c0003
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 33
+  test_col: 33
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-ohk-g2-c0005-m2
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 34
+  test_col: 34
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-ohk-g2-c0005
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 35
+  test_col: 35
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-dl2-hier
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 36
+  test_col: 36
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-ohk-g2x-c0005
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 37
+  test_col: 37
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-ohk-c0005
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 38
+  test_col: 38
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-ebm-dl
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 39
+  test_col: 39
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-ebm-dl-g2
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 40
+  test_col: 40
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-ohk-c0002
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 41
+  test_col: 41
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-ohk-g2-c001
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 42
+  test_col: 42
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-ohk-c001
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 43
+  test_col: 43
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-tabm-dl
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 44
+  test_col: 44
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-rmlp2-dl-hier
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 45
+  test_col: 45
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-rmlp2-dl
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 46
+  test_col: 46
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-glm-dl
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 47
+  test_col: 47
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-rmlp-dl
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 48
+  test_col: 48
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-slr-c003
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 49
+  test_col: 49
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-rmlp-dl-g2
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 50
+  test_col: 50
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-lgb-rawdig
+  dir: busyaprime__s6e11-33-own-members
+  oof: oof.npy
+  test: test.npy
+  oof_kind: prob
+  test_kind: prob
+  oof_col: 51
+  test_col: 51
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: busy-tabm
+  dir: busyaprime__s6e11-33-own-members
+  oof: tabm_oof.npy
+  test: tabm_test.npy
+  oof_kind: prob
+  test_kind: prob
+  license: CC0
+  note: fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)
+- name: mathson-boost-j
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_boost_j.npy
+  test: test_boost_j.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-glm-j
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_glm_j.npy
+  test: test_glm_j.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-glm-spline
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_glm_spline.npy
+  test: test_glm_spline.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-glm-te
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_glm_te.npy
+  test: test_glm_te.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-glm-te-nc
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_glm_te_nc.npy
+  test: test_glm_te_nc.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-glm-v2
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_glm_v2.npy
+  test: test_glm_v2.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-lgb-c
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_lgb_c.npy
+  test: test_lgb_c.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-lgb-fe-decimals
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_lgb_fe_decimals.npy
+  test: test_lgb_fe_decimals.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-lgb-glmboost
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_lgb_glmboost.npy
+  test: test_lgb_glmboost.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-lgb-raw
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_lgb_raw.npy
+  test: test_lgb_raw.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-lgb-te
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_lgb_te.npy
+  test: test_lgb_te.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-lgb-teacher
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_lgb_teacher.npy
+  test: test_lgb_teacher.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-lgb-v1
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_lgb_v1.npy
+  test: test_lgb_v1.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-lgb-v2
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_lgb_v2.npy
+  test: test_lgb_v2.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-xgb-te
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_xgb_te.npy
+  test: test_xgb_te.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-xgb-v1
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_xgb_v1.npy
+  test: test_xgb_v1.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: mathson-xgb-v2
+  dir: mathsonchain__s6e11-fraud-oof-test-17-single-models
+  oof: oof_xgb_v2.npy
+  test: test_xgb_v2.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: fold_ids.npy
+  license: CC BY 4.0 (MathsOnChain)
+- name: gpjart-ebm-b4
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: ebm_b4_oof.npy
+  test: ebm_b4_test.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+- name: gpjart-ebm-dig
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: ebm_dig_oof.npy
+  test: ebm_dig_test.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+- name: gpjart-ebm-i25-bag4
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: ebm_i25_bag4_oof.npy
+  test: ebm_i25_bag4_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-gb-bag5
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: gb_bag5_oof.npy
+  test: gb_bag5_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-gb-s0
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: gb_s0_oof.npy
+  test: gb_s0_full.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-gb-s1
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: gb_s1_oof.npy
+  test: gb_s1_full.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-gb-s2
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: gb_s2_oof.npy
+  test: gb_s2_full.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-gb-s3
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: gb_s3_oof.npy
+  test: gb_s3_full.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-gb-s4
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: gb_s4_oof.npy
+  test: gb_s4_full.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-gbn-bag5-w128
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: gbn_bag5_w128_oof.npy
+  test: gbn_bag5_w128_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-gbn-bag5-w512
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: gbn_bag5_w512_oof.npy
+  test: gbn_bag5_w512_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-gbx-bag3
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: gbx_bag3_oof.npy
+  test: gbx_bag3_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-glm-dl-s50-bag
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: glm_dl_s50_bag_oof.npy
+  test: glm_dl_s50_bag_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-glm-ohk2-bag
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: glm_ohk2_bag_oof.npy
+  test: glm_ohk2_bag_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-glm-ohk-c01
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: glm_ohk_c01_oof.npy
+  test: glm_ohk_c01_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-lgb-dig-l7
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: lgb_dig_l7_oof.npy
+  test: lgb_dig_l7_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-lgb-dig-s100-bag5
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: lgb_dig_s100_bag5_oof.npy
+  test: lgb_dig_s100_bag5_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-lgb-dig-s100-bag
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: lgb_dig_s100_bag_oof.npy
+  test: lgb_dig_s100_bag_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-lgb-diglead-bag
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: lgb_diglead_bag_oof.npy
+  test: lgb_diglead_bag_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-lgb-diglead-l3-bag
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: lgb_diglead_l3_bag_oof.npy
+  test: lgb_diglead_l3_bag_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-lgb-rawdig-l4
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: lgb_rawdig_l4_oof.npy
+  test: lgb_rawdig_l4_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: test는 refit
+- name: gpjart-realmlp-dig
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: realmlp_dig_oof.npy
+  test: realmlp_dig_test.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+- name: gpjart-realmlp-te
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: realmlp_te_oof.npy
+  test: realmlp_te_test.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+- name: gpjart-realmlp-v1
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: realmlp_v1_oof.npy
+  test: realmlp_v1_test.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+- name: alexfz-glm-boost
+  dir: alexchilton__s6e11-frozen-public-banks
+  oof: oof_glm_boost.npy
+  test: refit_glm_boost.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: 문서 없음(megayak 공개 묶음의 사본으로 보임), test는 refit
+- name: alexfz-glm-boost-raw
+  dir: alexchilton__s6e11-frozen-public-banks
+  oof: oof_glm_boost_raw.npy
+  test: refit_glm_boost_raw.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: 문서 없음(megayak 공개 묶음의 사본으로 보임), test는 refit
+- name: alexfz-glm-boost-xgb
+  dir: alexchilton__s6e11-frozen-public-banks
+  oof: oof_glm_boost_xgb.npy
+  test: refit_glm_boost_xgb.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: 문서 없음(megayak 공개 묶음의 사본으로 보임), test는 refit
+- name: alexfz-glm-gen
+  dir: alexchilton__s6e11-frozen-public-banks
+  oof: oof_glm_gen.npy
+  test: refit_glm_gen.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: 문서 없음(megayak 공개 묶음의 사본으로 보임), test는 refit
+- name: golem-b
+  dir: dariushafshar__s6e11-golem-oof-library
+  oof: oof_b.npy
+  test: test_b.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds_seed42.npy
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 · fold 파일 확인
+- name: golem-c
+  dir: dariushafshar__s6e11-golem-oof-library
+  oof: oof_c.npy
+  test: test_c.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds_seed42.npy
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 · fold 파일 확인
+- name: golem-d
+  dir: dariushafshar__s6e11-golem-oof-library
+  oof: oof_d.npy
+  test: test_d.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds_seed42.npy
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 · fold 파일 확인
+- name: golem-e
+  dir: dariushafshar__s6e11-golem-oof-library
+  oof: oof_e.npy
+  test: test_e.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds_seed42.npy
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 · fold 파일 확인
+- name: golem-f
+  dir: dariushafshar__s6e11-golem-oof-library
+  oof: oof_f.npy
+  test: test_f.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds_seed42.npy
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 · fold 파일 확인
+- name: golem-g
+  dir: dariushafshar__s6e11-golem-oof-library
+  oof: oof_g.npy
+  test: test_g.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds_seed42.npy
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 · fold 파일 확인
+- name: gpu-gx-catboost-allcat
+  dir: dariushafshar__s6e11-gpu-oof-members
+  oof: oof_gx_catboost_allcat.npy
+  test: test_gx_catboost_allcat.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: CC0
+- name: gpu-gx-digit-transformer
+  dir: dariushafshar__s6e11-gpu-oof-members
+  oof: oof_gx_digit_transformer.npy
+  test: test_gx_digit_transformer.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: CC0
+- name: gpu-gx-target-first-lm
+  dir: dariushafshar__s6e11-gpu-oof-members
+  oof: oof_gx_target_first_lm.npy
+  test: test_gx_target_first_lm.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: CC0
+- name: weni-weni-bpe-cat-d3
+  dir: wenimohamed__s6e11-diverse-bpe-realmlp-tabm-oof-pack
+  oof: oof_weni_bpe_cat_d3.npy
+  test: test_weni_bpe_cat_d3.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: 5-fold, seed 명시 없음
+- name: weni-weni-bpe-cat-d5
+  dir: wenimohamed__s6e11-diverse-bpe-realmlp-tabm-oof-pack
+  oof: oof_weni_bpe_cat_d5.npy
+  test: test_weni_bpe_cat_d5.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: 5-fold, seed 명시 없음
+- name: weni-weni-bpe-glm
+  dir: wenimohamed__s6e11-diverse-bpe-realmlp-tabm-oof-pack
+  oof: oof_weni_bpe_glm.npy
+  test: test_weni_bpe_glm.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: 5-fold, seed 명시 없음
+- name: weni-weni-bpe-lgb-l4
+  dir: wenimohamed__s6e11-diverse-bpe-realmlp-tabm-oof-pack
+  oof: oof_weni_bpe_lgb_l4.npy
+  test: test_weni_bpe_lgb_l4.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: 5-fold, seed 명시 없음
+- name: weni-weni-realmlp-bpe
+  dir: wenimohamed__s6e11-diverse-bpe-realmlp-tabm-oof-pack
+  oof: oof_weni_realmlp_bpe.npy
+  test: test_weni_realmlp_bpe.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: 5-fold, seed 명시 없음
+- name: weni-weni-realmlp-bpe-v2
+  dir: wenimohamed__s6e11-diverse-bpe-realmlp-tabm-oof-pack
+  oof: oof_weni_realmlp_bpe_v2.npy
+  test: test_weni_realmlp_bpe_v2.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: 5-fold, seed 명시 없음
+- name: weni-weni-tabm-bpe
+  dir: wenimohamed__s6e11-diverse-bpe-realmlp-tabm-oof-pack
+  oof: oof_weni_tabm_bpe.npy
+  test: test_weni_tabm_bpe.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: 5-fold, seed 명시 없음
+- name: megrmlp-mlp
+  dir: megayak__s6e11-realmlp-member
+  oof: mlp_oof.npy
+  test: mlp_test.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+- name: alex-xgboost-depth-2-boosted-from-the-joint-glm-full-
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_00107284da228571.npy
+  test: test_00107284da228571.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-xgboost-depth-2-bag3
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_0958aef8e20ba93c.npy
+  test: test_0958aef8e20ba93c.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-features
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_10bad431843b4481.npy
+  test: test_10bad431843b4481.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-tabm
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_15d0d127372ea048.npy
+  test: test_15d0d127372ea048.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-3-leaves-part-5-recipe
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_21b4d1316c55b429.npy
+  test: test_21b4d1316c55b429.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-4-leaves
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_278d2f3f2c3631c2.npy
+  test: test_278d2f3f2c3631c2.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-joint-glm-full-refit
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_29b8383a5886512b.npy
+  test: test_29b8383a5886512b.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-xgboost-depth-2-raw
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_30a64e99a4f93aee.npy
+  test: test_30a64e99a4f93aee.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-4-leaves-digits
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_37984c74f5880f09.npy
+  test: test_37984c74f5880f09.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-4-leaves-boosted-from-the-joint-glm-ful
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_3d3b857be7461ed5.npy
+  test: test_3d3b857be7461ed5.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-3-leaves-part-5-recipe-5-encoder-seeds
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_4188470eded4cdec.npy
+  test: test_4188470eded4cdec.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-xgboost-tuned
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_41998f38c106cf45.npy
+  test: test_41998f38c106cf45.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-realmlp-digits
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_42eb4cf755012e69.npy
+  test: test_42eb4cf755012e69.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-4-leaves-digits-no-pairs
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_47ec80c2946cc751.npy
+  test: test_47ec80c2946cc751.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-catboost-depth-3
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_5160560b658e88f4.npy
+  test: test_5160560b658e88f4.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-raw
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_5546bd639f98c251.npy
+  test: test_5546bd639f98c251.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-xgboost-depth-2-part-3-recipe
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_55b2e2d2f9b615b9.npy
+  test: test_55b2e2d2f9b615b9.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-xgboost-depth-2-digits-no-pairs
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_581c04132b5940af.npy
+  test: test_581c04132b5940af.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-xgboost-depth-2-digits
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_59abebeed6b8fa2d.npy
+  test: test_59abebeed6b8fa2d.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-catboost-tuned
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_5c81dd1f0c458e52.npy
+  test: test_5c81dd1f0c458e52.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-xgboost
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_74dcf78882edd49f.npy
+  test: test_74dcf78882edd49f.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-4-leaves-raw
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_750a3a13593f5e05.npy
+  test: test_750a3a13593f5e05.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-xgboost-depth-1
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_772ddea4c3876dec.npy
+  test: test_772ddea4c3876dec.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-xgboost-depth-2-part-3-recipe-5-encoder-seeds-fu
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_82e9a79659bdf9d8.npy
+  test: test_82e9a79659bdf9d8.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-realmlp
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_888d3d64c3854ba8.npy
+  test: test_888d3d64c3854ba8.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-tuned
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_91652b3e9b245296.npy
+  test: test_91652b3e9b245296.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-xgboost-deep
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_983fbb55a2b59a74.npy
+  test: test_983fbb55a2b59a74.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-knn-rate
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_989e37e5bd1f1063.npy
+  test: test_989e37e5bd1f1063.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-catboost
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_9b95a64105ce0e91.npy
+  test: test_9b95a64105ce0e91.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-4-leaves-digits-s100
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_9d26cfb564230caa.npy
+  test: test_9d26cfb564230caa.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-xgboost-depth-2
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_a9fffc89ca5f057f.npy
+  test: test_a9fffc89ca5f057f.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-4-leaves-b
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_b890168ab4ab0fdc.npy
+  test: test_b890168ab4ab0fdc.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-4-leaves-plus
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_d5bd0671dd68108f.npy
+  test: test_d5bd0671dd68108f.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-xgboost-depth-1-bag3
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_ddfa69a32874765c.npy
+  test: test_ddfa69a32874765c.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-from-original
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_e0749b53ac73f63d.npy
+  test: test_e0749b53ac73f63d.npy
+  oof_kind: logodds
+  test_kind: logodds
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-glm-on-the-encodings
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_e0f351ee76b3a71e.npy
+  test: test_e0f351ee76b3a71e.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-xgboost-depth-2-plus
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_e13d1e5d005b82ad.npy
+  test: test_e13d1e5d005b82ad.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-4-leaves-digits-gpt-2-tokens
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_f9c597c5e452c78b.npy
+  test: test_f9c597c5e452c78b.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-lightgbm-4-leaves-part-3-recipe
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_ff71516344a5cf6a.npy
+  test: test_ff71516344a5cf6a.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: alex-spline-glm
+  dir: alexchilton__s6e11-oof-predictions
+  oof: oof_spline_glm_88df84742d.npy
+  test: test_spline_glm_88df84742d.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-cat-exp004
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_cat_exp004.npy
+  test: pred_cat_exp004.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-cat-exp010
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_cat_exp010.npy
+  test: pred_cat_exp010.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-cat-exp013
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_cat_exp013.npy
+  test: pred_cat_exp013.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-cat-exp015
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_cat_exp015.npy
+  test: pred_cat_exp015.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-cat-exp017-gpu
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_cat_exp017_gpu.npy
+  test: pred_cat_exp017_gpu.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-cat-exp018
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_cat_exp018.npy
+  test: pred_cat_exp018.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-cat-exp019
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_cat_exp019.npy
+  test: pred_cat_exp019.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-lgb-exp001
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_lgb_exp001.npy
+  test: pred_lgb_exp001.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-lgb-exp002
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_lgb_exp002.npy
+  test: pred_lgb_exp002.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-lgb-exp003
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_lgb_exp003.npy
+  test: pred_lgb_exp003.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-lgb-exp006
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_lgb_exp006.npy
+  test: pred_lgb_exp006.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-lgb-exp018
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_lgb_exp018.npy
+  test: pred_lgb_exp018.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-lgb-exp019
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_lgb_exp019.npy
+  test: pred_lgb_exp019.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-lgbm-exp009
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_lgbm_exp009.npy
+  test: pred_lgbm_exp009.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-lgbm-exp013
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_lgbm_exp013.npy
+  test: pred_lgbm_exp013.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-lgbm-exp015
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_lgbm_exp015.npy
+  test: pred_lgbm_exp015.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-lgbm-exp016-colsample-0-3
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_lgbm_exp016_colsample_0.3.npy
+  test: pred_lgbm_exp016_colsample_0.3.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-nn-exp007
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_nn_exp007.npy
+  test: pred_nn_exp007.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-nn-exp017-gpu
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_nn_exp017_gpu.npy
+  test: pred_nn_exp017_gpu.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-xgb-exp005
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_xgb_exp005.npy
+  test: pred_xgb_exp005.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-xgb-exp011
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_xgb_exp011.npy
+  test: pred_xgb_exp011.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-xgb-exp013
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_xgb_exp013.npy
+  test: pred_xgb_exp013.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-xgb-exp015
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_xgb_exp015.npy
+  test: pred_xgb_exp015.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-xgb-exp018
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_xgb_exp018.npy
+  test: pred_xgb_exp018.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: sk-xgb-exp019
+  dir: sk20220623__s6e11-oof-predictions
+  oof: oof_xgb_exp019.npy
+  test: pred_xgb_exp019.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: subodh-ada-fe
+  dir: sometimessubodh__ps6e11-dataset
+  oof: ada_fe_oof.npy
+  test: ada_fe_preds.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: subodh-ada
+  dir: sometimessubodh__ps6e11-dataset
+  oof: ada_oof.npy
+  test: ada_preds.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: subodh-cat-fe
+  dir: sometimessubodh__ps6e11-dataset
+  oof: cat_fe_oof.npy
+  test: cat_fe_preds.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: subodh-cat
+  dir: sometimessubodh__ps6e11-dataset
+  oof: cat_oof.npy
+  test: cat_preds.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: subodh-lgb-fe
+  dir: sometimessubodh__ps6e11-dataset
+  oof: lgb_fe_oof.npy
+  test: lgb_fe_preds.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: subodh-lgb
+  dir: sometimessubodh__ps6e11-dataset
+  oof: lgb_oof.npy
+  test: lgb_preds.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: subodh-mlp-fe
+  dir: sometimessubodh__ps6e11-dataset
+  oof: mlp_fe_oof.npy
+  test: mlp_fe_preds.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: subodh-mlp
+  dir: sometimessubodh__ps6e11-dataset
+  oof: mlp_oof.npy
+  test: mlp_preds.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: subodh-xg-fe
+  dir: sometimessubodh__ps6e11-dataset
+  oof: xg_fe_oof.npy
+  test: xg_fe_preds.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: subodh-xg
+  dir: sometimessubodh__ps6e11-dataset
+  oof: xg_oof.npy
+  test: xg_preds.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
+- name: tabpack-x
+  dir: masayakawamata__s6e11-tabpack-cpu-starter-predictions
+  oof: predictions.npz
+  test: predictions.npz
+  oof_kind: prob
+  test_kind: prob
+  oof_key: oof
+  test_key: test
+  license: CC0
+- name: nil-glm-unified-96key
+  dir: kernel__nilanjansaha123__96-key-digit-trie-gpt-2-full-refit-hybrid
+  oof: preds/glm_unified_96key_oof.npy
+  test: preds/glm_unified_96key_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음, test는 refit
+- name: nil-lgb-unified-96key-bag
+  dir: kernel__nilanjansaha123__96-key-digit-trie-gpt-2-full-refit-hybrid
+  oof: preds/lgb_unified_96key_bag_oof.npy
+  test: preds/lgb_unified_96key_bag_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음, test는 refit
+- name: nil-lgb-unified-l7
+  dir: kernel__nilanjansaha123__96-key-digit-trie-gpt-2-full-refit-hybrid
+  oof: preds/lgb_unified_l7_oof.npy
+  test: preds/lgb_unified_l7_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음, test는 refit
+- name: nil-lgb-unified-s100-bag
+  dir: kernel__nilanjansaha123__96-key-digit-trie-gpt-2-full-refit-hybrid
+  oof: preds/lgb_unified_s100_bag_oof.npy
+  test: preds/lgb_unified_s100_bag_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음, test는 refit
+- name: nil-xgb-unified-96key-bag
+  dir: kernel__nilanjansaha123__96-key-digit-trie-gpt-2-full-refit-hybrid
+  oof: preds/xgb_unified_96key_bag_oof.npy
+  test: preds/xgb_unified_96key_bag_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음, test는 refit
+- name: sidh-glm-joint
+  dir: kernel__sidhaarthshree__s6e11-100-self-trained-stack-lb-0-95154
+  oof: preds/glm_joint_oof.npy
+  test: preds/glm_joint_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음, test는 refit
+- name: sidh-lgb-k-l7
+  dir: kernel__sidhaarthshree__s6e11-100-self-trained-stack-lb-0-95154
+  oof: preds/lgb_k_l7_oof.npy
+  test: preds/lgb_k_l7_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음, test는 refit
+- name: sidh-lgb-k
+  dir: kernel__sidhaarthshree__s6e11-100-self-trained-stack-lb-0-95154
+  oof: preds/lgb_k_oof.npy
+  test: preds/lgb_k_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음, test는 refit
+- name: sidh-lgb-k-s100
+  dir: kernel__sidhaarthshree__s6e11-100-self-trained-stack-lb-0-95154
+  oof: preds/lgb_k_s100_oof.npy
+  test: preds/lgb_k_s100_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음, test는 refit
+- name: sidh-lgb-raw
+  dir: kernel__sidhaarthshree__s6e11-100-self-trained-stack-lb-0-95154
+  oof: preds/lgb_raw_oof.npy
+  test: preds/lgb_raw_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음, test는 refit
+- name: sidh-xgb-k
+  dir: kernel__sidhaarthshree__s6e11-100-self-trained-stack-lb-0-95154
+  oof: preds/xgb_k_oof.npy
+  test: preds/xgb_k_full.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음, test는 refit
+- name: lazy-glm-joint-96key
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/glm_joint_96key_oof.npy
+  test: preds/glm_joint_96key_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-lgb-l4-s0
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/lgb_l4__s0_oof.npy
+  test: preds/lgb_l4__s0_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-lgb-l4-s1
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/lgb_l4__s1_oof.npy
+  test: preds/lgb_l4__s1_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-lgb-l4-s2
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/lgb_l4__s2_oof.npy
+  test: preds/lgb_l4__s2_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-lgb-l4-bag
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/lgb_l4_bag_oof.npy
+  test: preds/lgb_l4_bag_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-lgb-rawview
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/lgb_rawview_oof.npy
+  test: preds/lgb_rawview_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-lgb-s100-s0
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/lgb_s100__s0_oof.npy
+  test: preds/lgb_s100__s0_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-lgb-s100-s1
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/lgb_s100__s1_oof.npy
+  test: preds/lgb_s100__s1_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-lgb-s100-bag
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/lgb_s100_bag_oof.npy
+  test: preds/lgb_s100_bag_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-xgb-d2-s0
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/xgb_d2__s0_oof.npy
+  test: preds/xgb_d2__s0_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-xgb-d2-s1
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/xgb_d2__s1_oof.npy
+  test: preds/xgb_d2__s1_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-xgb-d2-s2
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/xgb_d2__s2_oof.npy
+  test: preds/xgb_d2__s2_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-xgb-d2-s3
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/xgb_d2__s3_oof.npy
+  test: preds/xgb_d2__s3_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-xgb-d2-s4
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/xgb_d2__s4_oof.npy
+  test: preds/xgb_d2__s4_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-xgb-d2-bag
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/xgb_d2_bag_oof.npy
+  test: preds/xgb_d2_bag_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-xgb-l4-s0
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/xgb_l4__s0_oof.npy
+  test: preds/xgb_l4__s0_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-xgb-l4-s1
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/xgb_l4__s1_oof.npy
+  test: preds/xgb_l4__s1_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-xgb-l4-s2
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/xgb_l4__s2_oof.npy
+  test: preds/xgb_l4__s2_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-xgb-l4-s3
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/xgb_l4__s3_oof.npy
+  test: preds/xgb_l4__s3_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-xgb-l4-s4
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/xgb_l4__s4_oof.npy
+  test: preds/xgb_l4__s4_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: lazy-xgb-l4-bag
+  dir: kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack
+  oof: preds/xgb_l4_bag_oof.npy
+  test: preds/xgb_l4_bag_full.npy
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: SKF42 fold 파일 확인, test는 refit
+- name: davut-single-glm
+  dir: kernel__davutkursun__s6e11-one-model-no-public-inputs-lb-0-9514
+  oof: oof_single.csv
+  test: test_single.csv
+  oof_kind: prob
+  test_kind: prob
+  oof_col: glm
+  test_col: glm
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+- name: davut-single-xgb-glm
+  dir: kernel__davutkursun__s6e11-one-model-no-public-inputs-lb-0-9514
+  oof: oof_single.csv
+  test: test_single.csv
+  oof_kind: prob
+  test_kind: prob
+  oof_col: xgb_glm
+  test_col: xgb_glm
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+- name: davut-xgb-glm-bag-pred
+  dir: kernel__davutkursun__s6e11-one-model-no-public-inputs-lb-0-9514
+  oof: oof_xgb_glm_bag.csv
+  test: test_xgb_glm_bag.csv
+  oof_kind: prob
+  test_kind: prob
+  oof_col: pred
+  test_col: pred
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+- name: sadam-raw-cat
+  dir: sadamtorres__ps-s6e11-tabpfn-gbdt-oof-test-pairs
+  oof: pair_oof_raw_cat.csv
+  oof_col: is_fraud
+  test: pair_test_raw_cat.csv
+  test_col: is_fraud
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42, TE 안쪽 5-fold
+- name: sadam-raw-lgb
+  dir: sadamtorres__ps-s6e11-tabpfn-gbdt-oof-test-pairs
+  oof: pair_oof_raw_lgb.csv
+  oof_col: is_fraud
+  test: pair_test_raw_lgb.csv
+  test_col: is_fraud
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42, TE 안쪽 5-fold
+- name: sadam-raw-xgb
+  dir: sadamtorres__ps-s6e11-tabpfn-gbdt-oof-test-pairs
+  oof: pair_oof_raw_xgb.csv
+  oof_col: is_fraud
+  test: pair_test_raw_xgb.csv
+  test_col: is_fraud
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42, TE 안쪽 5-fold
+- name: sadam-tabpfn-100k
+  dir: sadamtorres__ps-s6e11-tabpfn-gbdt-oof-test-pairs
+  oof: pair_oof_tabpfn_100k.csv
+  oof_col: is_fraud
+  test: pair_test_tabpfn_100k.csv
+  test_col: is_fraud
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42, TE 안쪽 5-fold
+- name: sadam-tabpfn-50k
+  dir: sadamtorres__ps-s6e11-tabpfn-gbdt-oof-test-pairs
+  oof: pair_oof_tabpfn_50k.csv
+  oof_col: is_fraud
+  test: pair_test_tabpfn_50k.csv
+  test_col: is_fraud
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42, TE 안쪽 5-fold
+- name: sadam-v4-cat-tuned
+  dir: sadamtorres__ps-s6e11-tabpfn-gbdt-oof-test-pairs
+  oof: pair_oof_v4_cat_tuned.csv
+  oof_col: is_fraud
+  test: pair_test_v4_cat_tuned.csv
+  test_col: is_fraud
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42, TE 안쪽 5-fold
+- name: sadam-v4-lgb-h10
+  dir: sadamtorres__ps-s6e11-tabpfn-gbdt-oof-test-pairs
+  oof: pair_oof_v4_lgb_h10.csv
+  oof_col: is_fraud
+  test: pair_test_v4_lgb_h10.csv
+  test_col: is_fraud
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42, TE 안쪽 5-fold
+- name: sadam-v4-lgb-tuned
+  dir: sadamtorres__ps-s6e11-tabpfn-gbdt-oof-test-pairs
+  oof: pair_oof_v4_lgb_tuned.csv
+  oof_col: is_fraud
+  test: pair_test_v4_lgb_tuned.csv
+  test_col: is_fraud
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42, TE 안쪽 5-fold
+- name: sadam-v4-xgb-tuned
+  dir: sadamtorres__ps-s6e11-tabpfn-gbdt-oof-test-pairs
+  oof: pair_oof_v4_xgb_tuned.csv
+  oof_col: is_fraud
+  test: pair_test_v4_xgb_tuned.csv
+  test_col: is_fraud
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42, TE 안쪽 5-fold
+- name: sadam-v5-glm
+  dir: sadamtorres__ps-s6e11-tabpfn-gbdt-oof-test-pairs
+  oof: pair_oof_v5_glm.csv
+  oof_col: is_fraud
+  test: pair_test_v5_glm.csv
+  test_col: is_fraud
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42, TE 안쪽 5-fold
+- name: wgues-raw-lightgbm
+  dir: wguesdon__s6e11-tree-ensemble-predictions
+  oof: raw_lightgbm.npz
+  oof_key: oof
+  test: raw_lightgbm.npz
+  test_key: fold_test
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42 fold 파일 확인, test는 fold 모델 5개 평균
+- name: wgues-raw-xgboost
+  dir: wguesdon__s6e11-tree-ensemble-predictions
+  oof: raw_xgboost.npz
+  oof_key: oof
+  test: raw_xgboost.npz
+  test_key: fold_test
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42 fold 파일 확인, test는 fold 모델 5개 평균
+- name: wgues-raw-catboost
+  dir: wguesdon__s6e11-tree-ensemble-predictions
+  oof: raw_catboost.npz
+  oof_key: oof
+  test: raw_catboost.npz
+  test_key: fold_test
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42 fold 파일 확인, test는 fold 모델 5개 평균
+- name: wgues-encoded-lightgbm
+  dir: wguesdon__s6e11-tree-ensemble-predictions
+  oof: encoded_lightgbm.npz
+  oof_key: oof
+  test: encoded_lightgbm.npz
+  test_key: fold_test
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42 fold 파일 확인, test는 fold 모델 5개 평균
+- name: wgues-encoded-xgboost
+  dir: wguesdon__s6e11-tree-ensemble-predictions
+  oof: encoded_xgboost.npz
+  oof_key: oof
+  test: encoded_xgboost.npz
+  test_key: fold_test
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42 fold 파일 확인, test는 fold 모델 5개 평균
+- name: wgues-digit-pair-stump
+  dir: wguesdon__s6e11-tree-ensemble-predictions
+  oof: digit_pair_stump.npz
+  oof_key: oof
+  test: digit_pair_stump.npz
+  test_key: fold_test
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋)
+  note: SKF42 fold 파일 확인, test는 fold 모델 5개 평균
+- name: nirmal-glm-boost
+  dir: kernel__nirmalpatel02__glm-boost-digit-level-risk-residual-learning
+  oof: s6e11_beyond_baseline/oof_glm_boost.npy
+  test: s6e11_beyond_baseline/submission_glm_boost_foldavg.csv
+  test_col: is_fraud
+  oof_kind: logodds
+  test_kind: prob
+  license: 명시 없음(노트북 출력)
+  note: fold·멈춤 명시 없음

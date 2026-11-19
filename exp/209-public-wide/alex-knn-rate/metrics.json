@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-knn-rate",
+  "source": "alexchilton__s6e11-oof-predictions/oof_989e37e5bd1f1063.npy · test_989e37e5bd1f1063.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.0,
+      "q10": 0.0,
+      "q50": 0.0,
+      "q90": 0.063,
+      "q99": -0.01
+    },
+    "ks": 0.5229
+  },
+  "sha256": {
+    "oof_989e37e5bd1f1063.npy": "02e60052fd6d6a0f9042dd0aca46ef0f9ca38a6a0627d46d11ae4b0904a3cff0",
+    "test_989e37e5bd1f1063.npy": "026277e477fc67d380c3c7413d68e56c29612c67069d0e74cb9221cf8c7ee345"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.8993,
+  "fold_auc": [
+    0.89715,
+    0.90165,
+    0.90551,
+    0.90107,
+    0.89062
+  ],
+  "fold_std": 0.00504,
+  "oof_auc_raw": 0.899305,
+  "oof_auc_clipped": 0.899305,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

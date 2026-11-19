@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/busy-lgb-g2-glminit",
+  "source": "busyaprime__s6e11-33-own-members/oof.npy · test.npy {'oof_col': 5, 'test_col': 5}",
+  "license": "CC0",
+  "note": "fold 명시 없음(같은 저자 TabM은 SKF42·안쪽 10%)",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.123,
+      "q10": -0.077,
+      "q50": -0.029,
+      "q90": -0.024,
+      "q99": 0.022
+    },
+    "ks": 0.0081
+  },
+  "sha256": {
+    "oof.npy": "eb77c3390dca9dccfabf30117e9028d7f7c4604643fa46cb6ea90dfe02f62419",
+    "test.npy": "de9a1103a58865efaa307386af4010e425428f29a4c68a80957ed3e532c79d2a"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95082,
+  "fold_auc": [
+    0.95,
+    0.95106,
+    0.95561,
+    0.95171,
+    0.94585
+  ],
+  "fold_std": 0.00313,
+  "oof_auc_raw": 0.950821,
+  "oof_auc_clipped": 0.950821,
+  "rows_below_clip": {
+    "oof": 805,
+    "test": 438
+  }
+}

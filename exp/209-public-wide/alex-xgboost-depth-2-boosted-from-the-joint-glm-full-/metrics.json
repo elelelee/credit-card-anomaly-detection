@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-xgboost-depth-2-boosted-from-the-joint-glm-full-",
+  "source": "alexchilton__s6e11-oof-predictions/oof_00107284da228571.npy · test_00107284da228571.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.129,
+      "q10": -0.06,
+      "q50": -0.016,
+      "q90": -0.022,
+      "q99": 0.024
+    },
+    "ks": 0.0055
+  },
+  "sha256": {
+    "oof_00107284da228571.npy": "8b60062330ff5d9f7321edcb377d1710d7662f99558cf73552c2c19794906a0d",
+    "test_00107284da228571.npy": "698944d79d40b0ac3e5f7f201872a5bb030c77e6b8da4794ee91b43d1e85508e"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "logodds"
+  },
+  "oof_auc": 0.95042,
+  "fold_auc": [
+    0.94988,
+    0.9509,
+    0.95519,
+    0.95097,
+    0.9453
+  ],
+  "fold_std": 0.00316,
+  "oof_auc_raw": 0.95042,
+  "oof_auc_clipped": 0.95042,
+  "rows_below_clip": {
+    "oof": 900,
+    "test": 478
+  }
+}

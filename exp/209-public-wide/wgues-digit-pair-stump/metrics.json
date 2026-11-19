@@ -1,0 +1,38 @@
+{
+  "exp_id": "209-public-wide/wgues-digit-pair-stump",
+  "source": "wguesdon__s6e11-tree-ensemble-predictions/digit_pair_stump.npz · digit_pair_stump.npz {'oof_key': 'oof', 'test_key': 'fold_test'}",
+  "license": "명시 없음(공개 데이터셋)",
+  "note": "SKF42 fold 파일 확인, test는 fold 모델 5개 평균",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.051,
+      "q10": 0.032,
+      "q50": 0.016,
+      "q90": -0.01,
+      "q99": -0.003
+    },
+    "ks": 0.0037
+  },
+  "sha256": {
+    "digit_pair_stump.npz": "78c1a8e2263af8a5d44539881935b4a1ee61bd083b5928c4d81df1817e9ede82"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94889,
+  "fold_auc": [
+    0.94758,
+    0.95052,
+    0.95445,
+    0.94913,
+    0.94307
+  ],
+  "fold_std": 0.00372,
+  "oof_auc_raw": 0.948889,
+  "oof_auc_clipped": 0.948889,
+  "rows_below_clip": {
+    "oof": 393,
+    "test": 150
+  }
+}

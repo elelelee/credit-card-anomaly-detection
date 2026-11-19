@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/davut-single-glm",
+  "source": "kernel__davutkursun__s6e11-one-model-no-public-inputs-lb-0-9514/oof_single.csv · test_single.csv {'oof_col': 'glm', 'test_col': 'glm'}",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.043,
+      "q10": 0.017,
+      "q50": 0.009,
+      "q90": -0.016,
+      "q99": 0.021
+    },
+    "ks": 0.0027
+  },
+  "sha256": {
+    "oof_single.csv": "6bf889c309e4a8ca613537d78842217fe33bd4a02351abb49ea5ada40956853f",
+    "test_single.csv": "a9d351ab94df013964f37a6fcd0580239c5c0d34d5a1dd3efe8919636a9e6003"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94957,
+  "fold_auc": [
+    0.94855,
+    0.94988,
+    0.95428,
+    0.95042,
+    0.94494
+  ],
+  "fold_std": 0.00302,
+  "oof_auc_raw": 0.949572,
+  "oof_auc_clipped": 0.949572,
+  "rows_below_clip": {
+    "oof": 2130,
+    "test": 922
+  }
+}

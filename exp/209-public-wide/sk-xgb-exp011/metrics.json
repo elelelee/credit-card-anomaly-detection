@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/sk-xgb-exp011",
+  "source": "sk20220623__s6e11-oof-predictions/oof_xgb_exp011.npy · pred_xgb_exp011.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.096,
+      "q10": 0.047,
+      "q50": 0.014,
+      "q90": -0.001,
+      "q99": -0.0
+    },
+    "ks": 0.0055
+  },
+  "sha256": {
+    "oof_xgb_exp011.npy": "f40178f9ef1fa67e9b57b58ea32883f3bf9de29b94a8206608c211623bf8ee19",
+    "pred_xgb_exp011.npy": "81740a8c248e3748b7f5dedcd6323d65de70d12486d51cdd3bd04e81c35db240"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94577,
+  "fold_auc": [
+    0.94416,
+    0.94741,
+    0.95037,
+    0.94589,
+    0.9415
+  ],
+  "fold_std": 0.00299,
+  "oof_auc_raw": 0.945772,
+  "oof_auc_clipped": 0.945772,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

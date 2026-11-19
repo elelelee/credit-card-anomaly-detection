@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-xgboost-depth-2-part-3-recipe-5-encoder-seeds-fu",
+  "source": "alexchilton__s6e11-oof-predictions/oof_82e9a79659bdf9d8.npy · test_82e9a79659bdf9d8.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.312,
+      "q10": -0.171,
+      "q50": -0.068,
+      "q90": -0.036,
+      "q99": 0.046
+    },
+    "ks": 0.0196
+  },
+  "sha256": {
+    "oof_82e9a79659bdf9d8.npy": "ec4edee935314fabbbb3517f33edde5dec6474612621dcf370db2f7c9b19018c",
+    "test_82e9a79659bdf9d8.npy": "01107c19e163431bcb19c75a46b05db4fd6a491b29a7f8c54e0d05dc2f4ef3ff"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95054,
+  "fold_auc": [
+    0.9498,
+    0.95129,
+    0.95548,
+    0.95143,
+    0.945
+  ],
+  "fold_std": 0.00338,
+  "oof_auc_raw": 0.950542,
+  "oof_auc_clipped": 0.950542,
+  "rows_below_clip": {
+    "oof": 23,
+    "test": 35
+  }
+}

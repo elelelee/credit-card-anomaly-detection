@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjart-lgb-diglead-l3-bag",
+  "source": "goodpjw2008__s6e11-fraud-series-artifacts/lgb_diglead_l3_bag_oof.npy · lgb_diglead_l3_bag_full.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "test는 refit",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.275,
+      "q10": -0.165,
+      "q50": -0.065,
+      "q90": -0.036,
+      "q99": 0.044
+    },
+    "ks": 0.0187
+  },
+  "sha256": {
+    "lgb_diglead_l3_bag_oof.npy": "a2e7e30855a20b4521773c317c6eb0538b4fc38cadad96bc936ccc937bc69611",
+    "lgb_diglead_l3_bag_full.npy": "d778a46040a439469a0f3b2964e02a3a2812f6bb0bbe308cb812ad2ec1242a7b"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95063,
+  "fold_auc": [
+    0.9498,
+    0.9512,
+    0.95558,
+    0.95157,
+    0.94523
+  ],
+  "fold_std": 0.00333,
+  "oof_auc_raw": 0.950627,
+  "oof_auc_clipped": 0.950627,
+  "rows_below_clip": {
+    "oof": 24,
+    "test": 32
+  }
+}

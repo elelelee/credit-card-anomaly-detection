@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/sidh-glm-joint",
+  "source": "kernel__sidhaarthshree__s6e11-100-self-trained-stack-lb-0-95154/preds/glm_joint_oof.npy · preds/glm_joint_full.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음, test는 refit",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.143,
+      "q10": -0.057,
+      "q50": -0.016,
+      "q90": -0.025,
+      "q99": 0.016
+    },
+    "ks": 0.0063
+  },
+  "sha256": {
+    "preds/glm_joint_oof.npy": "265a5dcae85a91f9af97ba539f33801f02a3d6d2145c62a2c6df876080594729",
+    "preds/glm_joint_full.npy": "30963a68e00ddbb72649dcd4e483297712a3368b01ae38041621cc4ef6984134"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95011,
+  "fold_auc": [
+    0.94935,
+    0.95068,
+    0.95501,
+    0.95041,
+    0.94526
+  ],
+  "fold_std": 0.00312,
+  "oof_auc_raw": 0.950112,
+  "oof_auc_clipped": 0.950112,
+  "rows_below_clip": {
+    "oof": 652,
+    "test": 387
+  }
+}

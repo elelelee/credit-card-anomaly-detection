@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-glm-on-the-encodings",
+  "source": "alexchilton__s6e11-oof-predictions/oof_e0f351ee76b3a71e.npy · test_e0f351ee76b3a71e.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.086,
+      "q10": 0.024,
+      "q50": 0.006,
+      "q90": -0.015,
+      "q99": 0.027
+    },
+    "ks": 0.0025
+  },
+  "sha256": {
+    "oof_e0f351ee76b3a71e.npy": "017be2a114aac939e44cb446530684cac9a6dc72a4b8a28dc2b0d55697f9e567",
+    "test_e0f351ee76b3a71e.npy": "2c1974606ec0a07587bf081505df9f906c7bdf5dd274cfa327615bfb1001d02b"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94916,
+  "fold_auc": [
+    0.94801,
+    0.94984,
+    0.9546,
+    0.95007,
+    0.94342
+  ],
+  "fold_std": 0.00361,
+  "oof_auc_raw": 0.949159,
+  "oof_auc_clipped": 0.949159,
+  "rows_below_clip": {
+    "oof": 2139,
+    "test": 809
+  }
+}

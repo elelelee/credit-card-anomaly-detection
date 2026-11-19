@@ -930,10 +930,14 @@ def main(config_path, only=None):
     for m, o in zip(members, oofs):
         print(f"  {m}: {competition_metric(y, o):.5f}" + (f" ({raw_auc[m]:.5f})" if raw_auc else ""))
     print("OOF 예측 Spearman 상관 (1에 가까우면 사실상 같은 모델)")
-    corr = spearmanr(oofs, axis=1).statistic
+    # 멤버가 많으면 전체 행 순위 행렬만 수 GB라, 고정 표본 20만 행으로 잰다(기록용 값이라 결합 결과와 무관하다)
+    rows = (np.sort(np.random.default_rng(0).choice(oofs.shape[1], 200_000, replace=False))
+            if len(members) > 100 else slice(None))
+    corr = spearmanr(oofs[:, rows], axis=1).statistic
     if np.ndim(corr) == 0:  # 멤버가 2개면 행렬 대신 상관계수 하나가 나온다
         corr = np.array([[1.0, corr], [corr, 1.0]])
-    print(pd.DataFrame(corr, index=members, columns=members).round(4).to_string())
+    if len(members) <= 100:  # 수백 개면 표가 너무 커서 로그에 남기지 않는다(metrics.json에는 남는다)
+        print(pd.DataFrame(corr, index=members, columns=members).round(4).to_string())
 
     method = cfg.get("method", "rank_mean")
     if method == "rank_mean":

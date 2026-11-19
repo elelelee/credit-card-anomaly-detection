@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-lightgbm-3-leaves-part-5-recipe-5-encoder-seeds",
+  "source": "alexchilton__s6e11-oof-predictions/oof_4188470eded4cdec.npy · test_4188470eded4cdec.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.054,
+      "q10": 0.023,
+      "q50": 0.011,
+      "q90": -0.014,
+      "q99": 0.017
+    },
+    "ks": 0.0034
+  },
+  "sha256": {
+    "oof_4188470eded4cdec.npy": "0f3f193a9eb36a656867e26e57aeed3d783e05db654fd8ec13e9e65500406e8d",
+    "test_4188470eded4cdec.npy": "ee6022682bfca29db810328cb8ec5b99234eea3566a09d3563345240bf3ef4ac"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95066,
+  "fold_auc": [
+    0.94976,
+    0.95126,
+    0.95563,
+    0.95158,
+    0.94536
+  ],
+  "fold_std": 0.00331,
+  "oof_auc_raw": 0.950656,
+  "oof_auc_clipped": 0.950656,
+  "rows_below_clip": {
+    "oof": 24,
+    "test": 3
+  }
+}

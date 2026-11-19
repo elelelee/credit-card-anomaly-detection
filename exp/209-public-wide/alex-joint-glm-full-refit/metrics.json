@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-joint-glm-full-refit",
+  "source": "alexchilton__s6e11-oof-predictions/oof_29b8383a5886512b.npy · test_29b8383a5886512b.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.139,
+      "q10": -0.055,
+      "q50": -0.016,
+      "q90": -0.024,
+      "q99": 0.016
+    },
+    "ks": 0.006
+  },
+  "sha256": {
+    "oof_29b8383a5886512b.npy": "c00837f1520388fe8e8da708eea04e196eb21c8d0609f6faeb4a1288f9857173",
+    "test_29b8383a5886512b.npy": "5e247189dea8cfdadfe0f4df45c6c3556176e13e1caf70f84cd532f49e26e589"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "logodds"
+  },
+  "oof_auc": 0.95011,
+  "fold_auc": [
+    0.94934,
+    0.95067,
+    0.955,
+    0.95038,
+    0.94528
+  ],
+  "fold_std": 0.00311,
+  "oof_auc_raw": 0.950106,
+  "oof_auc_clipped": 0.950106,
+  "rows_below_clip": {
+    "oof": 657,
+    "test": 384
+  }
+}

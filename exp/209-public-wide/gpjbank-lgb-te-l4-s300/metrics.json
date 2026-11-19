@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjbank-lgb-te-l4-s300",
+  "source": "goodpjw2008__s6e11-oof-bank/oof_lgb_te_l4_s300.npy · test_lgb_te_l4_s300.npy",
+  "license": "CC0",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.147,
+      "q10": 0.049,
+      "q50": 0.014,
+      "q90": -0.012,
+      "q99": 0.013
+    },
+    "ks": 0.0047
+  },
+  "sha256": {
+    "oof_lgb_te_l4_s300.npy": "8d328f9bdd9b691713ea375559084cfc038724fef6cd4d104346232611f5216d",
+    "test_lgb_te_l4_s300.npy": "7d5893ab37c1a12b4bace7c92250615954fe42ace2b9109338909bb5d7b8773c"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94873,
+  "fold_auc": [
+    0.94715,
+    0.95043,
+    0.95395,
+    0.94935,
+    0.94326
+  ],
+  "fold_std": 0.00355,
+  "oof_auc_raw": 0.94873,
+  "oof_auc_clipped": 0.94873,
+  "rows_below_clip": {
+    "oof": 43,
+    "test": 0
+  }
+}

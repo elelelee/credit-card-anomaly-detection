@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-lightgbm-3-leaves-part-5-recipe",
+  "source": "alexchilton__s6e11-oof-predictions/oof_21b4d1316c55b429.npy · test_21b4d1316c55b429.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.071,
+      "q10": 0.032,
+      "q50": 0.015,
+      "q90": -0.012,
+      "q99": 0.02
+    },
+    "ks": 0.0042
+  },
+  "sha256": {
+    "oof_21b4d1316c55b429.npy": "35a3e637e01ffc6f64d5aff2f4c56b68b9a4e8b857d88ea034d6df593bcdac7d",
+    "test_21b4d1316c55b429.npy": "376e3e4c5d3e99f7a784eb481e7172189760309291fb40f8387ea5aef6aa0f8d"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95052,
+  "fold_auc": [
+    0.94985,
+    0.95111,
+    0.95539,
+    0.95158,
+    0.94507
+  ],
+  "fold_std": 0.00333,
+  "oof_auc_raw": 0.950516,
+  "oof_auc_clipped": 0.950516,
+  "rows_below_clip": {
+    "oof": 39,
+    "test": 8
+  }
+}

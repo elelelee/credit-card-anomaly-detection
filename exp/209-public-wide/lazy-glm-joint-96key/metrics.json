@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/lazy-glm-joint-96key",
+  "source": "kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack/preds/glm_joint_96key_oof.npy · preds/glm_joint_96key_full.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "SKF42 fold 파일 확인, test는 refit",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.127,
+      "q10": -0.054,
+      "q50": -0.014,
+      "q90": -0.02,
+      "q99": 0.013
+    },
+    "ks": 0.0054
+  },
+  "sha256": {
+    "preds/glm_joint_96key_oof.npy": "06c9f3f98de1d01df5085ab1b9a81f1765ff95c97614a4cbbafec67a07419680",
+    "preds/glm_joint_96key_full.npy": "8cf6393c11103fdd520e955906d506f7423c3727109682e709616a899b7e0b89"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.9501,
+  "fold_auc": [
+    0.94913,
+    0.95054,
+    0.95489,
+    0.95056,
+    0.9455
+  ],
+  "fold_std": 0.00302,
+  "oof_auc_raw": 0.950096,
+  "oof_auc_clipped": 0.950096,
+  "rows_below_clip": {
+    "oof": 759,
+    "test": 434
+  }
+}

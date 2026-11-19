@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/sadam-tabpfn-100k",
+  "source": "sadamtorres__ps-s6e11-tabpfn-gbdt-oof-test-pairs/pair_oof_tabpfn_100k.csv · pair_test_tabpfn_100k.csv {'oof_col': 'is_fraud', 'test_col': 'is_fraud'}",
+  "license": "명시 없음(공개 데이터셋)",
+  "note": "SKF42, TE 안쪽 5-fold",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.026,
+      "q10": 0.067,
+      "q50": 0.072,
+      "q90": 0.055,
+      "q99": 0.081
+    },
+    "ks": 0.0143
+  },
+  "sha256": {
+    "pair_oof_tabpfn_100k.csv": "2de90e318aefe9019425c2ccd8a291a4f598c4491391f0ea3fd16614a72b3cea",
+    "pair_test_tabpfn_100k.csv": "b300f4ed22219e07b88c9e7aa5937383d530e06e18418154e3e84eba787cd0d1"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94883,
+  "fold_auc": [
+    0.94757,
+    0.95088,
+    0.95298,
+    0.94903,
+    0.94398
+  ],
+  "fold_std": 0.00305,
+  "oof_auc_raw": 0.948833,
+  "oof_auc_clipped": 0.948833,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

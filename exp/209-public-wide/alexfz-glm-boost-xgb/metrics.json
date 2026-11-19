@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alexfz-glm-boost-xgb",
+  "source": "alexchilton__s6e11-frozen-public-banks/oof_glm_boost_xgb.npy · refit_glm_boost_xgb.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "문서 없음(megayak 공개 묶음의 사본으로 보임), test는 refit",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.22,
+      "q10": -0.11,
+      "q50": -0.018,
+      "q90": -0.026,
+      "q99": 0.014
+    },
+    "ks": 0.0079
+  },
+  "sha256": {
+    "oof_glm_boost_xgb.npy": "b6367be3b1a25f322d20cbf7fd86aaf20767e07466389425b0b1766c37b1f830",
+    "refit_glm_boost_xgb.npy": "3a259551b8f0ee96c341bda3d6e77b6a6b0b6b06a5e0420c491c87b1749e2292"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "logodds"
+  },
+  "oof_auc": 0.95132,
+  "fold_auc": [
+    0.95034,
+    0.95151,
+    0.95603,
+    0.95223,
+    0.94662
+  ],
+  "fold_std": 0.00303,
+  "oof_auc_raw": 0.951323,
+  "oof_auc_clipped": 0.951323,
+  "rows_below_clip": {
+    "oof": 1204,
+    "test": 765
+  }
+}

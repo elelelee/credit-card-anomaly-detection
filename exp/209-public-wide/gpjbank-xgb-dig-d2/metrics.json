@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjbank-xgb-dig-d2",
+  "source": "goodpjw2008__s6e11-oof-bank/oof_xgb_dig_d2.npy · test_xgb_dig_d2.npy",
+  "license": "CC0",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.056,
+      "q10": 0.034,
+      "q50": 0.015,
+      "q90": -0.011,
+      "q99": 0.016
+    },
+    "ks": 0.0048
+  },
+  "sha256": {
+    "oof_xgb_dig_d2.npy": "9844b37028f9f7863e33b997289f0eee973c225788206bc5d850b1518fffa1ed",
+    "test_xgb_dig_d2.npy": "61d2c8920ff33ada2f52b12563b88c47fc674bd4151c1ec63e8bfc96f5bf221f"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95025,
+  "fold_auc": [
+    0.9496,
+    0.9511,
+    0.95515,
+    0.95145,
+    0.94442
+  ],
+  "fold_std": 0.00348,
+  "oof_auc_raw": 0.950254,
+  "oof_auc_clipped": 0.950254,
+  "rows_below_clip": {
+    "oof": 38,
+    "test": 7
+  }
+}

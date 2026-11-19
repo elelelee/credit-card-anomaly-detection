@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/subodh-mlp",
+  "source": "sometimessubodh__ps6e11-dataset/mlp_oof.npy · mlp_preds.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.053,
+      "q10": 0.004,
+      "q50": 0.002,
+      "q90": -0.015,
+      "q99": 0.009
+    },
+    "ks": 0.0057
+  },
+  "sha256": {
+    "mlp_oof.npy": "4fb4fff95763f797eeef3645b21b0e7d3dd0281699bac991a471865cc93af366",
+    "mlp_preds.npy": "f105d602666944620a2a23cf1c16572aa664631dcc25f4ca753e04d00491ab07"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94542,
+  "fold_auc": [
+    0.94357,
+    0.94718,
+    0.95039,
+    0.94542,
+    0.94093
+  ],
+  "fold_std": 0.0032,
+  "oof_auc_raw": 0.945417,
+  "oof_auc_clipped": 0.945417,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

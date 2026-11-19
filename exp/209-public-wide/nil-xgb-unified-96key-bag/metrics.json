@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/nil-xgb-unified-96key-bag",
+  "source": "kernel__nilanjansaha123__96-key-digit-trie-gpt-2-full-refit-hybrid/preds/xgb_unified_96key_bag_oof.npy · preds/xgb_unified_96key_bag_full.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음, test는 refit",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.3,
+      "q10": -0.18,
+      "q50": -0.074,
+      "q90": -0.041,
+      "q99": 0.046
+    },
+    "ks": 0.0206
+  },
+  "sha256": {
+    "preds/xgb_unified_96key_bag_oof.npy": "d03b1ae6eb6a1bc24016a15251f6f1a4cf6fc6ac441bd893398d7acafb5208a1",
+    "preds/xgb_unified_96key_bag_full.npy": "c22da734d026c194e162069f41e356bc04ad5b522b699e9eef51e1cd6d7baea0"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95074,
+  "fold_auc": [
+    0.94978,
+    0.95145,
+    0.95552,
+    0.9518,
+    0.94547
+  ],
+  "fold_std": 0.00326,
+  "oof_auc_raw": 0.950742,
+  "oof_auc_clipped": 0.950742,
+  "rows_below_clip": {
+    "oof": 15,
+    "test": 21
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/mathson-lgb-teacher",
+  "source": "mathsonchain__s6e11-fraud-oof-test-17-single-models/oof_lgb_teacher.npy · test_lgb_teacher.npy",
+  "license": "CC BY 4.0 (MathsOnChain)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.243,
+      "q10": 0.053,
+      "q50": 0.019,
+      "q90": -0.012,
+      "q99": 0.015
+    },
+    "ks": 0.0061
+  },
+  "sha256": {
+    "oof_lgb_teacher.npy": "7fe6d993ec14ddee7f38dec776de49855a86155b5b14ee359986b8aa0473b289",
+    "test_lgb_teacher.npy": "6c2b5b5362e3fc1630452268c4f0e063d74c34d0e15b2c07351bccb53440bfb6"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94628,
+  "fold_auc": [
+    0.94403,
+    0.94803,
+    0.95127,
+    0.9469,
+    0.94167
+  ],
+  "fold_std": 0.00331,
+  "oof_auc_raw": 0.946285,
+  "oof_auc_clipped": 0.946285,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjart-ebm-dig",
+  "source": "goodpjw2008__s6e11-fraud-series-artifacts/ebm_dig_oof.npy · ebm_dig_test.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.204,
+      "q10": 0.094,
+      "q50": 0.034,
+      "q90": -0.008,
+      "q99": -0.008
+    },
+    "ks": 0.0078
+  },
+  "sha256": {
+    "ebm_dig_oof.npy": "ecfec19c9176989ce586e606df47e0cbf16f585f92a46b035f3830f8fa2f854b",
+    "ebm_dig_test.npy": "d91e103b328bff1be3b23e4dd7abf815ea691b04c0cc008529059652c9c1ca6b"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94981,
+  "fold_auc": [
+    0.94895,
+    0.95018,
+    0.9551,
+    0.9507,
+    0.94459
+  ],
+  "fold_std": 0.00337,
+  "oof_auc_raw": 0.949808,
+  "oof_auc_clipped": 0.949808,
+  "rows_below_clip": {
+    "oof": 3673,
+    "test": 1284
+  }
+}

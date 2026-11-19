@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjart-gbn-bag5-w128",
+  "source": "goodpjw2008__s6e11-fraud-series-artifacts/gbn_bag5_w128_oof.npy · gbn_bag5_w128_full.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "test는 refit",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.008,
+      "q10": -0.003,
+      "q50": 0.001,
+      "q90": -0.002,
+      "q99": 0.0
+    },
+    "ks": 0.0021
+  },
+  "sha256": {
+    "gbn_bag5_w128_oof.npy": "c6c4e3a17df3dec93ac42fc73e409529c6e52f13087e128471e75d6f1a5bcdac",
+    "gbn_bag5_w128_full.npy": "790c03ab3e2108ef62a8511f46aba3747f2d22fe0352a31fae965cdbb42429a4"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95122,
+  "fold_auc": [
+    0.94999,
+    0.95158,
+    0.956,
+    0.95193,
+    0.94673
+  ],
+  "fold_std": 0.003,
+  "oof_auc_raw": 0.95122,
+  "oof_auc_clipped": 0.95122,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

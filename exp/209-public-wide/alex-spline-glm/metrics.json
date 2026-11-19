@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-spline-glm",
+  "source": "alexchilton__s6e11-oof-predictions/oof_spline_glm_88df84742d.npy · test_spline_glm_88df84742d.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.02,
+      "q10": 0.01,
+      "q50": 0.004,
+      "q90": -0.019,
+      "q99": 0.016
+    },
+    "ks": 0.0029
+  },
+  "sha256": {
+    "oof_spline_glm_88df84742d.npy": "62591fb681adcbb5ad078e581d809ff1d729205865d76417f1fa9da5979baedf",
+    "test_spline_glm_88df84742d.npy": "a2b4d54b4bd93d8622a989a27190c09ad7adaf6d3818fa69361915fc753f4b09"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94586,
+  "fold_auc": [
+    0.94363,
+    0.94797,
+    0.95078,
+    0.9462,
+    0.9409
+  ],
+  "fold_std": 0.00342,
+  "oof_auc_raw": 0.945862,
+  "oof_auc_clipped": 0.945862,
+  "rows_below_clip": {
+    "oof": 223,
+    "test": 89
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjbank-realmlp-allcat",
+  "source": "goodpjw2008__s6e11-oof-bank/oof_realmlp_allcat.npy · test_realmlp_allcat.npy",
+  "license": "CC0",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.215,
+      "q10": 0.095,
+      "q50": 0.015,
+      "q90": -0.006,
+      "q99": 0.013
+    },
+    "ks": 0.0096
+  },
+  "sha256": {
+    "oof_realmlp_allcat.npy": "77939d07ff335b1b863e56d614660100dcd1b2704ddd99e4750f97001df01302",
+    "test_realmlp_allcat.npy": "36c45c00085efedf5c6d8633d6879fdc310564b1f2cdc5bcf4a40ca5ab471628"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.9464,
+  "fold_auc": [
+    0.94471,
+    0.9486,
+    0.95161,
+    0.94685,
+    0.94096
+  ],
+  "fold_std": 0.0036,
+  "oof_auc_raw": 0.946397,
+  "oof_auc_clipped": 0.946397,
+  "rows_below_clip": {
+    "oof": 33,
+    "test": 1
+  }
+}

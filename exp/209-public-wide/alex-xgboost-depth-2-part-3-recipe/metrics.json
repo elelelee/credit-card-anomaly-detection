@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-xgboost-depth-2-part-3-recipe",
+  "source": "alexchilton__s6e11-oof-predictions/oof_55b2e2d2f9b615b9.npy · test_55b2e2d2f9b615b9.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.071,
+      "q10": 0.036,
+      "q50": 0.016,
+      "q90": -0.01,
+      "q99": 0.025
+    },
+    "ks": 0.0048
+  },
+  "sha256": {
+    "oof_55b2e2d2f9b615b9.npy": "ebd56f1625f354154f717c5065a05eb9e9436ab71d3ee65aa9ff3930454a4460",
+    "test_55b2e2d2f9b615b9.npy": "4c74a025aec2c758b96b78f3f5a515b51202563c8782c8677d70deb20dc9ca42"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95036,
+  "fold_auc": [
+    0.94968,
+    0.95103,
+    0.95537,
+    0.95132,
+    0.94461
+  ],
+  "fold_std": 0.00347,
+  "oof_auc_raw": 0.950357,
+  "oof_auc_clipped": 0.950357,
+  "rows_below_clip": {
+    "oof": 64,
+    "test": 12
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/sidh-lgb-k",
+  "source": "kernel__sidhaarthshree__s6e11-100-self-trained-stack-lb-0-95154/preds/lgb_k_oof.npy · preds/lgb_k_full.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음, test는 refit",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.311,
+      "q10": -0.193,
+      "q50": -0.082,
+      "q90": -0.038,
+      "q99": 0.034
+    },
+    "ks": 0.0242
+  },
+  "sha256": {
+    "preds/lgb_k_oof.npy": "5d3c34353427bb3ec7a8e89439c09aff09a3dc83eb44a9185efef4e2a91e222e",
+    "preds/lgb_k_full.npy": "0c3a5756af9097144cfa73841f42a85f49ad04f14019a2f8f8c21281c15aef2c"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95056,
+  "fold_auc": [
+    0.94968,
+    0.95127,
+    0.95539,
+    0.95163,
+    0.94521
+  ],
+  "fold_std": 0.0033,
+  "oof_auc_raw": 0.950556,
+  "oof_auc_clipped": 0.950556,
+  "rows_below_clip": {
+    "oof": 4,
+    "test": 11
+  }
+}

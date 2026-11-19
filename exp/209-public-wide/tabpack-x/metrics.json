@@ -1,0 +1,38 @@
+{
+  "exp_id": "209-public-wide/tabpack-x",
+  "source": "masayakawamata__s6e11-tabpack-cpu-starter-predictions/predictions.npz · predictions.npz {'oof_key': 'oof', 'test_key': 'test'}",
+  "license": "CC0",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.126,
+      "q10": 0.037,
+      "q50": 0.016,
+      "q90": -0.009,
+      "q99": 0.012
+    },
+    "ks": 0.0049
+  },
+  "sha256": {
+    "predictions.npz": "c27888f4dc9674faac00abe2827785988f543c88c64a888634075d4159d679a2"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94402,
+  "fold_auc": [
+    0.94184,
+    0.94607,
+    0.94867,
+    0.94383,
+    0.93992
+  ],
+  "fold_std": 0.00308,
+  "oof_auc_raw": 0.944015,
+  "oof_auc_clipped": 0.944015,
+  "rows_below_clip": {
+    "oof": 3,
+    "test": 0
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjart-gb-s3",
+  "source": "goodpjw2008__s6e11-fraud-series-artifacts/gb_s3_oof.npy · gb_s3_full.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "test는 refit",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.151,
+      "q10": -0.07,
+      "q50": -0.006,
+      "q90": -0.014,
+      "q99": 0.008
+    },
+    "ks": 0.0049
+  },
+  "sha256": {
+    "gb_s3_oof.npy": "84bf0b5b3a796b186c454d4a337e6b0d2ce30d7b8e6a77829f57a3cd9f7a0885",
+    "gb_s3_full.npy": "8417f16721d1cd30a3ab5ccf26ec0763dd175b0268bb82e8164a315e9a0183d8"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "logodds"
+  },
+  "oof_auc": 0.95136,
+  "fold_auc": [
+    0.95026,
+    0.95158,
+    0.9562,
+    0.95219,
+    0.94676
+  ],
+  "fold_std": 0.00305,
+  "oof_auc_raw": 0.951357,
+  "oof_auc_clipped": 0.951357,
+  "rows_below_clip": {
+    "oof": 1406,
+    "test": 802
+  }
+}

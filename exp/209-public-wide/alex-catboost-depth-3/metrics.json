@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-catboost-depth-3",
+  "source": "alexchilton__s6e11-oof-predictions/oof_5160560b658e88f4.npy · test_5160560b658e88f4.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.097,
+      "q10": 0.034,
+      "q50": 0.013,
+      "q90": -0.002,
+      "q99": 0.005
+    },
+    "ks": 0.0042
+  },
+  "sha256": {
+    "oof_5160560b658e88f4.npy": "a481d7d398ba1bf33b9daa66d43fdb5175d39588fc3d9272946c56a24cb0e917",
+    "test_5160560b658e88f4.npy": "d856b80ffd479dcc049943bd7d4f63ea3b833723fbfe53dd46005c58f0425892"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94739,
+  "fold_auc": [
+    0.94602,
+    0.94867,
+    0.95333,
+    0.94712,
+    0.94219
+  ],
+  "fold_std": 0.00363,
+  "oof_auc_raw": 0.947393,
+  "oof_auc_clipped": 0.947393,
+  "rows_below_clip": {
+    "oof": 1,
+    "test": 0
+  }
+}

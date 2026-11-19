@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-lightgbm-4-leaves-digits-s100",
+  "source": "alexchilton__s6e11-oof-predictions/oof_9d26cfb564230caa.npy · test_9d26cfb564230caa.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.078,
+      "q10": 0.044,
+      "q50": 0.022,
+      "q90": -0.009,
+      "q99": 0.003
+    },
+    "ks": 0.006
+  },
+  "sha256": {
+    "oof_9d26cfb564230caa.npy": "a779c3299bc1b6f93ba32d7e4b6620b819a536d724a29103a9d35bafafd1ef87",
+    "test_9d26cfb564230caa.npy": "1b2c843bba2e38121859549c710bacb25b664548da9bd33ce8e46b472a7ca4bd"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94951,
+  "fold_auc": [
+    0.94919,
+    0.95048,
+    0.95433,
+    0.94989,
+    0.94395
+  ],
+  "fold_std": 0.00333,
+  "oof_auc_raw": 0.949511,
+  "oof_auc_clipped": 0.949511,
+  "rows_below_clip": {
+    "oof": 95,
+    "test": 19
+  }
+}

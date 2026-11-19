@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/nil-lgb-unified-l7",
+  "source": "kernel__nilanjansaha123__96-key-digit-trie-gpt-2-full-refit-hybrid/preds/lgb_unified_l7_oof.npy · preds/lgb_unified_l7_full.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음, test는 refit",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.241,
+      "q10": -0.171,
+      "q50": -0.065,
+      "q90": -0.04,
+      "q99": 0.017
+    },
+    "ks": 0.0205
+  },
+  "sha256": {
+    "preds/lgb_unified_l7_oof.npy": "e4f3808d201a98beac2f217d67d8a1293229e51a7d251c53f103aeb443f423a3",
+    "preds/lgb_unified_l7_full.npy": "dc91fa38b2c1d6f42772421a09810966f926888fb7f910088d56813bc84e039b"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95025,
+  "fold_auc": [
+    0.94942,
+    0.95086,
+    0.9552,
+    0.95177,
+    0.94467
+  ],
+  "fold_std": 0.00343,
+  "oof_auc_raw": 0.950251,
+  "oof_auc_clipped": 0.950251,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

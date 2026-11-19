@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/davut-xgb-glm-bag-pred",
+  "source": "kernel__davutkursun__s6e11-one-model-no-public-inputs-lb-0-9514/oof_xgb_glm_bag.csv · test_xgb_glm_bag.csv {'oof_col': 'pred', 'test_col': 'pred'}",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.011,
+      "q10": -0.002,
+      "q50": 0.001,
+      "q90": 0.001,
+      "q99": 0.002
+    },
+    "ks": 0.0019
+  },
+  "sha256": {
+    "oof_xgb_glm_bag.csv": "82201b17609df466e06e31b56ec594914bfd41d92017fdc74e5587f3203dd800",
+    "test_xgb_glm_bag.csv": "503594986324e32b55a56926c82e3b5c7a0571da636b73a811b14bb0f18eccfd"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95069,
+  "fold_auc": [
+    0.94991,
+    0.95106,
+    0.95529,
+    0.95139,
+    0.946
+  ],
+  "fold_std": 0.00298,
+  "oof_auc_raw": 0.950691,
+  "oof_auc_clipped": 0.950691,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

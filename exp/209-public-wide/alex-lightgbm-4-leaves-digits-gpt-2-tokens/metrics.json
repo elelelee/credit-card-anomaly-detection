@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-lightgbm-4-leaves-digits-gpt-2-tokens",
+  "source": "alexchilton__s6e11-oof-predictions/oof_f9c597c5e452c78b.npy · test_f9c597c5e452c78b.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.09,
+      "q10": 0.044,
+      "q50": 0.016,
+      "q90": -0.008,
+      "q99": 0.017
+    },
+    "ks": 0.0057
+  },
+  "sha256": {
+    "oof_f9c597c5e452c78b.npy": "786985b859bf2235a984ea14f1805c45de42a482db27d543563f0a2ecca4333f",
+    "test_f9c597c5e452c78b.npy": "924d830a055d556335e68d681dd5d2330d806022d652abe7db36d4a4533455ff"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94959,
+  "fold_auc": [
+    0.94886,
+    0.9501,
+    0.95449,
+    0.95054,
+    0.94439
+  ],
+  "fold_std": 0.00325,
+  "oof_auc_raw": 0.949586,
+  "oof_auc_clipped": 0.949586,
+  "rows_below_clip": {
+    "oof": 69,
+    "test": 13
+  }
+}

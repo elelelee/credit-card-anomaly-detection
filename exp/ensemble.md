@@ -1227,3 +1227,47 @@
   - 세 신호: 개선폭은 변동폭의 0.3배, 일관성 5/5, 분산 변화 없음. 판정을 가르는 데 부족한 것: (1) GLM 단독 예측을 함께 넣은 판 — 약 15분 (2) 스택 구성 재탐색(메타 줄이기·멤버 추리기)에서 다시 잰 기여 (3) LB — 기대 차이(+0.00004)가 public 짝 비교 잡음보다 한참 작아 제출로는 가를 수 없다.
   LB 0.95155 (public, submission 58560233, 2026-11-19 제출). `200`(0.95156)보다 −0.00001이다. `docs/cv-lb-diagnosis.md` 0절: OOF에서 public 크기(59,997행) 표본 2,000개로 잰 208 − 200은 평균 +0.00004·표준편차 0.00008이라, 관측값은 기대 범위 안이다(0 이하가 30%). public으로는 두 판을 가를 수 없다는 예상대로다. LB − OOF는 208 −0.00004, 200 +0.00001이다.
   → 보류(유망) (2026-11-19): 사용자 결정. 멤버를 더한 실험이라 쓸모는 판정하지 않는다. 사실: 200 구성(메타 5개 + caruana)에서 206을 넣었을 때 − 뺐을 때 +0.00004 (5/5). 작업 줄기의 머리를 200에서 208로 옮겼다.
+
+## `209-public-wide` — 공개 OOF·test 예측 묶음 19곳에서 313개를 1단계 멤버로 가져옴 (재학습 없음) · 진행중(멤버)
+
+- 파이프라인: `01-gbdt`
+- 대조: 멤버 묶음이라 `210-stack-public-wide`(208에 더한 판)에서 정리한다
+- 바꾼 것: `src/import_public.py`로 공개 예측을 `exp/209-public-wide/<name>/`에 옮김. 코드는 2차원 `.npy`(열 번호)·`.npz`(배열 이름, fold별 test는 평균, 행 id로 순서 맞춤)·csv(열 이름, id로 순서 맞춤)를 읽게 넓혔다. 멤버마다 fold AUC 누출 검사(0.96 초과면 멈춤)와 OOF·test 분포 차이(logit 분위수 차, KS)를 `metrics.json` `checks`에 남긴다. config는 탐색 결과에서 만들었다(파일 이름·모양·값 범위로 OOF·test 짝과 형식을 추정)
+- 조건: folds.csv v1 · 사용자 요청(2026-11-19, "멤버 풀을 더 늘려라")으로 받은 공개 데이터셋 15개와 노트북 출력 7개(`data/raw/public/`, 약 2.5GB). 라이선스는 CC0·CC BY 4.0·명시 없음(공개, 무료 접근)이 섞여 있고 멤버마다 `license`에 적었다 · exp/209-public-wide/config.yaml
+  - 받았지만 넣지 않은 것: 스택·블렌드 출력(goodpjw2008 wide stack 둘, sk20220623 `stacking_exp008`, sometimessubodh `stack`, wguesdon stack reference, sameershaikh27 `blend`), public 기준을 섞은 malyshevdanil 묶음 전체, 10-fold 멤버(sadamtorres `v6_*`, sameershaikh27 `gb10`·`fold10`), 피처 열(sometimessubodh `train_fe`), 채점 fold로 멈춤·epoch를 고른 것이 확인된 멤버(golem a·h·i, yekenot RealMLP 둘, sameershaikh27 노트북들, megayak per-value 노트북, queyrusi digit CNN — OOF도 fold 안 순위)
+  - 받다가 멈춘 것: arizalfirdaus123 노트북 출력(모델 파일 수백 개), alexchilton shallow-tree stack 노트북(public 기준 스택)
+  - test 예측: fold 평균이 있으면 그것, 없으면 refit. fold 파일이 있는 묶음(goodpjw2008 OOF bank, mathsonchain, golem, lazyyeou, wguesdon)은 우리 folds.csv와 행 단위로 같았다. 나머지는 문서가 SKF(5, seed 42)라고 적었거나 명시가 없다
+- 결과: 313개 모두 통과(누출 0). OOF AUC 0.93117~0.95150, 중앙값 0.94957
+  - 사실상 같은 예측(OOF 순위 상관 0.9995 이상, 표본 20만 행, 라벨 미사용) 53개를 뺐다. 공개 묶음끼리 같은 멤버의 사본이고, 우리 68개 멤버와 겹친 것은 없다. 남길 쪽은 config 순서(fold 파일로 확인된 묶음이 앞)로 정했다(`exp/209-public-wide/dedup.json`)
+  - OOF·test 분포 차이가 큰 3개를 더 뺐다: `nirmal-glm-boost`(KS 0.89), `alex-knn-rate`(0.52), `weni-weni-realmlp-bpe`(0.19). 그다음은 `sk-nn-exp007` 0.053이고 나머지는 0.05 아래다
+  - 남은 257개의 출처별(가져온 수 → 남긴 수, 최고 OOF): goodpjw2008 OOF bank 70 → 59 (0.95150 `gb-bag10`), goodpjw2008 artifacts 24 → 6 (0.95148), alexchilton frozen 4 → 2 (0.95132), busyaprime 53 → 42 (0.95109), mathsonchain 17 → 17 (0.95103), wenimohamed 7 → 5 (0.95093), nilanjansaha123 5 → 4 (0.95076), lazyyeou 21 → 17 (0.95072), davutkursun 3 → 3 (0.95069), sidhaarthshree 6 → 5 (0.95056), alexchilton 40 → 36 (0.95054), sadamtorres 10 → 10 (0.95041, TabPFN 둘 포함), megayak RealMLP 1 → 1 (0.95017), wguesdon 6 → 6 (0.94889), sometimessubodh 10 → 10 (0.94794), sk20220623 25 → 24 (0.94668), dariushafshar GPU 3 → 3 (0.94659), golem 6 → 6 (0.94528), tabpack 1 → 1 (0.94402). 0.951 이상이 16개다(우리 단일 멤버 최고는 206의 0.94978)
+- 가설: 공개 넓은 스택(12~18개 출처, 200~278개)이 nested 0.9525~0.9526이고 그쪽 저자들의 자기 모델은 거기에 더하는 것이 없었다. 우리와 공개 쪽의 CV 차이(약 0.001)는 대부분 멤버 풀의 폭에서 온다(`docs/competition-spec.md` `공개 노트북 방법`).
+- 해석: 멤버를 가져온 실험이라 판정은 210에서 한다. 주의할 점: (1) 문서에 fold·멈춤 방식이 명시되지 않은 묶음(alexchilton, busyaprime, sk20220623, sometimessubodh, wenimohamed, 노트북 출력 일부)이 남은 257개의 약 절반이다. 그쪽에 채점 fold 멈춤이 섞여 있으면 OOF가 조금 낙관적이다(GBDT는 0.0001 안팎, `01-gbdt` `early stopping 편향`) (2) test가 refit인 멤버(goodpjw2008 bank 44개, lazyyeou·nilanjansaha123·sidhaarthshree)는 OOF보다 test 쪽이 강해, 스택의 OOF와 test 사이 조건이 우리 멤버보다 덜 맞는다.
+
+## `210-stack-public-wide` — 208에 공개 멤버 257개(209)를 더함 (68 → 325개) · 진행중
+
+- 파이프라인: `01-gbdt`
+- 대조: `208-stack-glm-add` (OOF AUC 0.95159, 보류(유망))
+- 바꾼 것: config `members`에 `209-public-wide`의 257개를 더하고 `member_groups.public`으로 묶음. public은 `lr_rawin`에 들어가지 않아 그 메타는 208 것을 재사용했고(`reuse`), 나머지 메타 4개·메타 입력(자릿수·TE)·3단계(caruana)는 208과 같은 설정으로 새로 학습했다. `src/blend.py`는 멤버가 100개를 넘으면 기록용 Spearman 행렬을 표본 20만 행으로 잰다(전체 행이면 그것만 수 GB)
+- 조건: folds.csv v1 · 외부 예측 261개(196의 LM 4개 + 209의 257개) · 기본 인터프리터 + venv 패키지로 실행 · exp/210-stack-public-wide/config.yaml
+- 결과: OOF AUC 0.95221 · fold별 [0.95111, 0.95250, 0.95699, 0.95250, 0.94805] · fold std 0.00288 (208 0.00297) · 208 대비 +0.00062, fold별 [+0.00077, +0.00047, +0.00028, +0.00086, +0.00048] (5/5) · OOF logloss 0.043705 → 0.043566, fold별 [−0.000231, −0.000089, −0.000092, −0.000168, −0.000113] (5개 모두 하락)
+  - 메타별 OOF(208 → 210): `lr_pool_l1c` 0.95155 → 0.95215 · `lr_pool_l1` 0.95149 → 0.95190 · `lr_pool_l1a` 0.95150 → 0.95189 · `lr_pool_nr` 0.95128 → 0.95179 · `lr_rawin` 0.95117(재사용)
+  - L1 메타가 남긴 멤버: C 0.03 98개, C 0.01 37개, C 0.003 29개(325개 중). 계수 상위(`lr_pool_l1c`): `gpt2-masaya` 0.230, `alexfz-glm-boost-xgb` 0.201, `lm-megayak` 0.194, `gpt2-goodpjw-s2026` 0.193, 음수 보정 `025-cat-deep` −0.106, `alex-realmlp` −0.101
+  - 3단계 caruana(전체 행): `lr_pool_l1c` 0.579, `lr_pool_nr` 0.263, `lr_pool_l1a` 0.158. 고정 가중 0.95215, nested weight_logit 0.95209, 동일 가중 0.95211
+  - OOF Spearman 208과 0.9945, test 0.9951
+- 가설: 공개 넓은 스택(200~278개)이 nested 0.9525~0.9526이고, 우리와의 차이는 대부분 멤버 풀의 폭에서 온다(`docs/competition-spec.md` `공개 노트북 방법`).
+- 해석: 크게 올랐고 세 신호가 한 방향이다. +0.00062는 변동폭(0.00014)의 4.4배이고 5개 fold가 모두 +0.00028~+0.00086 올랐다. logloss도 5개 fold 모두 내렸고 fold std는 줄었다. 메타 넷이 따로따로 +0.00040~+0.00060 올라 특정 메타의 우연이 아니다.
+  - 공개 쪽 넓은 스택(0.9525)과의 차이 0.0012 중 약 절반을 메웠다. 남은 차이의 후보: (1) 받지 않았거나 뺀 멤버(10-fold, 채점 fold 멈춤, arizalfirdaus123 등) (2) 메타 규제 — 멤버가 다섯 배가 되자 가장 약한 L1(C 0.03)이 가장 높고 98개를 남겼다. 더 약한 규제나 L2 순위 입력(공개 쪽은 C 0.01~0.05의 수렴한 로지스틱)이 나을 수 있다(추론).
+  - 계수 상위에는 여전히 LM이 있고, 공개 GLM 시작 부스팅(`alexfz-glm-boost-xgb`)이 2위로 들어왔다. 우리 멤버 중에는 음수 보정인 025만 상위에 남았다 — 공개 쪽 기록("넓은 풀에는 자기 모델이 더하는 것이 없다")과 같은 모양이다.
+  - 주의: 공개 멤버의 절반쯤은 fold·멈춤 방식이 문서에 없어(209), 채점 fold 멈춤이 섞였다면 OOF 이득의 일부는 그 낙관이다. 그 몫은 멤버당 0.0001 안팎이고 L1 메타가 계수를 나눠 주므로 전체 이득을 뒤집을 크기는 아니라고 본다(추론). public 확인이 필요하다.
+  - 세 신호: 개선폭은 변동폭의 4.4배, 일관성 5/5, 분산은 줄었다. 판정을 가르는 데 부족한 것: (1) LB — 제출 1회 (2) fold·멈춤이 확인된 출처만 넣은 판과의 비교 — 약 40분.
+
+## `211-zone-risk-210` — 210의 출력에 207과 같은 사기 0건 구간 후처리 · 진행중
+
+- 파이프라인: `01-gbdt`
+- 대조: `210-stack-public-wide` (OOF AUC 0.95221, 진행중 — 미판정)
+- 바꾼 것: `src/zone.py`의 기준을 200 → 210으로(config `base`). 구간 정의·경계를 정하는 방식은 `207-zone-risk-200`(채택)과 같다
+- 조건: folds.csv v1 · 경계는 다섯 fold 모두 13.1 · 재학습 없음 · exp/211-zone-risk-210/config.yaml
+- 결과: OOF AUC 0.95225 · fold별 [0.95115, 0.95253, 0.95702, 0.95254, 0.94810] · 210 대비 +0.00004, fold별 [+0.00004, +0.00003, +0.00003, +0.00003, +0.00005] (5/5) · OOF logloss 0.043566 → 0.043562 · 210은 구간 행을 OOF 순위 비율 평균 0.116(최대 0.978)에 두었다(200은 0.162). 구간 행 중 가장 높은 행보다 아래의 사기 4,919건 · test 구간 5,467행
+- 가설: 207과 같다. 생성기 경계라 어느 스택에든 붙는다.
+- 해석: 207과 같은 방향, 더 작은 크기다. 넓은 스택이 구간 행을 이미 더 아래에 둬(평균 하위 16% → 12%) 내릴 몫이 줄었다. 5개 fold가 모두 +0.00003~+0.00005로 고르다. 채택된 후처리를 새 기준에 다시 잰 것이라 판정은 210과 함께 한다.

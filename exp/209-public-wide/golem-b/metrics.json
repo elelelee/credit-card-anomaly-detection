@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/golem-b",
+  "source": "dariushafshar__s6e11-golem-oof-library/oof_b.npy · test_b.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "SKF42 · fold 파일 확인",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.18,
+      "q10": 0.114,
+      "q50": 0.052,
+      "q90": 0.007,
+      "q99": -0.021
+    },
+    "ks": 0.0137
+  },
+  "sha256": {
+    "oof_b.npy": "aa6f2fd42e7f03a322a03dedeb495c057c63b095e7e82cc01dacb7bed08638a7",
+    "test_b.npy": "5860f60f10753e6535676e6fec43d3aa3ab54a957f7806e10484af2786444886"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94429,
+  "fold_auc": [
+    0.94175,
+    0.94615,
+    0.94916,
+    0.94446,
+    0.94009
+  ],
+  "fold_std": 0.0032,
+  "oof_auc_raw": 0.944287,
+  "oof_auc_clipped": 0.944287,
+  "rows_below_clip": {
+    "oof": 440,
+    "test": 101
+  }
+}

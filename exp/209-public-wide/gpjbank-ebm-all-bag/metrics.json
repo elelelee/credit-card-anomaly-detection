@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjbank-ebm-all-bag",
+  "source": "goodpjw2008__s6e11-oof-bank/oof_ebm_all_bag.npy · test_ebm_all_bag.npy",
+  "license": "CC0",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.164,
+      "q10": 0.07,
+      "q50": 0.061,
+      "q90": 0.021,
+      "q99": 0.04
+    },
+    "ks": 0.0116
+  },
+  "sha256": {
+    "oof_ebm_all_bag.npy": "a8110bb069b4c9318f8e5335832da63b53aa308684f98982121556f107539a1e",
+    "test_ebm_all_bag.npy": "03510db54994b81a24f8d29b969d03bf3ea4aed8e45f911dbbde6a9d6e22e70d"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95013,
+  "fold_auc": [
+    0.94939,
+    0.95074,
+    0.9552,
+    0.95085,
+    0.94484
+  ],
+  "fold_std": 0.00332,
+  "oof_auc_raw": 0.950127,
+  "oof_auc_clipped": 0.950127,
+  "rows_below_clip": {
+    "oof": 3006,
+    "test": 1523
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpu-gx-catboost-allcat",
+  "source": "dariushafshar__s6e11-gpu-oof-members/oof_gx_catboost_allcat.npy · test_gx_catboost_allcat.npy",
+  "license": "CC0",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.016,
+      "q10": 0.002,
+      "q50": 0.002,
+      "q90": -0.026,
+      "q99": -0.01
+    },
+    "ks": 0.0036
+  },
+  "sha256": {
+    "oof_gx_catboost_allcat.npy": "a5a2a338b33d4072d319a1608f25abf5198262e44fa1da4ebcdabfce5dea0f74",
+    "test_gx_catboost_allcat.npy": "2af3e045187d012dcda8f0959d2450f281ff524774f644d5e48c21b9ffd989ee"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "logodds"
+  },
+  "oof_auc": 0.94659,
+  "fold_auc": [
+    0.94501,
+    0.94786,
+    0.95153,
+    0.94638,
+    0.94227
+  ],
+  "fold_std": 0.00307,
+  "oof_auc_raw": 0.946592,
+  "oof_auc_clipped": 0.946592,
+  "rows_below_clip": {
+    "oof": 2,
+    "test": 0
+  }
+}

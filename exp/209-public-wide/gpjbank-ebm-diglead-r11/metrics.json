@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjbank-ebm-diglead-r11",
+  "source": "goodpjw2008__s6e11-oof-bank/oof_ebm_diglead_r11.npy · test_ebm_diglead_r11.npy",
+  "license": "CC0",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.039,
+      "q10": 0.137,
+      "q50": 0.05,
+      "q90": 0.001,
+      "q99": 0.015
+    },
+    "ks": 0.0116
+  },
+  "sha256": {
+    "oof_ebm_diglead_r11.npy": "5f8706f7beb3509ecf1ad57b4f217009b837dc5b4ee0b8263c3577bb8a989ec1",
+    "test_ebm_diglead_r11.npy": "8cea0dc99b63fd7fec13cd47c0569abcbdb85334e9cd28db1155fcaab9cee429"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95009,
+  "fold_auc": [
+    0.94923,
+    0.95099,
+    0.9552,
+    0.95064,
+    0.94481
+  ],
+  "fold_std": 0.00334,
+  "oof_auc_raw": 0.950088,
+  "oof_auc_clipped": 0.950088,
+  "rows_below_clip": {
+    "oof": 3344,
+    "test": 1519
+  }
+}

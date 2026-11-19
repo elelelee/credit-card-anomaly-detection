@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/lazy-xgb-d2-s1",
+  "source": "kernel__lazyyeou__s6e11-digit-trie-te-joint-glm-nested-stack/preds/xgb_d2__s1_oof.npy · preds/xgb_d2__s1_full.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "SKF42 fold 파일 확인, test는 refit",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.274,
+      "q10": -0.171,
+      "q50": -0.061,
+      "q90": -0.032,
+      "q99": 0.066
+    },
+    "ks": 0.0187
+  },
+  "sha256": {
+    "preds/xgb_d2__s1_oof.npy": "85c550c09d4002180e830ad3941e39e3fd30df998e541535b75129df94533965",
+    "preds/xgb_d2__s1_full.npy": "5e0680f78a54865c487a3e90f7b0df44eec1a50471a4f30ebd10a3b269767746"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95056,
+  "fold_auc": [
+    0.94964,
+    0.95114,
+    0.95534,
+    0.95161,
+    0.94533
+  ],
+  "fold_std": 0.00324,
+  "oof_auc_raw": 0.950562,
+  "oof_auc_clipped": 0.950562,
+  "rows_below_clip": {
+    "oof": 30,
+    "test": 29
+  }
+}

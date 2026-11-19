@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjbank-ebm-dig",
+  "source": "goodpjw2008__s6e11-oof-bank/oof_ebm_dig.npy · test_ebm_dig.npy",
+  "license": "CC0",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.071,
+      "q10": 0.164,
+      "q50": 0.07,
+      "q90": 0.007,
+      "q99": 0.018
+    },
+    "ks": 0.0153
+  },
+  "sha256": {
+    "oof_ebm_dig.npy": "ecfec19c9176989ce586e606df47e0cbf16f585f92a46b035f3830f8fa2f854b",
+    "test_ebm_dig.npy": "45c7623dccc656fc74ba8210b0ff60b7486f48e2103532de31802b0d8a45a2f7"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94981,
+  "fold_auc": [
+    0.94895,
+    0.95018,
+    0.9551,
+    0.9507,
+    0.94459
+  ],
+  "fold_std": 0.00337,
+  "oof_auc_raw": 0.949808,
+  "oof_auc_clipped": 0.949808,
+  "rows_below_clip": {
+    "oof": 3673,
+    "test": 1449
+  }
+}

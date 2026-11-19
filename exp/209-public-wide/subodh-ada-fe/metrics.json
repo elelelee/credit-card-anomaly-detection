@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/subodh-ada-fe",
+  "source": "sometimessubodh__ps6e11-dataset/ada_fe_oof.npy · ada_fe_preds.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.603,
+      "q10": 0.161,
+      "q50": 0.007,
+      "q90": -0.018,
+      "q99": -0.01
+    },
+    "ks": 0.0134
+  },
+  "sha256": {
+    "ada_fe_oof.npy": "f1aca58ab03fb110735b4ac0902c44240bd03dddc96f9760d436b5c81da239ff",
+    "ada_fe_preds.npy": "d6ccf90df11850c1d4efde1bc0b6a13d847dd3e91f2ede06e93dba0de86bb6b5"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94442,
+  "fold_auc": [
+    0.94312,
+    0.94562,
+    0.94908,
+    0.94582,
+    0.9389
+  ],
+  "fold_std": 0.00338,
+  "oof_auc_raw": 0.94442,
+  "oof_auc_clipped": 0.94442,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

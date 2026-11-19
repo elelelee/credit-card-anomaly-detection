@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjart-glm-dl-s50-bag",
+  "source": "goodpjw2008__s6e11-fraud-series-artifacts/glm_dl_s50_bag_oof.npy · glm_dl_s50_bag_full.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "test는 refit",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.087,
+      "q10": -0.042,
+      "q50": -0.006,
+      "q90": -0.019,
+      "q99": 0.025
+    },
+    "ks": 0.0043
+  },
+  "sha256": {
+    "glm_dl_s50_bag_oof.npy": "d8a448631e4986abb6d2c2caca97e1b0b723b59b23b9ba6cce4df7926a94660e",
+    "glm_dl_s50_bag_full.npy": "b2b586f5d6946a157b04d75d5bf02fe72395ff87e50461cc2b19201c5e9d18da"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95051,
+  "fold_auc": [
+    0.94971,
+    0.95105,
+    0.95546,
+    0.95088,
+    0.94557
+  ],
+  "fold_std": 0.00316,
+  "oof_auc_raw": 0.950507,
+  "oof_auc_clipped": 0.950507,
+  "rows_below_clip": {
+    "oof": 700,
+    "test": 364
+  }
+}

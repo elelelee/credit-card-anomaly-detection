@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-lightgbm-4-leaves-digits-no-pairs",
+  "source": "alexchilton__s6e11-oof-predictions/oof_47ec80c2946cc751.npy · test_47ec80c2946cc751.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.116,
+      "q10": 0.051,
+      "q50": 0.021,
+      "q90": -0.006,
+      "q99": 0.019
+    },
+    "ks": 0.006
+  },
+  "sha256": {
+    "oof_47ec80c2946cc751.npy": "f5d69ac7edefbbc1ae7535c6bac0d9766a8be8264f0c77771760d5a6912a5892",
+    "test_47ec80c2946cc751.npy": "1fb292cc14b57c535f5c0dc05a3e809aec68c813e71a19a21f42cc538562f7e8"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94936,
+  "fold_auc": [
+    0.94925,
+    0.94987,
+    0.95434,
+    0.95001,
+    0.94374
+  ],
+  "fold_std": 0.00338,
+  "oof_auc_raw": 0.94936,
+  "oof_auc_clipped": 0.94936,
+  "rows_below_clip": {
+    "oof": 123,
+    "test": 20
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/subodh-xg",
+  "source": "sometimessubodh__ps6e11-dataset/xg_oof.npy · xg_preds.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.079,
+      "q10": 0.027,
+      "q50": 0.01,
+      "q90": -0.01,
+      "q99": 0.001
+    },
+    "ks": 0.0035
+  },
+  "sha256": {
+    "xg_oof.npy": "3cca8eb373aaca4d72f143da1be8cedd2ed516ca4574f374c3664499521e1aad",
+    "xg_preds.npy": "23102db71a06ca2bf1a223879e45cd9df62b9f12a48d350dc983fdf84d11b38c"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94669,
+  "fold_auc": [
+    0.9451,
+    0.9483,
+    0.95128,
+    0.94675,
+    0.94241
+  ],
+  "fold_std": 0.00298,
+  "oof_auc_raw": 0.946692,
+  "oof_auc_clipped": 0.946692,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

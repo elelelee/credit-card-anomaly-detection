@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjart-realmlp-v1",
+  "source": "goodpjw2008__s6e11-fraud-series-artifacts/realmlp_v1_oof.npy · realmlp_v1_test.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.057,
+      "q10": 0.015,
+      "q50": 0.011,
+      "q90": -0.014,
+      "q99": -0.002
+    },
+    "ks": 0.0033
+  },
+  "sha256": {
+    "realmlp_v1_oof.npy": "e1150130c639d6103857008ad7e3a011d6996691b0b762186146e84b1c697094",
+    "realmlp_v1_test.npy": "028138a372fc583c5c8f6a7df222f011c60d2783c7817505101d84bb1c35739a"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94584,
+  "fold_auc": [
+    0.94425,
+    0.94772,
+    0.95061,
+    0.94583,
+    0.941
+  ],
+  "fold_std": 0.00323,
+  "oof_auc_raw": 0.945838,
+  "oof_auc_clipped": 0.945838,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

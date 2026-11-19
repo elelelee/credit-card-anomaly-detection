@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/nirmal-glm-boost",
+  "source": "kernel__nirmalpatel02__glm-boost-digit-level-risk-residual-learning/s6e11_beyond_baseline/oof_glm_boost.npy · s6e11_beyond_baseline/submission_glm_boost_foldavg.csv {'test_col': 'is_fraud'}",
+  "license": "명시 없음(노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 7.544,
+      "q10": 7.224,
+      "q50": 6.551,
+      "q90": 5.941,
+      "q99": 5.112
+    },
+    "ks": 0.8946
+  },
+  "sha256": {
+    "s6e11_beyond_baseline/oof_glm_boost.npy": "32e9f17c34afa4f2eda16794543d458915ece5a0f2299217ffb8956ff73e32ed",
+    "s6e11_beyond_baseline/submission_glm_boost_foldavg.csv": "b64420a2de85486aac92749fba7f2626cbe3e5bf2f7b2ec7f02d20d1cfa2d366"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "prob"
+  },
+  "oof_auc": 0.95105,
+  "fold_auc": [
+    0.95026,
+    0.95152,
+    0.95586,
+    0.95177,
+    0.94595
+  ],
+  "fold_std": 0.00318,
+  "oof_auc_raw": 0.951048,
+  "oof_auc_clipped": 0.951048,
+  "rows_below_clip": {
+    "oof": 1216,
+    "test": 0
+  }
+}

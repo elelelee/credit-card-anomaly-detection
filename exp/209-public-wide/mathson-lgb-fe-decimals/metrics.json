@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/mathson-lgb-fe-decimals",
+  "source": "mathsonchain__s6e11-fraud-oof-test-17-single-models/oof_lgb_fe_decimals.npy · test_lgb_fe_decimals.npy",
+  "license": "CC BY 4.0 (MathsOnChain)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.042,
+      "q10": 0.019,
+      "q50": 0.012,
+      "q90": -0.01,
+      "q99": 0.034
+    },
+    "ks": 0.0035
+  },
+  "sha256": {
+    "oof_lgb_fe_decimals.npy": "cd1a61bd42cde608412b6775e8a3865c640d24a2d36d7d2a47df0363775208ec",
+    "test_lgb_fe_decimals.npy": "f85b95d8b5f1963c0104dbd0599ef5e1312714343f0a654e53f65296505da0bb"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94785,
+  "fold_auc": [
+    0.946,
+    0.94941,
+    0.95285,
+    0.94804,
+    0.94307
+  ],
+  "fold_std": 0.00328,
+  "oof_auc_raw": 0.947851,
+  "oof_auc_clipped": 0.947851,
+  "rows_below_clip": {
+    "oof": 39,
+    "test": 5
+  }
+}

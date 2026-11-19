@@ -1,0 +1,38 @@
+{
+  "exp_id": "209-public-wide/wgues-raw-catboost",
+  "source": "wguesdon__s6e11-tree-ensemble-predictions/raw_catboost.npz · raw_catboost.npz {'oof_key': 'oof', 'test_key': 'fold_test'}",
+  "license": "명시 없음(공개 데이터셋)",
+  "note": "SKF42 fold 파일 확인, test는 fold 모델 5개 평균",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.034,
+      "q10": 0.009,
+      "q50": 0.006,
+      "q90": -0.007,
+      "q99": 0.015
+    },
+    "ks": 0.0028
+  },
+  "sha256": {
+    "raw_catboost.npz": "a85dae57d32f94b3fabb4a188803a44c326a91fd0b4d27a465f8b35d05b81bce"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94646,
+  "fold_auc": [
+    0.94461,
+    0.94802,
+    0.95106,
+    0.94673,
+    0.94211
+  ],
+  "fold_std": 0.00303,
+  "oof_auc_raw": 0.946462,
+  "oof_auc_clipped": 0.946462,
+  "rows_below_clip": {
+    "oof": 13,
+    "test": 2
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjart-lgb-dig-s100-bag5",
+  "source": "goodpjw2008__s6e11-fraud-series-artifacts/lgb_dig_s100_bag5_oof.npy · lgb_dig_s100_bag5_full.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "test는 refit",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.314,
+      "q10": -0.195,
+      "q50": -0.074,
+      "q90": -0.033,
+      "q99": 0.042
+    },
+    "ks": 0.0231
+  },
+  "sha256": {
+    "lgb_dig_s100_bag5_oof.npy": "6178161ffefca056c81dcdd2290aa580d42e2895daad60c56848fb15e3ade460",
+    "lgb_dig_s100_bag5_full.npy": "7db025f11d1a4259c5a52ce5aca20f6c85317ad2df69b1d63df96715829f9b50"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95049,
+  "fold_auc": [
+    0.94953,
+    0.9513,
+    0.95536,
+    0.95173,
+    0.94485
+  ],
+  "fold_std": 0.00343,
+  "oof_auc_raw": 0.950488,
+  "oof_auc_clipped": 0.950488,
+  "rows_below_clip": {
+    "oof": 5,
+    "test": 12
+  }
+}

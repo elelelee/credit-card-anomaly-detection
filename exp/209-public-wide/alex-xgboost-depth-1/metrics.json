@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-xgboost-depth-1",
+  "source": "alexchilton__s6e11-oof-predictions/oof_772ddea4c3876dec.npy · test_772ddea4c3876dec.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.072,
+      "q10": 0.031,
+      "q50": 0.016,
+      "q90": -0.01,
+      "q99": 0.029
+    },
+    "ks": 0.0042
+  },
+  "sha256": {
+    "oof_772ddea4c3876dec.npy": "8943799f2ba3388f4f0b5ea3bf7b0cb2afdb2a6f3cff8981468a7de5511589d7",
+    "test_772ddea4c3876dec.npy": "dbf9eb15aff332c979c893e2a5bcf140258062a9ce868b941e8b3b9c076e87c9"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94831,
+  "fold_auc": [
+    0.94704,
+    0.9495,
+    0.95397,
+    0.94835,
+    0.94309
+  ],
+  "fold_std": 0.00353,
+  "oof_auc_raw": 0.948306,
+  "oof_auc_clipped": 0.948306,
+  "rows_below_clip": {
+    "oof": 221,
+    "test": 80
+  }
+}

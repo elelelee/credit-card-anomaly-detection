@@ -1,0 +1,38 @@
+{
+  "exp_id": "209-public-wide/wgues-encoded-lightgbm",
+  "source": "wguesdon__s6e11-tree-ensemble-predictions/encoded_lightgbm.npz · encoded_lightgbm.npz {'oof_key': 'oof', 'test_key': 'fold_test'}",
+  "license": "명시 없음(공개 데이터셋)",
+  "note": "SKF42 fold 파일 확인, test는 fold 모델 5개 평균",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.058,
+      "q10": 0.034,
+      "q50": 0.025,
+      "q90": 0.002,
+      "q99": 0.003
+    },
+    "ks": 0.0065
+  },
+  "sha256": {
+    "encoded_lightgbm.npz": "46cff09262530d89a4238e307048f09ef5cceb73696abffdab66a6d0f0420818"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94786,
+  "fold_auc": [
+    0.94683,
+    0.94966,
+    0.95273,
+    0.94808,
+    0.94217
+  ],
+  "fold_std": 0.00348,
+  "oof_auc_raw": 0.947855,
+  "oof_auc_clipped": 0.947855,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjbank-realmlp-te-cnt",
+  "source": "goodpjw2008__s6e11-oof-bank/oof_realmlp_te_cnt.npy · test_realmlp_te_cnt.npy",
+  "license": "CC0",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.075,
+      "q10": 0.031,
+      "q50": 0.023,
+      "q90": -0.007,
+      "q99": 0.007
+    },
+    "ks": 0.0072
+  },
+  "sha256": {
+    "oof_realmlp_te_cnt.npy": "0f36e3e3fcb00c912a1a769c0f0acc73f982ded0a163c694cd908ac445c78182",
+    "test_realmlp_te_cnt.npy": "682e93696743d31ef7cefc28b9c000299e48409ad00bd1a137d089ebcdc1dae0"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.9476,
+  "fold_auc": [
+    0.94632,
+    0.94886,
+    0.95309,
+    0.94811,
+    0.94205
+  ],
+  "fold_std": 0.00359,
+  "oof_auc_raw": 0.947602,
+  "oof_auc_clipped": 0.947602,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

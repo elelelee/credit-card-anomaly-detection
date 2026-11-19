@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/mathson-boost-j",
+  "source": "mathsonchain__s6e11-fraud-oof-test-17-single-models/oof_boost_j.npy · test_boost_j.npy",
+  "license": "CC BY 4.0 (MathsOnChain)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.03,
+      "q10": 0.023,
+      "q50": 0.015,
+      "q90": -0.014,
+      "q99": 0.003
+    },
+    "ks": 0.0033
+  },
+  "sha256": {
+    "oof_boost_j.npy": "94a822b31e8e3b132870ece2517972053e47a501ee8ec387d86ce5af164a35b5",
+    "test_boost_j.npy": "61ee0764dd4245a5b750d102a448ac7ca6b3920c7e4a9d5b3f9162eb37534402"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95103,
+  "fold_auc": [
+    0.95001,
+    0.95178,
+    0.95601,
+    0.95144,
+    0.94604
+  ],
+  "fold_std": 0.00321,
+  "oof_auc_raw": 0.951026,
+  "oof_auc_clipped": 0.951026,
+  "rows_below_clip": {
+    "oof": 1005,
+    "test": 412
+  }
+}

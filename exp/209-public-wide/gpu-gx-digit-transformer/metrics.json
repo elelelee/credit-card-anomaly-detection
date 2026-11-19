@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpu-gx-digit-transformer",
+  "source": "dariushafshar__s6e11-gpu-oof-members/oof_gx_digit_transformer.npy · test_gx_digit_transformer.npy",
+  "license": "CC0",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.133,
+      "q10": 0.025,
+      "q50": -0.001,
+      "q90": -0.063,
+      "q99": -0.036
+    },
+    "ks": 0.0322
+  },
+  "sha256": {
+    "oof_gx_digit_transformer.npy": "c1d8f0f3dc086b138d63ebd42a513907e344dff8d31a53b36601ba7a4d48fa6b",
+    "test_gx_digit_transformer.npy": "c92d1cfa749539fbb37f0221c370bde9ea245c5b6062db6624d158606edda2c6"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "logodds"
+  },
+  "oof_auc": 0.94419,
+  "fold_auc": [
+    0.94188,
+    0.94443,
+    0.95012,
+    0.94498,
+    0.93966
+  ],
+  "fold_std": 0.00351,
+  "oof_auc_raw": 0.944185,
+  "oof_auc_clipped": 0.944185,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

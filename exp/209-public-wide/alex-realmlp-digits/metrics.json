@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-realmlp-digits",
+  "source": "alexchilton__s6e11-oof-predictions/oof_42eb4cf755012e69.npy · test_42eb4cf755012e69.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 1.287,
+      "q10": 0.226,
+      "q50": 0.002,
+      "q90": -0.008,
+      "q99": 0.009
+    },
+    "ks": 0.0382
+  },
+  "sha256": {
+    "oof_42eb4cf755012e69.npy": "7de1feb084af383bb6ccef0947e3eabad54f25f0976e53ba7d7e5937d0d59200",
+    "test_42eb4cf755012e69.npy": "6b38ddf0e32862571eefb743afe1c16e21414f7e7176378d64b38e00379ef275"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94797,
+  "fold_auc": [
+    0.94747,
+    0.94975,
+    0.95421,
+    0.94939,
+    0.94271
+  ],
+  "fold_std": 0.00372,
+  "oof_auc_raw": 0.947972,
+  "oof_auc_clipped": 0.947972,
+  "rows_below_clip": {
+    "oof": 4,
+    "test": 0
+  }
+}

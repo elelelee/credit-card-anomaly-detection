@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/subodh-cat-fe",
+  "source": "sometimessubodh__ps6e11-dataset/cat_fe_oof.npy · cat_fe_preds.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.05,
+      "q10": 0.017,
+      "q50": 0.01,
+      "q90": -0.009,
+      "q99": 0.021
+    },
+    "ks": 0.0028
+  },
+  "sha256": {
+    "cat_fe_oof.npy": "d5ef374df03e58c5432f891e7a930b8f8cba4f8f60ec37d3f085c2ab057cccec",
+    "cat_fe_preds.npy": "150f12e2088f3cd25dee6151b2446bde54d9dafb04bd4a95826825bb1547d588"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94652,
+  "fold_auc": [
+    0.94553,
+    0.94741,
+    0.95195,
+    0.94603,
+    0.94198
+  ],
+  "fold_std": 0.00323,
+  "oof_auc_raw": 0.946521,
+  "oof_auc_clipped": 0.946521,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

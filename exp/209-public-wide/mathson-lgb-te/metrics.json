@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/mathson-lgb-te",
+  "source": "mathsonchain__s6e11-fraud-oof-test-17-single-models/oof_lgb_te.npy · test_lgb_te.npy",
+  "license": "CC BY 4.0 (MathsOnChain)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.072,
+      "q10": 0.029,
+      "q50": 0.014,
+      "q90": -0.01,
+      "q99": 0.007
+    },
+    "ks": 0.0052
+  },
+  "sha256": {
+    "oof_lgb_te.npy": "efab3416f6da7c73909d8421fd29052f3ed1ad188b2e3a4f2c40574e3b271e8b",
+    "test_lgb_te.npy": "1763eb9f4de155814fe6ee0a3bec18728540b43cb4169cecdb090b7fca6d5ac8"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95038,
+  "fold_auc": [
+    0.9495,
+    0.95116,
+    0.95535,
+    0.95144,
+    0.94445
+  ],
+  "fold_std": 0.00353,
+  "oof_auc_raw": 0.950384,
+  "oof_auc_clipped": 0.950384,
+  "rows_below_clip": {
+    "oof": 18,
+    "test": 1
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjbank-lgb-dig-s100-l3",
+  "source": "goodpjw2008__s6e11-oof-bank/oof_lgb_dig_s100_l3.npy · test_lgb_dig_s100_l3.npy",
+  "license": "CC0",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.223,
+      "q10": -0.155,
+      "q50": -0.06,
+      "q90": -0.035,
+      "q99": 0.055
+    },
+    "ks": 0.0179
+  },
+  "sha256": {
+    "oof_lgb_dig_s100_l3.npy": "ef574b8467ae5bd7033a744a0f299151c4b70dd752925e0759d08042e0002421",
+    "test_lgb_dig_s100_l3.npy": "00ce03c0740f4d77aaf06e482af4b849156f174fa0d97740287c8f5bb244bfb7"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95043,
+  "fold_auc": [
+    0.9494,
+    0.95098,
+    0.95541,
+    0.95158,
+    0.94498
+  ],
+  "fold_std": 0.00338,
+  "oof_auc_raw": 0.950434,
+  "oof_auc_clipped": 0.950434,
+  "rows_below_clip": {
+    "oof": 16,
+    "test": 17
+  }
+}

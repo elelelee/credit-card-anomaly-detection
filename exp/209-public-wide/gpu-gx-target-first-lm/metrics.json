@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpu-gx-target-first-lm",
+  "source": "dariushafshar__s6e11-gpu-oof-members/oof_gx_target_first_lm.npy · test_gx_target_first_lm.npy",
+  "license": "CC0",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.069,
+      "q10": 0.019,
+      "q50": -0.001,
+      "q90": -0.035,
+      "q99": 0.005
+    },
+    "ks": 0.0049
+  },
+  "sha256": {
+    "oof_gx_target_first_lm.npy": "49f799215d4b1e875cfd2eab627fc9ba711812837cea5e3d2ad3d72c3f466539",
+    "test_gx_target_first_lm.npy": "1e1f8d6690f9dfdbaa685cee0c109cc9d1c472917c7528e56542f58b0a0f0b50"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "logodds"
+  },
+  "oof_auc": 0.94549,
+  "fold_auc": [
+    0.94469,
+    0.94736,
+    0.95009,
+    0.94457,
+    0.94086
+  ],
+  "fold_std": 0.00308,
+  "oof_auc_raw": 0.945495,
+  "oof_auc_clipped": 0.945495,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

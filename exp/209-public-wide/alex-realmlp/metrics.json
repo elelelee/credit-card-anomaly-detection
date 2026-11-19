@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-realmlp",
+  "source": "alexchilton__s6e11-oof-predictions/oof_888d3d64c3854ba8.npy · test_888d3d64c3854ba8.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 1.163,
+      "q10": 0.372,
+      "q50": 0.024,
+      "q90": -0.011,
+      "q99": 0.003
+    },
+    "ks": 0.0408
+  },
+  "sha256": {
+    "oof_888d3d64c3854ba8.npy": "db87f33f7c90e89b333c7b0eb03ee2ab8eae64b36911e0574059ce6b6db2a8d6",
+    "test_888d3d64c3854ba8.npy": "3d29c06854c39e6e3374a066066ec03dedde3c37f6a06a46ef69ed71efb8860e"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94666,
+  "fold_auc": [
+    0.94595,
+    0.94934,
+    0.95367,
+    0.94772,
+    0.94151
+  ],
+  "fold_std": 0.00399,
+  "oof_auc_raw": 0.946656,
+  "oof_auc_clipped": 0.946656,
+  "rows_below_clip": {
+    "oof": 9,
+    "test": 0
+  }
+}

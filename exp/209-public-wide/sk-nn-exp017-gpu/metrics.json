@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/sk-nn-exp017-gpu",
+  "source": "sk20220623__s6e11-oof-predictions/oof_nn_exp017_gpu.npy · pred_nn_exp017_gpu.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.266,
+      "q10": 0.103,
+      "q50": 0.024,
+      "q90": -0.008,
+      "q99": 0.023
+    },
+    "ks": 0.0093
+  },
+  "sha256": {
+    "oof_nn_exp017_gpu.npy": "7870d240f19930ddc72e00fa1b2d4a137b197d6aa95585e94b298200d40d0d40",
+    "pred_nn_exp017_gpu.npy": "c5813a4e7a44d6a86d1f3d27f7379264ad2f6033c0103fb95919ad8a7a1c39eb"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94251,
+  "fold_auc": [
+    0.94099,
+    0.9445,
+    0.94669,
+    0.9425,
+    0.93809
+  ],
+  "fold_std": 0.00294,
+  "oof_auc_raw": 0.942511,
+  "oof_auc_clipped": 0.942512,
+  "rows_below_clip": {
+    "oof": 2257,
+    "test": 757
+  }
+}

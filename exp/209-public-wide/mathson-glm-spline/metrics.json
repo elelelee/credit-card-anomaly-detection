@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/mathson-glm-spline",
+  "source": "mathsonchain__s6e11-fraud-oof-test-17-single-models/oof_glm_spline.npy · test_glm_spline.npy",
+  "license": "CC BY 4.0 (MathsOnChain)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.003,
+      "q10": -0.001,
+      "q50": 0.001,
+      "q90": -0.013,
+      "q99": 0.015
+    },
+    "ks": 0.003
+  },
+  "sha256": {
+    "oof_glm_spline.npy": "c53cad1d8fb40bd2e7812a7b061c98400d86faff922ff365215e19395208dae8",
+    "test_glm_spline.npy": "88656f9bb1cc2c8ccf29061a06bcc0905afea54b72d40883aacd71b30bbe3204"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94338,
+  "fold_auc": [
+    0.94117,
+    0.94446,
+    0.94826,
+    0.94375,
+    0.93944
+  ],
+  "fold_std": 0.00302,
+  "oof_auc_raw": 0.943384,
+  "oof_auc_clipped": 0.943384,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

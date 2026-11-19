@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/alex-lightgbm-4-leaves-plus",
+  "source": "alexchilton__s6e11-oof-predictions/oof_d5bd0671dd68108f.npy · test_d5bd0671dd68108f.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.096,
+      "q10": 0.04,
+      "q50": 0.02,
+      "q90": -0.007,
+      "q99": 0.008
+    },
+    "ks": 0.0056
+  },
+  "sha256": {
+    "oof_d5bd0671dd68108f.npy": "b7f320de2d1c4ae5cfa7b5de3fdf41ceb3b6b23f229964c08a57a18bb55ece49",
+    "test_d5bd0671dd68108f.npy": "275b60788eea4ece25ca04a75f3ce2f4afddf0aa057cb5ff04046e2dabf75ec9"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94868,
+  "fold_auc": [
+    0.94717,
+    0.95013,
+    0.95373,
+    0.94876,
+    0.94397
+  ],
+  "fold_std": 0.00323,
+  "oof_auc_raw": 0.948682,
+  "oof_auc_clipped": 0.948682,
+  "rows_below_clip": {
+    "oof": 78,
+    "test": 16
+  }
+}

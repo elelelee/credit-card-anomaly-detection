@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/weni-weni-realmlp-bpe-v2",
+  "source": "wenimohamed__s6e11-diverse-bpe-realmlp-tabm-oof-pack/oof_weni_realmlp_bpe_v2.npy · test_weni_realmlp_bpe_v2.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "5-fold, seed 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.049,
+      "q10": 0.01,
+      "q50": 0.016,
+      "q90": -0.013,
+      "q99": 0.014
+    },
+    "ks": 0.0038
+  },
+  "sha256": {
+    "oof_weni_realmlp_bpe_v2.npy": "cc2a6515c8f5350f76421f1de9ec0cca2461c9e1dfd713e29f1cfc523353ae3d",
+    "test_weni_realmlp_bpe_v2.npy": "c77e4b6dbb345e83f2bfc2de0fc087be3a88ea8b469c179ceb396b02f7fa2e44"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95001,
+  "fold_auc": [
+    0.94935,
+    0.95094,
+    0.95493,
+    0.95056,
+    0.94479
+  ],
+  "fold_std": 0.00326,
+  "oof_auc_raw": 0.950005,
+  "oof_auc_clipped": 0.950005,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

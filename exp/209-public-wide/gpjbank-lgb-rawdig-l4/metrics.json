@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjbank-lgb-rawdig-l4",
+  "source": "goodpjw2008__s6e11-oof-bank/oof_lgb_rawdig_l4.npy · test_lgb_rawdig_l4.npy",
+  "license": "CC0",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.212,
+      "q10": -0.122,
+      "q50": -0.042,
+      "q90": -0.025,
+      "q99": 0.051
+    },
+    "ks": 0.014
+  },
+  "sha256": {
+    "oof_lgb_rawdig_l4.npy": "3e749f575cbaec1e4e7ed098b04ebbd70edc8bfc00b6b512a0c2e277b8117aa9",
+    "test_lgb_rawdig_l4.npy": "c895eb307c02afdfeb0a0f623918795e86c0a8cc2d59e3129f5a3fffbf44a41a"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94837,
+  "fold_auc": [
+    0.94683,
+    0.95006,
+    0.95306,
+    0.94881,
+    0.94324
+  ],
+  "fold_std": 0.00328,
+  "oof_auc_raw": 0.948375,
+  "oof_auc_clipped": 0.948375,
+  "rows_below_clip": {
+    "oof": 93,
+    "test": 69
+  }
+}

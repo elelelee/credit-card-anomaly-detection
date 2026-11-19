@@ -1,0 +1,39 @@
+{
+  "exp_id": "209-public-wide/gpjart-glm-ohk-c01",
+  "source": "goodpjw2008__s6e11-fraud-series-artifacts/glm_ohk_c01_oof.npy · glm_ohk_c01_full.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "test는 refit",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.134,
+      "q10": -0.059,
+      "q50": -0.015,
+      "q90": -0.019,
+      "q99": 0.025
+    },
+    "ks": 0.0061
+  },
+  "sha256": {
+    "glm_ohk_c01_oof.npy": "99047eb40c7c0059afa8aa1897b6402e74b021ce260884deba3aa70579c90298",
+    "glm_ohk_c01_full.npy": "15eb87f93d211948930b4b0f93cc1be635631350bf3b70fb2353b73cf71fb5d2"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94991,
+  "fold_auc": [
+    0.94915,
+    0.95052,
+    0.95505,
+    0.95012,
+    0.94485
+  ],
+  "fold_std": 0.00326,
+  "oof_auc_raw": 0.949907,
+  "oof_auc_clipped": 0.949907,
+  "rows_below_clip": {
+    "oof": 424,
+    "test": 262
+  }
+}
