@@ -1,0 +1,66 @@
+exp_id: 219-stack-probe-seeds-base
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 진단: 217에서 두 메타 모두 문턱(+0.00007 초과, 4/5 fold 이상)을 넘은 단일 변경 '215 더함'을 새 기준으로 두고, 그 위에 다음 변경을 하나씩 잰다.
+# 기준 = 208-stack-glm-add − 공개 언어 모델 4개 + 215-xgb-glm-seeds (65개). 메타 정의는 217과 같다
+# 실행: python src/stack_probe.py exp/219-stack-probe-seeds-base/config.yaml
+base: 208-stack-glm-add
+meta: lr_pool_l1c
+base_drop:
+- 196-public-lm/lm-megayak
+- 196-public-lm/lm-goodpjw-s7
+- 196-public-lm/gpt2-masaya
+- 196-public-lm/gpt2-goodpjw-s2026
+base_add:
+- 215-xgb-glm-seeds
+runs:
+- "base@l1c_rs0="
+- "base@nr="
+- "drop206@l1c_rs0=-206-xgb-glm-numparts"
+- "drop206@nr=-206-xgb-glm-numparts"
+- "lgbm@l1c_rs0=+214-lgbm-glm-numparts"
+- "lgbm@nr=+214-lgbm-glm-numparts"
+- "refit@l1c_rs0=+213-xgb-glm-refit"
+- "refit@nr=+213-xgb-glm-refit"
+- "lg3@l1c_rs0=+212-xgb-glm-leaves/lg3"
+- "lg3@nr=+212-xgb-glm-leaves/lg3"
+- "d1@l1c_rs0=+212-xgb-glm-leaves/d1"
+- "d1@nr=+212-xgb-glm-leaves/d1"
+- "glm@l1c_rs0=+213-xgb-glm-refit/glm"
+- "glm@nr=+213-xgb-glm-refit/glm"
+# seed 개수: 기준의 215(seed 5개 평균)를 seed 1·2·3개판으로 바꾼다. seedavg<k>는 215의 seed 42부터 k개 확률 평균(이 디렉토리에 저장)
+- "seeds1@l1c_rs0=-215-xgb-glm-seeds,+212-xgb-glm-leaves/lg4"
+- "seeds1@nr=-215-xgb-glm-seeds,+212-xgb-glm-leaves/lg4"
+- "seeds2@l1c_rs0=-215-xgb-glm-seeds,+219-stack-probe-seeds-base/seedavg2"
+- "seeds2@nr=-215-xgb-glm-seeds,+219-stack-probe-seeds-base/seedavg2"
+- "seeds3@l1c_rs0=-215-xgb-glm-seeds,+219-stack-probe-seeds-base/seedavg3"
+- "seeds3@nr=-215-xgb-glm-seeds,+219-stack-probe-seeds-base/seedavg3"
+# 입력: 218의 판(lg4에서 입력만 바꾼 13개)을 더한다. nr을 먼저 재고, nr에서 문턱을 넘은 판만 l1c_rs0로 다시 잰다
+- "in_lean@nr=+218-xgb-glm-input/lean"
+- "in_rawcount@nr=+218-xgb-glm-input/rawcount"
+- "in_orig@nr=+218-xgb-glm-input/orig"
+- "in_origx@nr=+218-xgb-glm-input/origx"
+- "in_fourier@nr=+218-xgb-glm-input/fourier"
+- "in_emb@nr=+218-xgb-glm-input/emb"
+- "in_pmi@nr=+218-xgb-glm-input/pmi"
+- "in_gap@nr=+218-xgb-glm-input/gap"
+- "in_latent@nr=+218-xgb-glm-input/latent"
+- "in_resid2@nr=+218-xgb-glm-input/resid2"
+- "in_daew@nr=+218-xgb-glm-input/daew"
+- "in_teglmm@nr=+218-xgb-glm-input/teglmm"
+- "in_tejoint@nr=+218-xgb-glm-input/tejoint"
+# nr에서 문턱(+0.00007 초과, 4/5 이상)을 넘은 218 판을 l1c_rs0로 다시 잰다. 모델 계열: 222(CatBoost GLM 시작)
+- "in_rawcount@l1c_rs0=+218-xgb-glm-input/rawcount"
+- "in_orig@l1c_rs0=+218-xgb-glm-input/orig"
+- "in_emb@l1c_rs0=+218-xgb-glm-input/emb"
+- "in_daew@l1c_rs0=+218-xgb-glm-input/daew"
+- "cat@nr=+222-cat-glm-numparts"
+- "cat@l1c_rs0=+222-cat-glm-numparts"
+# l1c에서 가장 가까웠던 두 판을 함께(두 변경이라 기여도 분석에서 제외)
+- "in_emb_daew@nr=+218-xgb-glm-input/emb,+218-xgb-glm-input/daew"
+- "in_emb_daew@l1c_rs0=+218-xgb-glm-input/emb,+218-xgb-glm-input/daew"
+# 223(refit × seed 5개): 215 자리에 바꿔 넣기, 215 위에 더하기
+- "refitseeds_swap@nr=-215-xgb-glm-seeds,+223-xgb-glm-refit-seeds"
+- "refitseeds_swap@l1c_rs0=-215-xgb-glm-seeds,+223-xgb-glm-refit-seeds"
+- "refitseeds_add@nr=+223-xgb-glm-refit-seeds"
+- "refitseeds_add@l1c_rs0=+223-xgb-glm-refit-seeds"
