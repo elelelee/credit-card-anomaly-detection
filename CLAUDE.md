@@ -24,7 +24,7 @@ Kaggle 대회 작업공간. 아래 규칙은 대회 종료까지 유지된다.
 - Kaggle API: `kaggle.exe`는 Smart App Control이 막으므로 `uv run python -c "import sys; from kaggle.cli import main; sys.argv=['kaggle', ...]; main()"`로 부른다. Avast가 심는 `SSLKEYLOGFILE` 때문에 OpenSSL이 `OPENSSL_Uplink`로 죽으므로 `env -u SSLKEYLOGFILE`로 빼고, 인증서 오류는 certifi 번들에 Windows 루트 저장소(`ssl.enum_certificates`)를 합친 PEM을 `REQUESTS_CA_BUNDLE`로 넘겨 해결한다
 - 학교 Wi-Fi(Smart-CAU_5G)는 실측 0.3 MB/s라 큰 다운로드(데이터·패키지)에는 맞지 않는다
 - RAM이 가장 빠듯한 자원이다. float32로 읽고, 다 쓴 DataFrame은 바로 해제한다
-- Smart App Control이 켜져 있다. 새로 만든 실행 파일이 처음 실행될 때 잠깐 차단되면 다시 실행한다. 패키지를 새로 설치한 직후 첫 import는 DLL 검사 때문에 수 분 걸릴 수 있고, 두 번째부터는 정상 속도다
+- Smart App Control이 켜져 있다. 새로 만든 실행 파일이 처음 실행될 때 잠깐 차단되면 다시 실행한다. 패키지를 새로 설치한 직후 첫 import는 DLL 검사 때문에 수 분 걸릴 수 있고, 두 번째부터는 정상 속도다. `.venv\Scripts\python.exe`(따라서 `uv run python`)가 다시 실행해도 계속 차단되면(2026-11-19), 기본 인터프리터 `C:\Users\강원우\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\python.exe`에 `PYTHONPATH=<프로젝트>\.venv\Lib\site-packages`를 주고 실행한다(exp 기록의 "기본 인터프리터 + venv 패키지로 실행")
 
 ---
 
