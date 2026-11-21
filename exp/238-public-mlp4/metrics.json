@@ -1,0 +1,44 @@
+{
+  "exp_id": "238-public-mlp4",
+  "members": [
+    {
+      "exp_id": "238-public-mlp4/megrmlp-mlp4",
+      "source": "megayak__s6e11-realmlp-member__v1120/mlp4_oof.npy · mlp4_test.npy",
+      "license": "명시 없음(공개 데이터셋·노트북 출력)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": -0.019,
+          "q10": -0.007,
+          "q50": 0.0,
+          "q90": 0.006,
+          "q99": 0.008
+        },
+        "ks": 0.0015
+      },
+      "sha256": {
+        "mlp4_oof.npy": "a52c9155365e99177ab5fdbe04b8a4a8faba6852e3a7f682c66499dae6223cb9",
+        "mlp4_test.npy": "d4459f63a79067034c58c83d31f36d405b2738da351f5e96d9f244f8e73aead8"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94463,
+      "fold_auc": [
+        0.94513,
+        0.94496,
+        0.95034,
+        0.94518,
+        0.93798
+      ],
+      "fold_std": 0.00394,
+      "oof_auc_raw": 0.944626,
+      "oof_auc_clipped": 0.944626,
+      "rows_below_clip": {
+        "oof": 0,
+        "test": 0
+      }
+    }
+  ]
+}

@@ -157,7 +157,9 @@ def assemble(tok, tgt, seglen, labels, vocab, gen):
     len_p = torch.gather(seglen, 1, perm)
     valid = (torch.arange(W, device=dev)[None, None, :] < len_p[:, :, None]).reshape(B, C * W)
     order = torch.argsort((~valid).to(torch.int8), dim=1, stable=True)
-    L = int(valid.sum(1).max())
+    # 길이를 8의 배수로 올려 텐서 모양 종류를 줄인다(+2 머리 포함). 모양이 배치마다 다르면 캐시 할당기가 조각나
+    # 몇 천 step 뒤 cuBLAS 내부 할당이 실패했다(2026-11-22, distilgpt2 replica 10 epoch에서 CUDA error: out of memory)
+    L = min(C * W, -(-(int(valid.sum(1).max()) + 2) // 8) * 8 - 2)
     order = order[:, :L]
     v = torch.gather(valid, 1, order)
     ids = torch.where(v, torch.gather(tok_p, 1, order), torch.full_like(order, vocab.bos))
@@ -305,6 +307,8 @@ def main(config_path, bench=False):
 
     torch.manual_seed(p["seed"])
     dev = _dev()
+    if dev.type == "cuda":  # 캐시 할당기가 VRAM을 다 잡지 않게 해 드라이버·cuBLAS 내부 할당 몫을 남긴다
+        torch.cuda.set_per_process_memory_fraction(p.get("vram_fraction", 0.85))
     base_dir = PRETRAINED / p["base"]
     tk = AutoTokenizer.from_pretrained(base_dir)
     cols, tr, y, fold, te, og, y_og = load_frames()

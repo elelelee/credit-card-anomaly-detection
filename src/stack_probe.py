@@ -74,8 +74,14 @@ def main(config_path):
     base_members = [m for m in bcfg["members"] if m not in set(cfg.get("base_drop", []))] + list(cfg.get("base_add", []))
     y, fold = load_target()
     K = int(fold.max()) + 1
-    oofs = {m: np.load(ROOT / "exp" / m / "oof.npy").astype(np.float64) for m in base_members}
-    preds = {m: np.load(ROOT / "exp" / m / "pred.npy").astype(np.float64) for m in base_members}
+    # 기준 멤버는 미리 잡은 배열에 한 번만 읽는다(멤버 dict + 쌓은 사본을 함께 두면 넓은 풀에서 RAM을 넘긴다).
+    # 멤버를 바꾸지 않는 run(메타만 바꾼 run)은 이 배열을 그대로 넘긴다
+    O = np.empty((len(base_members), len(y)))
+    P = np.empty((len(base_members), np.load(ROOT / "exp" / base_members[0] / "pred.npy", mmap_mode="r").shape[0]))
+    for i, m in enumerate(base_members):
+        O[i] = np.load(ROOT / "exp" / m / "oof.npy")
+        P[i] = np.load(ROOT / "exp" / m / "pred.npy")
+    extra_o, extra_p = {}, {}  # run에서 더하는 멤버
     digit = meta_onehot(bcfg["meta_features"]) if bcfg.get("meta_features") else None
     te = MetaTE(bcfg["meta_te"]["cols"], y, fold, bcfg["meta_te"].get("smooth", 200.0)) if bcfg.get("meta_te") else None
     out_path = exp_dir / "probe.jsonl"
@@ -98,13 +104,20 @@ def main(config_path):
         add = [c[1:] for c in ch.split(",") if c.startswith("+")]
         drop = [c[1:] for c in ch.split(",") if c.startswith("-")]
         for m in add:
-            if m not in oofs:
-                oofs[m] = np.load(ROOT / "exp" / m / "oof.npy").astype(np.float64)
-                preds[m] = np.load(ROOT / "exp" / m / "pred.npy").astype(np.float64)
+            if m not in extra_o:
+                extra_o[m] = np.load(ROOT / "exp" / m / "oof.npy").astype(np.float64)
+                extra_p[m] = np.load(ROOT / "exp" / m / "pred.npy").astype(np.float64)
         members = [m for m in base_members if m not in drop] + add
+        if add or drop:
+            keep = [i for i, m in enumerate(base_members) if m not in drop]
+            Or = np.concatenate([O[keep]] + [extra_o[m][None] for m in add])
+            Pr = np.concatenate([P[keep]] + [extra_p[m][None] for m in add])
+        else:
+            Or, Pr = O, P
         t1 = time.time()
-        o, _, info = stack_lr(np.stack([oofs[m] for m in members]), np.stack([preds[m] for m in members]), y, fold,
-                              C=C, extra=digit, te=te, lr_kwargs=kw, transform=tf, n_jobs=int(cfg.get("n_jobs", 2)))
+        o, _, info = stack_lr(Or, Pr, y, fold, C=C, extra=digit, te=te, lr_kwargs=kw, transform=tf,
+                              n_jobs=int(cfg.get("n_jobs", 2)))
+        del Or, Pr
         auc = competition_metric(y, o)
         fa = [competition_metric(y[fold == k], o[fold == k]) for k in range(K)]
         fl = [logloss(y[fold == k], o[fold == k]) for k in range(K)]

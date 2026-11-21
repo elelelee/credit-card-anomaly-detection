@@ -1,0 +1,15 @@
+exp_id: 238-public-mlp4
+pipeline: 01-gbdt
+# 공개 예측 가져오기 (재학습 없음, src/import_public.py). 209 이후(2026-11-19~22)에 올라온 공개 묶음 중 우리 규칙에 맞는 것.
+# megayak RealMLP 묶음의 2026-11-20 추가판 mlp4(같은 망을 2 → 4 epoch, seed 2개). 같은 5-fold, 채점 fold로 고르지 않고 마지막 epoch.
+# 값은 seed별 순위의 평균이다. 209의 megrmlp-mlp와 같게 prob로 읽는다.
+# 뺀 것: mayankraaz(80% 행 3-fold, seed 2026 — 우리 분할과 다름), public 기준을 섞은 malyshevdanil·hosen42·sriram00777·goodpjw2008 board 묶음,
+# yekenot TabM(같은 저자의 RealMLP가 채점 fold로 epoch를 골라 209에서 뺐고, TabM도 같은 노트북 방식이다 — 확인 안 함)
+sources:
+- name: megrmlp-mlp4
+  dir: megayak__s6e11-realmlp-member__v1120
+  oof: mlp4_oof.npy
+  test: mlp4_test.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)

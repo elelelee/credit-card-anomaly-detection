@@ -346,9 +346,10 @@ def member_inputs(oofs, preds, transform="logit"):
     if transform in ("logit", "logit_clip15"):
         eps = 1e-6 if transform == "logit" else 1e-15
 
-        def logit(a):
+        def logit(a):  # 제자리 연산으로 임시 사본을 줄인다 (값은 np.log(a / (1 - a))와 같다)
             a = np.clip(a, eps, 1 - eps)
-            return np.log(a / (1 - a)).T
+            np.divide(a, 1 - a, out=a)
+            return np.log(a, out=a).T
 
         return logit(oofs), logit(preds)
     if transform in ("normal_rank", "rank_logit"):
@@ -410,22 +411,47 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, t
 
     Z, Zt = member_inputs(oofs, preds, transform)
     n_members = Z.shape[1]
-    if extra is not None:
-        Z, Zt = np.hstack([Z, extra[0]]), np.hstack([Zt, extra[1]])
-    n_base = Z.shape[1]  # 멤버 logit + extra. te 열은 그 뒤에 fold마다 따로 붙는다
+    n_base = n_members + (extra[0].shape[1] if extra is not None else 0)  # 멤버 logit + extra. te 열은 그 뒤에 fold마다 붙는다
+    n_te = len(te.cols) if te is not None else 0
     K = int(fold.max()) + 1
     liblinear = (lr_kwargs or {}).get("solver") == "liblinear"
-    jobs = fold_jobs(n_jobs, len(y), n_base + (len(te.cols) if te is not None else 0), liblinear, K)
+    jobs = fold_jobs(n_jobs, len(y), n_base + n_te, liblinear, K)
+    if jobs == 1:
+        # 순차 경로: 멤버 logit·extra·te 칸을 한 배열에 한 번만 잡고, te 칸은 fold마다 덮어쓴다.
+        # 행·열 순서와 값이 아래 병렬 경로(hstack)와 같아 결과가 같다. 넓은 풀(325개)에서 hstack 사본 둘이 RAM을 넘겼다
+        A = np.empty((len(y), n_base + n_te))
+        At = np.empty((Zt.shape[0], n_base + n_te))
+        A[:, :n_members], At[:, :n_members] = Z, Zt
+        del Z, Zt
+        if extra is not None:
+            A[:, n_members:n_base], At[:, n_members:n_base] = extra[0], extra[1]
+        oof = np.zeros(len(y))
+        fold_coef = []
+        for k in range(K):
+            tr, va = np.where(fold != k)[0], np.where(fold == k)[0]
+            if te is not None:
+                a, b = te.fold(k)
+                A[tr, n_base:], A[va, n_base:] = a, b
+            Atr = A[tr]
+            lr = LogisticRegression(C=C, max_iter=1000, **(lr_kwargs or {})).fit(Atr, y[tr])
+            del Atr
+            oof[va] = lr.predict_proba(A[va])[:, 1]
+            fold_coef.append(lr.coef_[0].round(4).tolist())
+        if te is not None:
+            a, t = te.full()
+            A[:, n_base:], At[:, n_base:] = a, t
+        lr = LogisticRegression(C=C, max_iter=1000, **(lr_kwargs or {})).fit(A, y)
+        pred = lr.predict_proba(At)[:, 1]
+        return oof, pred, _lr_info(lr, transform, C, n_members, n_base, fold_coef, extra, te, jobs)
+    if extra is not None:
+        Z, Zt = np.hstack([Z, extra[0]]), np.hstack([Zt, extra[1]])
     tasks = ((Z, y, fold, k, te.fold(k) if te is not None else None, C, lr_kwargs) for k in range(K))
-    if jobs > 1:
-        from joblib import Parallel, delayed
+    from joblib import Parallel, delayed
 
-        # 큰 배열을 프로세스에 넘길 memmap 폴더. 기본(%TEMP%)은 사용자 이름이 한글이라 loky가 ascii로 못 적어 죽는다
-        tmp = Path(os.environ.get("JOBLIB_TEMP_FOLDER", "D:/tmp/joblib"))
-        tmp.mkdir(parents=True, exist_ok=True)
-        res = Parallel(n_jobs=jobs, backend="loky", temp_folder=str(tmp))(delayed(_fit_lr_fold)(*t) for t in tasks)
-    else:
-        res = [_fit_lr_fold(*t) for t in tasks]
+    # 큰 배열을 프로세스에 넘길 memmap 폴더. 기본(%TEMP%)은 사용자 이름이 한글이라 loky가 ascii로 못 적어 죽는다
+    tmp = Path(os.environ.get("JOBLIB_TEMP_FOLDER", "D:/tmp/joblib"))
+    tmp.mkdir(parents=True, exist_ok=True)
+    res = Parallel(n_jobs=jobs, backend="loky", temp_folder=str(tmp))(delayed(_fit_lr_fold)(*t) for t in tasks)
     oof = np.zeros(len(y))
     fold_coef = []
     for k, (p, c) in enumerate(res):
@@ -436,6 +462,11 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, t
         Z, Zt = np.hstack([Z, a]), np.hstack([Zt, t])
     lr = LogisticRegression(C=C, max_iter=1000, **(lr_kwargs or {})).fit(Z, y)
     pred = lr.predict_proba(Zt)[:, 1]
+    return oof, pred, _lr_info(lr, transform, C, n_members, n_base, fold_coef, extra, te, jobs)
+
+
+def _lr_info(lr, transform, C, n_members, n_base, fold_coef, extra, te, jobs):
+    """stack_lr의 기록용 계수 정리 (멤버·extra·te 열의 전체 행 계수와 fold별 계수)."""
     coef = lr.coef_[0]
     member_coef = coef[:n_members]
     info = {"method": "stack_lr", "input": transform, "C": C,
@@ -452,7 +483,7 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, t
         info["meta_te"] = {"smooth": te.m,
                            "coef": dict(zip(te.cols, coef[n_base:].round(4).tolist())),
                            "fold_coef": {c: [fc[n_base + i] for fc in fold_coef] for i, c in enumerate(te.cols)}}
-    return oof, pred, info
+    return info
 
 
 def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_names=None):
