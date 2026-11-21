@@ -1,0 +1,10 @@
+exp_id: 239-zone-pareto2-210
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 211의 사기 0건 구간(merchant_risk_score < 사기 최솟값)을 두 열의 단조 구간으로 넓힌다(src/zone.py side pareto_low):
+# 맞추는 행의 사기 어느 것도 velocity_score·merchant_risk_score 둘 다에서 그 행 이하가 아닌 행. 211의 구간을 포함한다.
+# 공개 EDA(wenimohamed)의 Z2(velocity ≤ 4.1 · risk ≤ 20)가 이 구간의 한 상자다. 경계는 바깥 fold마다 나머지 4개 fold의 사기로 정한다(nested)
+base: 210-stack-public-wide
+zones:
+- cols: [velocity_score, merchant_risk_score]
+  side: pareto_low

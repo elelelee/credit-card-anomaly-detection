@@ -1,8 +1,10 @@
 """사기 0건 구간 후처리: 기준 실험의 예측에서, train에 사기가 없는 구간의 행을 맨 아래로 보낸다.
 
 실행: python src/zone.py exp/<exp_id>/config.yaml
-config 키: exp_id, pipeline, base(기준 실험 exp_id), zones: [{col: 원본 컬럼, side: low | high}, ...]
+config 키: exp_id, pipeline, base(기준 실험 exp_id), zones: [{col: 원본 컬럼, side: low | high} | {cols: [...], side: pareto_low}, ...]
   side low: col < (경계를 정하는 행의 사기 중 col 최솟값)인 행. high: col > (최댓값)인 행. 여러 개면 합집합
+  side pareto_low: 경계를 정하는 행의 사기 어느 것에도 지배되지 않는 행 — 어떤 사기 f에 대해서도 "모든 열에서 f ≤ 행"이
+    아닌 행. 열마다 값이 클수록 사기율이 오른다고 보는 단조 구간이다(bool은 True = 1). 열이 하나면 low와 같다
 산출물: exp/<exp_id>/{oof.npy, pred.npy, metrics.json}, sub/<exp_id>.csv
 
 경계는 라벨을 볼 수 있는 행으로만 정한다. OOF는 바깥 fold f마다 나머지 4개 fold의 사기로 경계를 정해 fold f 행에 적용하고
@@ -25,10 +27,35 @@ from metric import competition_metric  # noqa: E402
 PT = 1e5  # 1점 = AUC 0.00001
 
 
+def pareto_minimal(F):
+    """점 집합 F(행 = 점)에서 다른 점에 지배되지 않는 점(모든 열에서 g ≤ f인 다른 g가 없는 f). 같은 점은 하나만 남긴다."""
+    F = np.unique(F, axis=0)
+    keep = np.ones(len(F), bool)
+    for s in range(0, len(F), 256):
+        blk = F[s:s + 256]
+        dom = (F[None, :, :] <= blk[:, None, :]).all(-1)  # dom[i, j]: F[j]가 blk[i]를 지배하거나 같다
+        dom[np.arange(len(blk)), np.arange(s, s + len(blk))] = False
+        keep[s:s + len(blk)] = ~dom.any(1)
+    return F[keep]
+
+
+def pareto_free(X, F, chunk=4096):
+    """X의 행 중 F의 어느 점에도 지배되지 않는(모든 열에서 f ≤ x인 f가 없는) 행."""
+    out = np.zeros(len(X), bool)
+    for s in range(0, len(X), chunk):
+        out[s:s + chunk] = ~(F[None, :, :] <= X[s:s + chunk, None, :]).all(-1).any(1)
+    return out
+
+
 def zone_mask(df, y_fit, df_fit, zones):
     """df 행 중 구간에 드는 행. 경계는 df_fit(라벨 y_fit) 행의 사기로 정한다. 반환: (mask, 경계 목록)"""
     mask, cuts = np.zeros(len(df), bool), []
     for z in zones:
+        if z["side"] == "pareto_low":
+            F = pareto_minimal(df_fit[z["cols"]].to_numpy(np.float64)[y_fit == 1])
+            mask |= pareto_free(df[z["cols"]].to_numpy(np.float64), F)
+            cuts.append(int(len(F)))  # 경계를 이루는 사기 점 수
+            continue
         v_fraud = df_fit[z["col"]].to_numpy()[y_fit == 1]
         if z["side"] == "low":
             t = float(v_fraud.min())
@@ -63,7 +90,7 @@ def main(config_path):
     assert exp_dir.name == exp_id
 
     y, fold = load_target()
-    cols = sorted({z["col"] for z in zones})
+    cols = sorted({c for z in zones for c in z.get("cols", [z.get("col")])})
     tr = pd.read_csv(RAW / "train.csv", usecols=["id"] + cols)
     te = pd.read_csv(RAW / "test.csv", usecols=["id"] + cols)
     assert (tr["id"].to_numpy() == load_folds()["id"].to_numpy()).all(), "train.csv와 folds.csv의 행 순서가 다르다"
