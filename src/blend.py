@@ -14,6 +14,7 @@ prune(stack_lr 전용, 규칙 dict. 1차 적합의 fold별 멤버 계수로 prun
 모든 멤버가 같은 folds.csv로 학습됐다는 전제다. 그래서 oof.npy의 행 i는 모든 멤버에서 같은 거래다.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -365,7 +366,35 @@ def member_inputs(oofs, preds, transform="logit"):
     raise ValueError(f"transform은 logit, logit_clip15, normal_rank, rank_logit 중 하나: {transform}")
 
 
-def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, transform="logit"):
+def _fit_lr_fold(Z, y, fold, k, te_ab, C, lr_kwargs):
+    """메타 fold k 하나: fold k를 뺀 행으로 LR을 맞춰 fold k를 예측한다 → (fold k 예측, 계수).
+    stack_lr이 차례로, 또는 n_jobs > 1이면 별도 프로세스에서 부른다."""
+    from sklearn.linear_model import LogisticRegression
+
+    tr, va = fold != k, fold == k
+    Ztr, Zva = Z[tr], Z[va]
+    if te_ab is not None:
+        Ztr, Zva = np.hstack([Ztr, te_ab[0]]), np.hstack([Zva, te_ab[1]])
+    lr = LogisticRegression(C=C, max_iter=1000, **(lr_kwargs or {})).fit(Ztr, y[tr])
+    return lr.predict_proba(Zva)[:, 1], lr.coef_[0].round(4).tolist()
+
+
+def fold_jobs(n_jobs, n_rows, n_cols, liblinear, K):
+    """메타 fold를 몇 개 동시에 맞출지: 요청 수를 RAM으로 깎는다 (작업자들이 물리 RAM 안에 들어가는 만큼).
+    작업자 하나의 메모리(학습 행 × 열 원소당): 학습 행 사본 8 + te 열을 붙인 사본 8 + 넘겨받은 Z의 memmap 약 10
+    + liblinear 내부 구조 16 바이트. 우리 멤버만의 풀(70만 행 × 123열, liblinear)에서 잰 작업자 peak 2.98GB
+    = 원소당 46바이트였다(2026-11-22). lbfgs는 내부 구조가 없어 32바이트로 잡는다(재지 않음, 넉넉하게).
+    다른 프로그램이 쓰는 메모리는 밀려날 수 있다고 보고 전체 RAM의 90%에서 이 프로세스가 이미 쓰는 양을 뺀다."""
+    if n_jobs <= 1:
+        return 1
+    import psutil
+
+    per_fit = n_rows * (K - 1) / K * n_cols * (48 if liblinear else 32)
+    room = 0.9 * psutil.virtual_memory().total - psutil.Process().memory_info().rss
+    return int(max(1, min(n_jobs, K, room // per_fit)))
+
+
+def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, transform="logit", n_jobs=1):
     """로지스틱 회귀 스태킹. 입력은 멤버 확률의 logit(transform으로 바꿀 수 있음), 출력은 메타 모델의 확률.
 
     2단계 OOF: fold k의 메타 예측은 fold k를 뺀 행의 멤버 OOF로 학습한 LR이 낸다.
@@ -373,6 +402,9 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, t
     주의: fold k 밖의 멤버 OOF를 만든 1단계 모델은 fold k 행으로 학습했다. 같은 분할을 두 단계에 쓰는
     표준 방식이고, 메타 모델 파라미터가 (멤버 수 + 1)개뿐이라 이 누출은 무시할 수준이다.
     extra: (train 배열, test 배열, 열 이름) — 멤버 logit 옆에 붙일 메타 피처(meta_onehot). 없으면 None
+    n_jobs: fold별 fit을 동시에 돌릴 최대 수(남은 RAM으로 깎는다, fold_jobs). 스레드가 아니라 프로세스로 나눈다 —
+      sklearn의 liblinear는 프로세스 전역 난수기(newrand.h mt_rand)를 쓰므로 한 프로세스 안에서 동시에 맞추면
+      random_state를 줘도 결과가 달라진다. 프로세스마다 난수기가 따로라 차례로 돌린 결과와 같다
     """
     from sklearn.linear_model import LogisticRegression
 
@@ -381,17 +413,24 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, t
     if extra is not None:
         Z, Zt = np.hstack([Z, extra[0]]), np.hstack([Zt, extra[1]])
     n_base = Z.shape[1]  # 멤버 logit + extra. te 열은 그 뒤에 fold마다 따로 붙는다
+    K = int(fold.max()) + 1
+    liblinear = (lr_kwargs or {}).get("solver") == "liblinear"
+    jobs = fold_jobs(n_jobs, len(y), n_base + (len(te.cols) if te is not None else 0), liblinear, K)
+    tasks = ((Z, y, fold, k, te.fold(k) if te is not None else None, C, lr_kwargs) for k in range(K))
+    if jobs > 1:
+        from joblib import Parallel, delayed
+
+        # 큰 배열을 프로세스에 넘길 memmap 폴더. 기본(%TEMP%)은 사용자 이름이 한글이라 loky가 ascii로 못 적어 죽는다
+        tmp = Path(os.environ.get("JOBLIB_TEMP_FOLDER", "D:/tmp/joblib"))
+        tmp.mkdir(parents=True, exist_ok=True)
+        res = Parallel(n_jobs=jobs, backend="loky", temp_folder=str(tmp))(delayed(_fit_lr_fold)(*t) for t in tasks)
+    else:
+        res = [_fit_lr_fold(*t) for t in tasks]
     oof = np.zeros(len(y))
     fold_coef = []
-    for k in range(int(fold.max()) + 1):
-        tr, va = fold != k, fold == k
-        Ztr, Zva = Z[tr], Z[va]
-        if te is not None:
-            a, b = te.fold(k)
-            Ztr, Zva = np.hstack([Ztr, a]), np.hstack([Zva, b])
-        lr = LogisticRegression(C=C, max_iter=1000, **(lr_kwargs or {})).fit(Ztr, y[tr])
-        oof[va] = lr.predict_proba(Zva)[:, 1]
-        fold_coef.append(lr.coef_[0].round(4).tolist())
+    for k, (p, c) in enumerate(res):
+        oof[fold == k] = p
+        fold_coef.append(c)
     if te is not None:
         a, t = te.full()
         Z, Zt = np.hstack([Z, a]), np.hstack([Zt, t])
@@ -403,6 +442,8 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, t
             "coef": member_coef.round(4).tolist(), "intercept": round(float(lr.intercept_[0]), 4),
             "coef_share": (member_coef / member_coef.sum()).round(4).tolist(),
             "fold_coef": [c[:n_members] for c in fold_coef]}
+    if jobs > 1:
+        info["fold_jobs"] = jobs
     if extra is not None:
         info["meta_feature_coef"] = dict(zip(extra[2], coef[n_members:].round(4).tolist()))
         info["meta_feature_fold_coef"] = {name: [c[n_members + i] for c in fold_coef]

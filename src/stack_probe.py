@@ -10,6 +10,8 @@ config 키:
       clip15면 멤버 logit을 1e-15에서 자른다(기본 1e-6)
     nr — L2 LR C 1.0, 순위 정규 분위수 입력, lbfgs (기준 스택 lr_pool_nr과 같은 정의. 해가 하나라 결정적이다)
   tag가 base로 시작하면 그 메타의 짝 비교 기준이 된다. 뒤의 run은 같은 메타의 base와 fold별로 비교한다
+- n_jobs: 메타 fold fit을 동시에 돌릴 최대 수 (기본 2, 남은 RAM으로 깎는다 — blend.fold_jobs). 결과는 1일 때와 같다.
+    3개는 우리 멤버만의 풀(65개)에서도 RAM 15GB를 다 채워 9~25%만 빨라졌다(2026-11-22) — 사용자 결정으로 2개
 산출물: exp/<exp_id>/probe.jsonl (run마다 한 줄: OOF AUC, fold별 AUC·logloss, 기준 대비, 더한 멤버의 계수), metrics.json
 """
 import json
@@ -86,7 +88,7 @@ def main(config_path):
         members = [m for m in base_members if m not in drop] + add
         t1 = time.time()
         o, _, info = stack_lr(np.stack([oofs[m] for m in members]), np.stack([preds[m] for m in members]), y, fold,
-                              C=C, extra=digit, te=te, lr_kwargs=kw, transform=tf)
+                              C=C, extra=digit, te=te, lr_kwargs=kw, transform=tf, n_jobs=int(cfg.get("n_jobs", 2)))
         auc = competition_metric(y, o)
         fa = [competition_metric(y[fold == k], o[fold == k]) for k in range(K)]
         fl = [logloss(y[fold == k], o[fold == k]) for k in range(K)]
@@ -94,7 +96,8 @@ def main(config_path):
                    oof_auc=round(auc, 5), fold_auc=[round(a, 5) for a in fa], fold_logloss=[round(x, 6) for x in fl],
                    coef={m: dict(full=round(info["coef"][members.index(m)], 4),
                                  folds=[round(fc[members.index(m)], 4) for fc in info["fold_coef"]]) for m in add},
-                   n_zero=int(sum(abs(c) < 1e-8 for c in info["coef"])), sec=round(time.time() - t1))
+                   n_zero=int(sum(abs(c) < 1e-8 for c in info["coef"])), sec=round(time.time() - t1),
+                   fold_jobs=info.get("fold_jobs", 1))
         if tag.startswith("base"):
             base_by_meta[mname] = (auc, fa, fl)
         elif mname in base_by_meta:
