@@ -215,6 +215,7 @@ def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=No
                             betas=(0.9, 0.999), fused=dev.type == "cuda")
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min((s + 1) / warm, max(0.0, (total - s) / max(1, total - warm))))
     lab_all = torch.as_tensor(np.asarray(labels, np.int64), device=dev)
+    rows_t = torch.as_tensor(np.asarray(rows, np.int64), device=dev)
     rng = np.random.default_rng(p["seed"])
     step, t0 = 0, time.time()
     hist = []
@@ -233,16 +234,23 @@ def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=No
             extra.update(ck["extra"])
         log(f"[{tag}] 이어 감: epoch {ep0 + 1}, batch {b0}, step {step}/{total}")
     model.train()
+    # step 안에서는 CPU ↔ GPU 복사·동기화를 하지 않는다: epoch 순서를 한 번만 올리고, 손실 합도 GPU에 둔다.
+    # 매 step의 작은 복사가 RAM이 바닥난 순간 CUDA 할당 오류(cudaErrorMemoryAllocation)로 세 번 멈췄다(2026-11-22)
+    loss_acc = torch.zeros((), device=dev, dtype=torch.float64)
+    tok_acc = torch.zeros((), device=dev, dtype=torch.int64)
     for ep in range(ep0, n_epochs):
         rng_epoch = rng.bit_generator.state
-        order = rng.permutation(len(rows))
+        order = torch.as_tensor(rng.permutation(len(rows)), device=dev)
         n_steps = min(steps_per_epoch, total - (step - b0 if ep == ep0 else step))
         if ep != ep0:
             tot_loss, tot_tok = 0.0, 0
+        loss_acc.fill_(tot_loss)
+        tok_acc.fill_(tot_tok)
         for b in range(b0 if ep == ep0 else 0, n_steps):
             sel = order[b * bs:(b + 1) * bs]
-            tok, tgt, seglen = data.batch(rows[sel])
-            ids, attn, tg = assemble(tok, tgt, seglen, lab_all[torch.as_tensor(sel, device=dev)], data_vocab(), gen)
+            r = rows_t[sel]
+            tok, tgt, seglen = data.tok[r].long(), data.tgt[r], data.seglen[r]
+            ids, attn, tg = assemble(tok, tgt, seglen, lab_all[sel], data_vocab(), gen)
             with torch.autocast("cuda", dtype=torch.bfloat16, enabled=dev.type == "cuda"):
                 ll, nt = model(ids, attn, tg)
             loss = -ll.sum() / nt.sum()
@@ -251,18 +259,20 @@ def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=No
             opt.step()
             sched.step()
             opt.zero_grad(set_to_none=True)
-            tot_loss += float(-ll.sum().detach())
-            tot_tok += int(nt.sum())
+            loss_acc -= ll.detach().sum().double()
+            tok_acc += nt.sum()
             step += 1
             if step % 2000 == 0:
                 el = time.time() - t0
-                log(f"[{tag}] step {step}/{total} loss/token {tot_loss / max(1, tot_tok):.4f} "
+                log(f"[{tag}] step {step}/{total} loss/token {float(loss_acc) / max(1, int(tok_acc)):.4f} "
                     f"{el / 60:.1f}분, 남은 {el / max(1, step) * (total - step) / 60:.1f}분")
             if resume is not None and step % every == 0 and step < total:
                 torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
                             "rng_epoch": rng_epoch, "gen": gen.get_state(), "ep": ep, "b": b + 1, "step": step,
-                            "hist": hist, "tot": (tot_loss, tot_tok), "extra": dict(extra or {})}, str(resume) + ".tmp")
+                            "hist": hist, "tot": (float(loss_acc), int(tok_acc)), "extra": dict(extra or {})},
+                           str(resume) + ".tmp")
                 Path(str(resume) + ".tmp").replace(resume)
+        tot_loss, tot_tok = float(loss_acc), int(tok_acc)
         hist.append(tot_loss / max(1, tot_tok))
         log(f"[{tag}] epoch {ep + 1}/{n_epochs} loss/token {hist[-1]:.4f} ({(time.time() - t0) / 60:.1f}분)")
         if on_epoch is not None:
@@ -296,12 +306,14 @@ def score(model, data, rows, K, p, seed, per_col=False):
     gen = torch.Generator(device=dev).manual_seed(seed)
     R = max(1, p.get("score_batch", 1024) // (2 * K))
     C = data.tok.shape[1]
-    out = np.zeros((len(rows), K, 2), np.float32)
-    cols_out = np.zeros((len(rows), K, 2, C), np.float32) if per_col else None
+    # 결과는 GPU에 모았다가 끝에 한 번 옮긴다(배치마다 CPU로 복사하지 않는다 — train_stage 주석)
+    out = torch.zeros((len(rows), K, 2), device=dev, dtype=torch.float32)
+    cols_out = torch.zeros((len(rows), K, 2, C), device=dev, dtype=torch.float32) if per_col else None
+    rows_t = torch.as_tensor(np.asarray(rows, np.int64), device=dev)
     vocab = data_vocab()
     for s in range(0, len(rows), R):
-        sel = rows[s:s + R]
-        tok, tgt, seglen = data.batch(sel)
+        sel = rows_t[s:s + R]
+        tok, tgt, seglen = data.tok[sel].long(), data.tgt[sel], data.seglen[sel]
         n = len(sel)
         # 같은 순서를 두 라벨이 공유하도록 순서 K개를 만든 뒤 라벨만 바꿔 두 번 쌓는다
         tokK = tok.repeat_interleave(K, 0)
@@ -322,10 +334,11 @@ def score(model, data, rows, K, p, seed, per_col=False):
                 with torch.autocast("cuda", dtype=torch.bfloat16, enabled=dev.type == "cuda"):
                     ll, _ = model(ids, attn, tg)
             res.append(ll.view(n, K))
-        out[s:s + n] = torch.stack(res, -1).cpu().numpy()
+        out[s:s + n] = torch.stack(res, -1)
         if per_col:
-            cols_out[s:s + n] = torch.stack(resc, 2).cpu().numpy()
-    return (out, cols_out) if per_col else out
+            cols_out[s:s + n] = torch.stack(resc, 2)
+    out = out.cpu().numpy()
+    return (out, cols_out.cpu().numpy()) if per_col else out
 
 
 def logodds(lp, prior):
