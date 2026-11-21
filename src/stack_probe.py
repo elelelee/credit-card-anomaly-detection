@@ -9,6 +9,7 @@ config 키:
     l1c[_rs<k>][_tol<e>][_clip15] — 기준의 L1 LR(liblinear)에 random_state k·tol 1e-e를 지정 (안 주면 기준 그대로: random_state 없음).
       clip15면 멤버 logit을 1e-15에서 자른다(기본 1e-6)
     nr — L2 LR C 1.0, 순위 정규 분위수 입력, lbfgs (기준 스택 lr_pool_nr과 같은 정의. 해가 하나라 결정적이다)
+    C<v>를 붙이면 C만 바꾸고(l1c_rs0_C0.1, nr_C0.03), l2[_C<v>][_lg|_nrk|_rl]은 입력 변환을 고른 L2 lbfgs다 (meta_setting)
   tag가 base로 시작하면 그 메타의 짝 비교 기준이 된다. 뒤의 run은 같은 메타의 base와 fold별로 비교한다
 - n_jobs: 메타 fold fit을 동시에 돌릴 최대 수 (기본 2, 남은 RAM으로 깎는다 — blend.fold_jobs). 결과는 1일 때와 같다.
     3개는 우리 멤버만의 풀(65개)에서도 RAM 15GB를 다 채워 9~25%만 빨라졌다(2026-11-22) — 사용자 결정으로 2개
@@ -33,19 +34,34 @@ def logloss(y, p):
     return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
 
 
+TRANSFORMS = {"lg": "logit", "nrk": "normal_rank", "rl": "rank_logit", "clip15": "logit_clip15"}
+
+
 def meta_setting(name, l1):
-    """메타 이름 → (C, lr_kwargs, transform)."""
-    if name == "nr":
-        return 1.0, None, "normal_rank"
-    kw, tf = dict(l1["model"].get("lr_kwargs") or {}), "logit"
-    for part in name.split("_")[1:]:
+    """메타 이름 → (C, lr_kwargs, transform).
+    - l1c[_rs<k>][_tol<e>][_clip15][_C<v>]: 기준의 L1 LR(liblinear). C<v>면 C만 바꾼다
+    - nr[_C<v>]: L2 lbfgs, 순위 정규 분위수 입력 (C 기본 1.0 — 기준 스택 lr_pool_nr과 같다)
+    - l2[_C<v>][_lg|_nrk|_rl]: L2 lbfgs, 입력 변환 logit(기본)·normal_rank·rank_logit (C 기본 1.0)"""
+    parts = name.split("_")
+    if parts[0] in ("nr", "l2"):
+        C, kw, tf = 1.0, None, "normal_rank" if parts[0] == "nr" else "logit"
+        for part in parts[1:]:
+            if part.startswith("C"):
+                C = float(part[1:])
+            elif part in TRANSFORMS:
+                tf = TRANSFORMS[part]
+        return C, kw, tf
+    C, kw, tf = l1["model"]["C"], dict(l1["model"].get("lr_kwargs") or {}), "logit"
+    for part in parts[1:]:
         if part.startswith("rs"):
             kw["random_state"] = int(part[2:])
         elif part.startswith("tol"):
             kw["tol"] = 10.0 ** -int(part[3:])
+        elif part.startswith("C"):
+            C = float(part[1:])
         elif part == "clip15":  # 멤버 logit을 1e-6 대신 1e-15에서 자른다 (blend.member_inputs logit_clip15)
             tf = "logit_clip15"
-    return l1["model"]["C"], kw, tf
+    return C, kw, tf
 
 
 def main(config_path):

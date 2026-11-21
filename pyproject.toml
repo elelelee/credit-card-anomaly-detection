@@ -29,6 +29,7 @@ nn = [
     "skorch>=1.4.0",
     "tabicl>=2.2.0",
     "torch",
+    "transformers>=5.24.0",
     "xrfm>=0.4.5",
 ]
 

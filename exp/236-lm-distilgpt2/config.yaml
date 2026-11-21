@@ -1,0 +1,24 @@
+exp_id: 236-lm-distilgpt2
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 새 계열: target-first 언어 모델(Chris Deotte S6E10 1위 방식, megayak 압축 형식을 새로 구현, src/lm.py).
+# 행을 라벨 먼저 [BOS, 라벨, (열 토큰, 값 BPE 토큰들) × 24, 열 순서 무작위]로 쓰고 사전학습 distilgpt2(6층, 82M)를
+# 원본 2만 행(replica) → 바깥 fold를 뺀 train 행 순으로 학습한다. 점수는 두 라벨의 로그 가능도 차.
+# 공개 LM 4개는 모두 GPT-2 small(12층)이다. distilgpt2는 학습이 절반 시간이고(배치 64에서 1.96 ms/행), GReaT의 기본 모델이다.
+# epoch 수는 고정이라 멈춤 시점을 고르지 않는다(nested 규칙에서 고를 것이 없다)
+data: train
+seeds: [42]
+model:
+  type: lm
+  params:
+    base: distilgpt2
+    replica_epochs: 20
+    epochs: 4
+    lr: 1.0e-4
+    batch_size: 64
+    warmup: 0.02
+    weight_decay: 0.0
+    grad_clip: 1.0
+    orders_valid: 6
+    orders_test: 4
+    score_batch: 512
