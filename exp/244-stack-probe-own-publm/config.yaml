@@ -1,0 +1,21 @@
+exp_id: 244-stack-probe-own-publm
+pipeline: 01-gbdt
+# 진단: 우리 멤버만의 풀(235, 66개)에 공개 target-first LM 하나씩을 더한 몫을 메타 하나로 잰다 (216·231과 같은 방식).
+# 우리 LM(236)의 단독 점수가 나왔을 때, 비슷한 점수의 공개 LM이 이 풀에 준 몫으로 236의 기여를 미리 가늠하려는 것이다.
+# 공개 예측을 쓰는 진단이라 외부 예측 없는 최종 구조에는 넣지 않는다. base@l1c_rs0·base@nr은 241과 같은 계산이라 241의 줄을 옮겨 쓴다
+base: 235-stack-own-tabm-glm
+meta: lr_pool_l1c
+n_jobs: 2
+runs:
+  - "base@l1c_rs0="
+  - "base@nr="
+  - "megayak@l1c_rs0=+196-public-lm/lm-megayak"
+  - "megayak@nr=+196-public-lm/lm-megayak"
+  - "masaya@l1c_rs0=+196-public-lm/gpt2-masaya"
+  - "masaya@nr=+196-public-lm/gpt2-masaya"
+  - "s2026@l1c_rs0=+196-public-lm/gpt2-goodpjw-s2026"
+  - "s2026@nr=+196-public-lm/gpt2-goodpjw-s2026"
+  - "s7@l1c_rs0=+196-public-lm/lm-goodpjw-s7"
+  - "s7@nr=+196-public-lm/lm-goodpjw-s7"
+  - "all4@l1c_rs0=+196-public-lm/lm-megayak,+196-public-lm/gpt2-masaya,+196-public-lm/gpt2-goodpjw-s2026,+196-public-lm/lm-goodpjw-s7"
+  - "all4@nr=+196-public-lm/lm-megayak,+196-public-lm/gpt2-masaya,+196-public-lm/gpt2-goodpjw-s2026,+196-public-lm/lm-goodpjw-s7"

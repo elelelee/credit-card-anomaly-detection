@@ -1,0 +1,33 @@
+{
+  "exp_id": "241-stack-probe-meta-own",
+  "base": "235-stack-own-tabm-glm",
+  "runs": {
+    "base@l1c_rs0": {
+      "oof_auc": 0.95058
+    },
+    "base@nr": {
+      "oof_auc": 0.95021
+    },
+    "C01@l1c_rs0_C0.1": {
+      "oof_auc": 0.95055
+    },
+    "C03@l1c_rs0_C0.3": {
+      "oof_auc": 0.95046
+    },
+    "rl03@l2_C0.03_rl": {
+      "oof_auc": 0.95034
+    },
+    "rl01@l2_C0.01_rl": {
+      "oof_auc": 0.95043
+    },
+    "nrk03@l2_C0.03_nrk": {
+      "oof_auc": 0.95019
+    },
+    "lg03@l2_C0.03_lg": {
+      "oof_auc": 0.95031
+    },
+    "nrC01@nr_C0.1": {
+      "oof_auc": 0.95017
+    }
+  }
+}
