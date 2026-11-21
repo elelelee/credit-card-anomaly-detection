@@ -1,0 +1,12 @@
+{
+  "exp_id": "233-stack-probe-logit-clip-own",
+  "base": "221-stack-own-glm-seeds",
+  "runs": {
+    "base@l1c_rs0": {
+      "oof_auc": 0.95053
+    },
+    "base@l1c_rs0_clip15": {
+      "oof_auc": 0.95049
+    }
+  }
+}

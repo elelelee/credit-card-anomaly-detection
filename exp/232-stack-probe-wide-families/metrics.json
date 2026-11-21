@@ -1,0 +1,132 @@
+{
+  "exp_id": "232-stack-probe-wide-families",
+  "base": "210-stack-public-wide",
+  "runs": {
+    "base@l1c_rs0": {
+      "oof_auc": 0.95214
+    },
+    "base@nr": {
+      "oof_auc": 0.95179
+    },
+    "tabm@l1c_rs0": {
+      "oof_auc": 0.95212,
+      "vs_base": -3e-05,
+      "vs_base_fold": [
+        -3e-05,
+        1e-05,
+        -3e-05,
+        0.0,
+        -7e-05
+      ],
+      "vs_base_up": 2
+    },
+    "tabm@nr": {
+      "oof_auc": 0.95176,
+      "vs_base": -2e-05,
+      "vs_base_fold": [
+        -0.00024,
+        -3e-05,
+        5e-05,
+        0.0001,
+        5e-05
+      ],
+      "vs_base_up": 3
+    },
+    "mlp@l1c_rs0": {
+      "oof_auc": 0.95212,
+      "vs_base": -3e-05,
+      "vs_base_fold": [
+        -3e-05,
+        2e-05,
+        -3e-05,
+        0.0,
+        -8e-05
+      ],
+      "vs_base_up": 2
+    },
+    "mlp@nr": {
+      "oof_auc": 0.95175,
+      "vs_base": -4e-05,
+      "vs_base_fold": [
+        -0.00013,
+        3e-05,
+        1e-05,
+        5e-05,
+        -0.00012
+      ],
+      "vs_base_up": 3
+    },
+    "realmlp@l1c_rs0": {
+      "oof_auc": 0.95212,
+      "vs_base": -3e-05,
+      "vs_base_fold": [
+        -2e-05,
+        2e-05,
+        -4e-05,
+        -1e-05,
+        -8e-05
+      ],
+      "vs_base_up": 1
+    },
+    "realmlp@nr": {
+      "oof_auc": 0.95172,
+      "vs_base": -7e-05,
+      "vs_base_fold": [
+        -0.00013,
+        -0.00011,
+        -2e-05,
+        1e-05,
+        -7e-05
+      ],
+      "vs_base_up": 1
+    },
+    "gnn_knn@l1c_rs0": {
+      "oof_auc": 0.95212,
+      "vs_base": -3e-05,
+      "vs_base_fold": [
+        -3e-05,
+        3e-05,
+        -4e-05,
+        -0.0,
+        -7e-05
+      ],
+      "vs_base_up": 1
+    },
+    "gnn_knn@nr": {
+      "oof_auc": 0.95181,
+      "vs_base": 3e-05,
+      "vs_base_fold": [
+        -9e-05,
+        3e-05,
+        0.0001,
+        0.00014,
+        -7e-05
+      ],
+      "vs_base_up": 3
+    },
+    "gnn_value@l1c_rs0": {
+      "oof_auc": 0.95212,
+      "vs_base": -2e-05,
+      "vs_base_fold": [
+        -2e-05,
+        2e-05,
+        -2e-05,
+        0.0,
+        -0.0001
+      ],
+      "vs_base_up": 2
+    },
+    "gnn_value@nr": {
+      "oof_auc": 0.95173,
+      "vs_base": -6e-05,
+      "vs_base_fold": [
+        -0.00017,
+        -7e-05,
+        -2e-05,
+        0.0,
+        -3e-05
+      ],
+      "vs_base_up": 1
+    }
+  }
+}
