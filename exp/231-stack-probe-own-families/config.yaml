@@ -1,0 +1,30 @@
+exp_id: 231-stack-probe-own-families
+pipeline: 01-gbdt
+# 진단: 221(우리 멤버만 65개)의 메타 하나만 다시 맞춰 새 계열 판을 하나씩 넣은 몫을 잰다.
+# 224 TabM·225 MLP GLM 시작, 226 RealMLP GLM 입력, 227 CatBoost GLM 시작 3판, 228 GNN 대조(그래프 없음)·229 이웃 그래프·230 값 그래프.
+# 짝 비교 기준은 같은 메타의 base다(l1c_rs0: random_state 0, nr: 결정적)
+base: 221-stack-own-glm-seeds
+meta: lr_pool_l1c
+runs:
+  - "base@l1c_rs0="
+  - "base@nr="
+  - "tabm@l1c_rs0=+224-tabm-glm-numparts"
+  - "tabm@nr=+224-tabm-glm-numparts"
+  - "mlp@l1c_rs0=+225-mlp-glm-numparts"
+  - "mlp@nr=+225-mlp-glm-numparts"
+  - "realmlp@l1c_rs0=+226-realmlp-glm-numparts"
+  - "realmlp@nr=+226-realmlp-glm-numparts"
+  - "cat_d2lr15@l1c_rs0=+227-cat-glm-tune/d2lr15"
+  - "cat_d2lr15@nr=+227-cat-glm-tune/d2lr15"
+  - "cat_d3lr10@l1c_rs0=+227-cat-glm-tune/d3lr10"
+  - "cat_d3lr10@nr=+227-cat-glm-tune/d3lr10"
+  - "cat_d4lr05@l1c_rs0=+227-cat-glm-tune/d4lr05"
+  - "cat_d4lr05@nr=+227-cat-glm-tune/d4lr05"
+  - "gnn_none@l1c_rs0=+228-gnn-none-numparts"
+  - "gnn_none@nr=+228-gnn-none-numparts"
+  - "gnn_knn@l1c_rs0=+229-gnn-knn-numparts"
+  - "gnn_knn@nr=+229-gnn-knn-numparts"
+  - "gnn_value@l1c_rs0=+230-gnn-value-numparts"
+  - "gnn_value@nr=+230-gnn-value-numparts"
+  - "tabm_realmlp@l1c_rs0=+224-tabm-glm-numparts,+226-realmlp-glm-numparts"
+  - "tabm_realmlp@nr=+224-tabm-glm-numparts,+226-realmlp-glm-numparts"

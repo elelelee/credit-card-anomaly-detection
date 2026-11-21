@@ -365,7 +365,20 @@ def _prep(X_tr, X_va, X_te, cat_cols, max_u, seed):
     return enc(X_tr), enc(X_va), enc(X_te), len(num), cards
 
 
-def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
+def _zero_head(model):
+    """GLM 시작: 마지막 층을 0으로 두어 첫 출력이 0(= 예측이 GLM 단독)이 되게 한다. 은닉층은 첫 걸음 뒤부터 기울기를 받는다."""
+    if isinstance(model, MLP):
+        torch.nn.init.zeros_(model.net[-1].weight)
+        torch.nn.init.zeros_(model.net[-1].bias)
+    elif isinstance(model, TabM):
+        torch.nn.init.zeros_(model.head_w)
+        torch.nn.init.zeros_(model.head_b)
+    else:
+        raise ValueError(f"GLM 시작은 mlp·tabm만 지원한다: {type(model).__name__}")
+
+
+def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=None):
+    """margins: (학습, 검증, test) 행의 GLM logit (train.py glm_start). 주면 출력 logit에 더해 학습·예측한다(GLM 시작)."""
     p = dict(cfg.get("params", {}))
     es = cfg.get("early_stopping_rounds", 5)
     es_metric = cfg.get("early_stopping_metric", "logloss")
@@ -380,7 +393,17 @@ def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
     sub = rng.choice(len(tn), size=min(100_000, len(tn)), replace=False)  # 학습셋 곡선용 표본
 
     model = build_model(p, n_num, cards, tn, seed).to(dev)
-    opt = torch.optim.AdamW(model.parameters(), lr=p.get("lr", 1e-3), weight_decay=p.get("weight_decay", 1e-5))
+    m_tr, m_va, m_te = margins if margins is not None else (None, None, None)
+    if margins is not None:
+        _zero_head(model)
+    mtr_t = to(np.asarray(m_tr, np.float32)) if m_tr is not None else None
+
+    def add(out, m):  # GLM 시작: 출력 logit에 GLM logit을 더한다. TabM 출력은 (B, k)
+        if m is None:
+            return out
+        return out + (m[:, None] if out.dim() == 2 else m)
+
+    opt =torch.optim.AdamW(model.parameters(), lr=p.get("lr", 1e-3), weight_decay=p.get("weight_decay", 1e-5))
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, mode="min", factor=0.5, patience=2)
     bce = torch.nn.BCEWithLogitsLoss()
     bs = p.get("batch_size", 2048)
@@ -391,11 +414,12 @@ def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
         return bce(out, yb[:, None].expand_as(out) if out.dim() == 2 else yb)
 
     @torch.no_grad()
-    def predict(xn, xc):
+    def predict(xn, xc, m=None):
         model.eval()
         out = []
         for i in range(0, len(xn), pred_bs):
-            prob = torch.sigmoid(model(to(xn[i:i + pred_bs]), to(xc[i:i + pred_bs])))
+            mb = None if m is None else to(np.asarray(m[i:i + pred_bs], np.float32))
+            prob = torch.sigmoid(add(model(to(xn[i:i + pred_bs]), to(xc[i:i + pred_bs])), mb))
             out.append((prob.mean(1) if prob.dim() == 2 else prob).cpu().numpy())
         return np.concatenate(out).astype(np.float64)
 
@@ -407,9 +431,9 @@ def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
         for i in range(0, len(perm), bs):
             idx = perm[i:i + bs]
             opt.zero_grad()
-            loss_fn(model(tn_t[idx], tc_t[idx]), ty_t[idx]).backward()
+            loss_fn(add(model(tn_t[idx], tc_t[idx]), None if mtr_t is None else mtr_t[idx]), ty_t[idx]).backward()
             opt.step()
-        p_tr, p_va = predict(tn[sub], tc[sub]), predict(vn, vc)
+        p_tr, p_va = predict(tn[sub], tc[sub], None if m_tr is None else m_tr[sub]), predict(vn, vc, m_va)
         hist["train_auc"].append(competition_metric(y_tr[sub], p_tr))
         hist["train_logloss"].append(log_loss(y_tr[sub], p_tr))
         hist["valid_auc"].append(competition_metric(y_va, p_va))
@@ -424,4 +448,4 @@ def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
                 break
     model.load_state_dict(best_state)
     curves = {k: (np.arange(1, len(v) + 1), np.asarray(v)) for k, v in hist.items()}
-    return predict(vn, vc), predict(sn, sc), best_epoch, curves
+    return predict(vn, vc, m_va), predict(sn, sc, m_te), best_epoch, curves

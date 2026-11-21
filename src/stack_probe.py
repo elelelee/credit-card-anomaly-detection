@@ -6,7 +6,8 @@ config 키:
 - meta: 기준 스택의 L1 메타 이름 (l1c 계열 설정의 출처, 기본 lr_pool_l1c)
 - base_drop, base_add: 기준 스택의 멤버 목록에서 빼고 더할 멤버 (없으면 그대로)
 - runs: ["<tag>@<메타>=<+멤버,-멤버,...>", ...]. 메타:
-    l1c[_rs<k>][_tol<e>] — 기준의 L1 LR(liblinear)에 random_state k·tol 1e-e를 지정 (안 주면 기준 그대로: random_state 없음)
+    l1c[_rs<k>][_tol<e>][_clip15] — 기준의 L1 LR(liblinear)에 random_state k·tol 1e-e를 지정 (안 주면 기준 그대로: random_state 없음).
+      clip15면 멤버 logit을 1e-15에서 자른다(기본 1e-6)
     nr — L2 LR C 1.0, 순위 정규 분위수 입력, lbfgs (기준 스택 lr_pool_nr과 같은 정의. 해가 하나라 결정적이다)
   tag가 base로 시작하면 그 메타의 짝 비교 기준이 된다. 뒤의 run은 같은 메타의 base와 fold별로 비교한다
 산출물: exp/<exp_id>/probe.jsonl (run마다 한 줄: OOF AUC, fold별 AUC·logloss, 기준 대비, 더한 멤버의 계수), metrics.json
@@ -34,13 +35,15 @@ def meta_setting(name, l1):
     """메타 이름 → (C, lr_kwargs, transform)."""
     if name == "nr":
         return 1.0, None, "normal_rank"
-    kw = dict(l1["model"].get("lr_kwargs") or {})
+    kw, tf = dict(l1["model"].get("lr_kwargs") or {}), "logit"
     for part in name.split("_")[1:]:
         if part.startswith("rs"):
             kw["random_state"] = int(part[2:])
         elif part.startswith("tol"):
             kw["tol"] = 10.0 ** -int(part[3:])
-    return l1["model"]["C"], kw, "logit"
+        elif part == "clip15":  # 멤버 logit을 1e-6 대신 1e-15에서 자른다 (blend.member_inputs logit_clip15)
+            tf = "logit_clip15"
+    return l1["model"]["C"], kw, tf
 
 
 def main(config_path):

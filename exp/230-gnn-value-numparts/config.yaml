@@ -1,0 +1,27 @@
+exp_id: 230-gnn-value-numparts
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 값 그래프 GNN(src/gnn.py graph value). 228에서 이것만 변경: 행 ↔ target encoding 키 값(numparts 포함) 이분 그래프, 값 노드 = 그 값을 가진 행들의 라벨 미사용 피처 평균·행 수·키 임베딩, 행은 주의 가중으로 모음. 입력(525열: 파생 피처 + numparts target encoding)은 212-xgb-glm-leaves/lg4와 같다
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: gnn
+  early_stopping_rounds: 4
+  early_stopping_metric: logloss
+  params:
+    graph: value
+    key_groups: [numparts]
+    d: 64
+    hidden: 128
+    dropout: 0.1
+    emb_dim_max: 8
+    lr: 0.001
+    weight_decay: 0.00001
+    batch_size: 2048
+    max_epochs: 30
+    onehot_max_unique: 30

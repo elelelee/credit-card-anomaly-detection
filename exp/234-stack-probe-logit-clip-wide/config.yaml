@@ -1,0 +1,9 @@
+exp_id: 234-stack-probe-logit-clip-wide
+pipeline: 01-gbdt
+# 진단: 210(공개 멤버 포함)의 L1 메타(lr_pool_l1c, random_state 0) 입력 logit을 1e-6 대신 1e-15에서 자른다(blend.member_inputs logit_clip15).
+# 멤버·메타 설정은 그대로이고 자르는 값만 다르다. 두 base의 fold별 AUC를 짝지어 비교한다
+base: 210-stack-public-wide
+meta: lr_pool_l1c
+runs:
+  - "base@l1c_rs0="
+  - "base@l1c_rs0_clip15="

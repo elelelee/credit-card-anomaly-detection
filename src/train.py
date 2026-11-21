@@ -73,7 +73,7 @@ def _fill_num_nan(frames, cat_cols):
 
 # 검증 셋(X_va)으로 멈춤 시점·best epoch를 고르는 모델 종류. 이 모델들은 config에 es_holdout을 반드시 적는다(main).
 # ae는 라벨 없이 재구성 오차로 멈춰 검증 라벨을 보지 않으므로 넣지 않는다
-VALID_SELECT = {"lgbm", "xgb", "xgb_rank", "cat", "nn", "realmlp", "pytabkit", "hgb", "xrfm"}
+VALID_SELECT = {"lgbm", "xgb", "xgb_rank", "cat", "nn", "realmlp", "pytabkit", "hgb", "xrfm", "gnn"}
 
 
 def glm_start(gcfg, X_tr, y_tr, others):
@@ -259,7 +259,22 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
     if kind == "nn":
         from nn import fit_predict_nn
 
-        return fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols)
+        # glm: {C: ...} — GLM 시작 신경망(xgb·lgbm·cat과 같은 시작점). 학습 행 GLM logit을 출력 logit에 더해 학습하고,
+        # 예측도 신경망 출력 + GLM logit의 시그모이드다. 마지막 층을 0으로 두어 첫 예측이 GLM 단독과 같다(src/nn.py, mlp·tabm)
+        margins = None
+        if cfg.get("glm") is not None:
+            m_tr, (m_va, m_te) = glm_start(cfg["glm"], X_tr, y_tr, [X_va, X_te])
+            margins = (m_tr, m_va, m_te)
+            if out is not None:
+                out["glm_margin"] = (m_va, m_te)
+        return fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=margins)
+
+    if kind == "gnn":  # 그래프 신경망(src/gnn.py). 노드가 train+test 전체 행이라 run_seed가 행 번호를 out["rows"]로 넘긴다
+        from gnn import fit_predict_gnn
+
+        if out is None or "rows" not in out:
+            raise ValueError("gnn은 es_holdout과 함께 run_seed의 nested 분할로만 부른다")
+        return fit_predict_gnn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out["rows"])
 
     if kind == "knn":
         from knn import fit_predict_knn
@@ -305,6 +320,14 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
             return X.set_axis([str(c) for c in X.columns], axis=1)
 
         params.setdefault("val_metric_name", "cross_entropy")
+        if cfg.get("glm") is not None:
+            # glm: {C: ...} — pytabkit에는 출력 offset이 없어, GLM 시작 대신 학습 행 GLM logit을 입력 열(glm_logit) 하나로 더한다.
+            # 학습 행 값은 in-sample이다(GLM 시작 부스팅의 시작점과 같은 값)
+            m_tr, (m_va, m_te) = glm_start(cfg["glm"], X_tr, y_tr, [X_va, X_te])
+            X_tr, X_va, X_te = (X.assign(glm_logit=m.astype(np.float32))
+                                for X, m in zip((X_tr, X_va, X_te), (m_tr, m_va, m_te)))
+            if out is not None:
+                out["glm_margin"] = (m_va, m_te)
         X_tr, X_va, X_te = _fill_num_nan([X_tr, X_va, X_te], cat_cols)
         m = RealMLP_TD_Classifier(**params, random_state=seed, device="cuda", verbosity=0)
         m.fit(str_cols(X_tr), y_tr, X_val=str_cols(X_va), y_val=y_va, cat_col_names=[str(c) for c in cat_cols])
@@ -592,6 +615,10 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
                 idx_c = np.flatnonzero(y_tr_all == c)
                 h[rng.choice(idx_c, int(round(hold * len(idx_c))), replace=False)] = True
             X_fit, X_hold = X_tr.iloc[np.flatnonzero(~h)], X_tr.iloc[np.flatnonzero(h)]
+            if cfg["model"]["type"] == "gnn":  # 그래프 노드 번호: train 행은 0..n-1, test 행은 n.. (fit · holdout · fold k + test)
+                if rows is not None or len(X) != len(y):
+                    raise ValueError("gnn은 data: train, train_rows 없이 쓴다")
+                out["rows"] = (tr_idx[~h], tr_idx[h], np.r_[va_idx, len(X) + np.arange(len(X_te))])
             if not refit:
                 del X_tr
             n_va = len(X_va)

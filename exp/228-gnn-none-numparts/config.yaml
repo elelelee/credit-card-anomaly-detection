@@ -1,0 +1,26 @@
+exp_id: 228-gnn-none-numparts
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 대조: 229·230과 같은 자기 행 인코딩(MLP)·머리에서 그래프만 뺀 판. 그래프의 몫을 이것과의 차이로 잰다. 입력(525열: 파생 피처 + numparts target encoding)은 212-xgb-glm-leaves/lg4와 같다
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: gnn
+  early_stopping_rounds: 4
+  early_stopping_metric: logloss
+  params:
+    graph: none
+    d: 64
+    hidden: 128
+    dropout: 0.1
+    emb_dim_max: 8
+    lr: 0.001
+    weight_decay: 0.00001
+    batch_size: 2048
+    max_epochs: 30
+    onehot_max_unique: 30

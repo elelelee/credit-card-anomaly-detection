@@ -339,10 +339,14 @@ def member_inputs(oofs, preds, transform="logit"):
     - rank_logit: normal_rank와 같은 순위 u에 분위수 함수만 logit(u)로 바꾼 값(표준 로지스틱 분위수). 멤버 사이 눈금은
       normal_rank처럼 같아지고, 꼬리 길이는 logit 쪽이다(양 끝 ±log 2n, OOF 70만 행에서 ±14.2. normal_rank는 ±4.8).
       확률 0 같은 큰 동점 묶음은 평균 순위 하나를 받아 logit의 clip 값(−13.8)이 아니라 묶음 크기만큼 안쪽에 놓인다
+    - logit_clip15: logit과 같고 자르는 값만 1e-6 → 1e-15(logit ±34.5). 1e-6 아래 예측이 −13.8 한 값으로 묶여 순서를 잃는 것을
+      막는다. 멤버 예측은 float32로 저장돼 있어 위쪽은 1 − 6e-8에서 막힌다(아래쪽 1e-15는 그대로 표현된다)
     """
-    if transform == "logit":
+    if transform in ("logit", "logit_clip15"):
+        eps = 1e-6 if transform == "logit" else 1e-15
+
         def logit(a):
-            a = np.clip(a, 1e-6, 1 - 1e-6)
+            a = np.clip(a, eps, 1 - eps)
             return np.log(a / (1 - a)).T
 
         return logit(oofs), logit(preds)
@@ -358,7 +362,7 @@ def member_inputs(oofs, preds, transform="logit"):
 
             return norm.ppf(U).T, norm.ppf(Ut).T
         return np.log(U / (1 - U)).T, np.log(Ut / (1 - Ut)).T
-    raise ValueError(f"transform은 logit, normal_rank, rank_logit 중 하나: {transform}")
+    raise ValueError(f"transform은 logit, logit_clip15, normal_rank, rank_logit 중 하나: {transform}")
 
 
 def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, transform="logit"):

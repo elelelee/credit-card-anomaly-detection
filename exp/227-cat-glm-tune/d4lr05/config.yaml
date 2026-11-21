@@ -1,0 +1,23 @@
+exp_id: 227-cat-glm-tune/d4lr05
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 222-cat-glm-numparts(깊이 2, lr 0.05 — 곡선이 평평하고 fold 4가 100회에서 멈춤)에서 이것만 변경: 깊이 4, 학습률 0.05
+# 입력 525열·target encoding(numparts 키)·GLM(C 0.5)·l2_leaf_reg 3·logloss 멈춤 200·es_holdout은 222와 같다
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: cat
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    iterations: 10000
+    learning_rate: 0.05
+    depth: 4
+    l2_leaf_reg: 3.0
+  glm:
+    C: 0.5
