@@ -1,0 +1,13 @@
+exp_id: 258-glm-boost-refit
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 253의 부스팅 셋에 학습 fold 전체 refit을 더한다(src/glm_boost.py config refit): holdout(10%)으로 정한 트리 수를 ÷0.9로 늘려
+# 멈춤 없이 학습 행 전체로 다시 학습하고, 시작점 GLM도 학습 행 전체로 맞춘 것을 쓴다. 검증·test 예측은 refit 모델로 낸다.
+# 점수를 매기는 fold는 여전히 예측에만 쓴다. 공개 쪽(mathsonchain) 같은 방식이 단독 +0.0003, 우리 213(XGBoost)은 +0.00007이었다
+es_holdout: 0.1
+members: [boost, boost_c, boost_raw]
+refit: true
+smooth: 20
+C: 0.3
+n_jobs: 8
+early_stopping_rounds: 300

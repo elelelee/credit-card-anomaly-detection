@@ -19,7 +19,10 @@ target encoding: m-추정(평활 smooth, 기본 20). 바깥 fold의 학습 행�
   nested 멈춤: 학습 행의 es_holdout(기본 0.1)을 사기 비율을 맞춰 떼고, 시작점 GLM도 나머지 행으로만 맞춘 것을 쓴다.
   멈춤 기준은 holdout logloss. 점수를 매기는 fold는 예측에만 쓴다
 - boost_raw: glm_cnt에서 시작, 입력은 원본 30열 + 원본 수치 13개의 값 빈도 + 키 빈도
-test 예측은 fold 모델 5개의 평균이다(확률). config seeds(개수만 쓴다): seed i마다 안쪽 TE 분할·holdout 분할·LightGBM 난수를
+- boost_xgb: glm에서 시작하는 깊이 2 XGBoost(CPU, base_margin), 입력은 boost와 같다
+- lgb_te: 시작 없는 잎 4개 LightGBM(lr 0.03), 입력은 원본 30열 + 기본 키 84개의 TE와 값 빈도
+config refit: true면 트리 멤버를 holdout으로 정한 트리 수 ÷(1 − es_holdout)개로 학습 행 전체에 다시 학습하고(시작점 GLM도 학습 행
+전체로), 검증·test 예측은 그 모델로 낸다(train.py의 refit과 같은 방식). test 예측은 fold 모델 5개의 평균이다(확률). config seeds(개수만 쓴다): seed i마다 안쪽 TE 분할·holdout 분할·LightGBM 난수를
 바꿔 확률을 평균한다(OOF·test 모두). seed 0은 seeds를 주지 않았을 때와 같다. 산출물: exp/<exp_id>/<멤버>/{oof.npy, pred.npy, metrics.json}, 부스팅은 curves.npz·curves.png도,
 exp/<exp_id>/metrics.json(멤버 요약·fold별 조합 키)
 """
@@ -261,10 +264,50 @@ def design(D, E, G, rows, with_cnt, logc):
 
 
 def boost_view(D, view, rows, E, jcols):
-    """부스팅 입력. joint: 원본 30열 + TE(그 fold가 쓰는 키 jcols) + 그 키들의 값 빈도. raw: 원본 30열 + 수치 값 빈도 + 키 빈도"""
+    """트리 입력. joint: 원본 30열 + TE(그 fold가 쓰는 키 jcols) + 그 키들의 값 빈도. raw: 원본 30열 + 수치 값 빈도 + 키 빈도.
+    base: 원본 30열 + 기본 키 84개의 TE와 값 빈도(조합 키 없음 — 공개 쪽 lgb_te20, 시작 없는 트리에는 조합 키가 손해였다)"""
     if view == "raw":
         return np.hstack([D.RAWV[rows], D.CNT[rows], D.KCNT[rows]])
+    if view == "base":
+        nb = len(D.base_names)
+        return np.hstack([D.RAWV[rows], E[:, :nb], D.KCNT[rows][:, :nb]])
     return np.hstack([D.RAWV[rows], E, D.KCNT[rows][:, jcols]])
+
+
+def raw_margin(model, X, it):
+    """트리 몫의 logit(시작점 제외). LightGBM은 멈춘 best iteration, XGBoost는 0..it 범위로 예측한다."""
+    if hasattr(model, "booster_"):  # LightGBM
+        return model.predict(X, raw_score=True)
+    import xgboost as xgb
+
+    return model.get_booster().predict(xgb.DMatrix(X), output_margin=True, iteration_range=(0, it))
+
+
+def refit_booster(p, lib, X, y, z, n_trees, seed):
+    """멈춤 없이 n_trees개로 학습 (refit). 설정은 fit_booster(_xgb)와 같다."""
+    if lib == "lgb":
+        import lightgbm as lgb
+
+        m = lgb.LGBMClassifier(**dict(p["lgbm"], n_estimators=n_trees), random_state=seed)
+        return m.fit(X, y, init_score=z, categorical_feature=p["cat_idx"])
+    import xgboost as xgb
+
+    m = xgb.XGBClassifier(n_estimators=n_trees, learning_rate=0.02, max_depth=2, subsample=0.8, colsample_bytree=0.5,
+                          min_child_weight=5, reg_lambda=1.0, max_bin=256, tree_method="hist", n_jobs=p["lgbm"]["n_jobs"],
+                          random_state=seed)
+    return m.fit(X, y, base_margin=z, verbose=False)
+
+
+def fit_booster_xgb(p, Xf, yf, zf, Xh, yh, zh, seed):
+    """깊이 2 XGBoost(CPU hist), base_margin = 시작점 logit. 멈춤은 holdout logloss(eval_metric 마지막 항목)."""
+    import xgboost as xgb
+
+    m = xgb.XGBClassifier(n_estimators=20000, learning_rate=0.02, max_depth=2, subsample=0.8, colsample_bytree=0.5,
+                          min_child_weight=5, reg_lambda=1.0, max_bin=256, tree_method="hist", eval_metric=["auc", "logloss"],
+                          early_stopping_rounds=p.get("early_stopping_rounds", 300), n_jobs=p["lgbm"]["n_jobs"], random_state=seed)
+    m.fit(Xf, yf, base_margin=zf, eval_set=[(Xh, yh)], base_margin_eval_set=[zh], verbose=False)
+    ev = m.evals_result()["validation_0"]
+    return m, int(m.best_iteration) + 1, {"valid_0": {"binary_logloss": ev["logloss"], "auc": ev["auc"]}}
 
 
 def fit_booster(p, Xf, yf, zf, Xh, yh, zh, seed):
@@ -304,11 +347,14 @@ def main(config_path):
     oof_seed = {m: np.zeros((S, ntr)) for m in members}
     pred = {m: np.zeros(nte) for m in members}
     info = {m: {"fold_auc": [], "iters": [], "glm_start_auc": []} for m in members}
-    fold_curves = {m: [] for m in members if m.startswith("boost")}
+    fold_curves = {m: [] for m in members if m in ("boost", "boost_c", "boost_raw", "boost_xgb", "lgb_te")}
     joint_log = []
     sig = lambda z: 1 / (1 + np.exp(-z))  # noqa: E731
-    boosters = [m for m in members if m.startswith("boost")]
-    starts = {m: cfg.get("start", {}).get(m, "glm_cnt" if m in ("boost_c", "boost_raw") else "glm") for m in boosters}
+    # 트리 멤버: 이름 → (시작점 GLM 또는 None, 입력 보기, 라이브러리)
+    SPEC = {"boost": ("glm", "joint", "lgb"), "boost_c": ("glm_cnt", "joint", "lgb"), "boost_raw": ("glm_cnt", "raw", "lgb"),
+            "boost_xgb": ("glm", "joint", "xgb"), "lgb_te": (None, "base", "lgb")}
+    boosters = [m for m in members if m in SPEC]
+    starts = {m: SPEC[m][0] for m in boosters}
     for k in range(K):
         a, b = np.where(fold != k)[0], np.where(fold == k)[0]
         keep, stats = D.joint_keep(a)
@@ -317,12 +363,18 @@ def main(config_path):
         for si in range(S):
             Ea, (Eb, Et) = te_fold(D, a, [b, test], jcols, smooth, seed=si)
             Ga, (Gb, Gt) = gen_fold(D, a, [b, test], seed=si)
+            refit = bool(cfg.get("refit", False))
+            full_z = {}  # 학습 행 전체로 맞춘 GLM의 (학습 행, 검증, test) logit — GLM 멤버와 refit 부스팅의 시작점
+            need_full = {g for g in ("glm", "glm_cnt") if g in members or (refit and g in starts.values())}
             for gname, with_cnt in (("glm", False), ("glm_cnt", True)):
-                if gname not in members:
+                if gname not in need_full:
                     continue
                 Xa = design(D, Ea, Ga, a, with_cnt, logc)
-                _, (zb, zt) = glm_fit(Xa, y[a], [design(D, Eb, Gb, b, with_cnt, logc), design(D, Et, Gt, test, with_cnt, logc)], C)
+                za, (zb, zt) = glm_fit(Xa, y[a], [design(D, Eb, Gb, b, with_cnt, logc), design(D, Et, Gt, test, with_cnt, logc)], C)
                 del Xa
+                full_z[gname] = (za, zb, zt)
+                if gname not in members:
+                    continue
                 oof_seed[gname][si, b] = sig(zb)
                 pred[gname] += sig(zt) / (K * S)
                 print(f"[{time.time() - t0:5.0f}s] fold {k} seed {si} {gname}: AUC {competition_metric(y[b], zb):.5f} "
@@ -341,24 +393,38 @@ def main(config_path):
                     fz[gname] = (zf, zh, zb, zt)
                     del Xa
                 for m in boosters:
-                    gname = starts[m]
-                    view = "raw" if m == "boost_raw" else "joint"
-                    zf, zh, zb, zt = fz[gname]
+                    gname, view, lib = SPEC[m]
+                    if gname is None:  # GLM 시작 없음: 0에서 시작
+                        zf, zh, zb, zt = (np.zeros(len(pos_f)), np.zeros(len(pos_h)), np.zeros(len(b)), np.zeros(nte))
+                    else:
+                        zf, zh, zb, zt = fz[gname]
                     Xa = boost_view(D, view, a, Ea, jcols)
-                    model, it, rec = fit_booster(bp, Xa[pos_f], y[a][pos_f], zf, Xa[pos_h], y[a][pos_h], zh, seed=42 + k + 1000 * si)
+                    fit = fit_booster if lib == "lgb" else fit_booster_xgb
+                    pm = dict(bp, lgbm=dict(bp["lgbm"], learning_rate=0.03)) if gname is None else bp  # 공개 쪽: 시작 없는 트리는 lr 0.03
+                    model, it, rec = fit(pm, Xa[pos_f], y[a][pos_f], zf, Xa[pos_h], y[a][pos_h], zh, seed=42 + k + 1000 * si)
                     del Xa
-                    ob = zb + model.predict(boost_view(D, view, b, Eb, jcols), raw_score=True)
-                    ot = zt + model.predict(boost_view(D, view, test, Et, jcols), raw_score=True)
+                    if refit:
+                        # 학습 fold 전체 refit: holdout으로 정한 트리 수를 ÷(1 − hold)로 늘려 멈춤 없이 학습 행 전체로 다시 학습.
+                        # 시작점도 학습 행 전체로 맞춘 GLM(full_z). 검증·test 예측은 refit 모델로만 낸다
+                        n_re = int(round(it / (1 - hold)))
+                        za_f, zb, zt = full_z[gname] if gname else (np.zeros(len(a)), np.zeros(len(b)), np.zeros(nte))
+                        Xa = boost_view(D, view, a, Ea, jcols)
+                        model = refit_booster(pm, lib, Xa, y[a], za_f, n_re, seed=42 + k + 1000 * si)
+                        del Xa
+                        it = n_re
+                    ob = zb + raw_margin(model, boost_view(D, view, b, Eb, jcols), it)
+                    ot = zt + raw_margin(model, boost_view(D, view, test, Et, jcols), it)
                     oof_seed[m][si, b] = sig(ob)
                     pred[m] += sig(ot) / (K * S)
                     info[m]["iters"].append(int(it))
                     if si == 0:
-                        info[m]["glm_start_auc"].append(round(competition_metric(y[b], zb), 5))
+                        info[m]["glm_start_auc"].append(round(competition_metric(y[b], zb), 5) if gname else None)
                         v = rec["valid_0"]
                         fold_curves[m].append({"valid_logloss": curves_mod._xy(v["binary_logloss"]),
                                                "valid_auc": curves_mod._xy(v["auc"])})
-                    print(f"[{time.time() - t0:5.0f}s] fold {k} seed {si} {m} (시작 {gname}, {view}): GLM "
-                          f"{competition_metric(y[b], zb):.5f} → {competition_metric(y[b], ob):.5f} ({it} trees)", flush=True)
+                    g_auc = f"{competition_metric(y[b], zb):.5f}" if gname else "-"
+                    print(f"[{time.time() - t0:5.0f}s] fold {k} seed {si} {m} (시작 {gname}, {view}, {lib}): GLM "
+                          f"{g_auc} → {competition_metric(y[b], ob):.5f} ({it} trees)", flush=True)
             del Ea, Eb, Et, Ga, Gb, Gt
         for m in members:
             oof[m][b] = oof_seed[m][:, b].mean(0)
@@ -376,7 +442,7 @@ def main(config_path):
                "fold_std": round(float(np.std(fa)), 5), "oof_logloss": round(logloss(y, p_oof), 6),
                "minutes": round((time.time() - t0) / 60, 1),
                "seeds": [{"seed": si, "oof_auc": round(competition_metric(y, oof_seed[m][si]), 5)} for si in range(S)]}
-        if m.startswith("boost"):
+        if m in SPEC:
             met.update(iters=info[m]["iters"], glm_start_auc=info[m]["glm_start_auc"],
                        es_holdout={"frac": hold, "metric": "logloss"})
             curves_mod.save(fold_curves[m], d / "curves.npz")

@@ -1,0 +1,13 @@
+exp_id: 257-glm-boost-xgb-plain
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 252·253과 같은 키·인코딩·GLM으로 트리 멤버 둘을 더 만든다 (src/glm_boost.py):
+# boost_xgb — 253 boost의 LightGBM을 깊이 2 XGBoost(CPU hist, base_margin = glm logit)로. 공개 쪽 glm_boost_xgb(채점 fold 멈춤) 0.95132
+# lgb_te — GLM 시작 없는 잎 4개 LightGBM(lr 0.03), 입력은 원본 30열 + 기본 키 84개의 TE·값 빈도. 공개 쪽 lgb_te20 0.95069. 다르게 틀리는 판을 얻으려는 것이다
+# 멈춤은 253과 같은 nested(학습 행 10% holdout logloss)
+es_holdout: 0.1
+members: [boost_xgb, lgb_te]
+smooth: 20
+C: 0.3
+n_jobs: 8
+early_stopping_rounds: 300
