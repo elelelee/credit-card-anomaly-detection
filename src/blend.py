@@ -24,7 +24,7 @@ import yaml
 from scipy.stats import rankdata, spearmanr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from data import ROOT, load_target, load_test_ids  # noqa: E402
+from data import RAW, ROOT, load_target, load_test_ids  # noqa: E402
 from metric import competition_metric  # noqa: E402
 
 
@@ -250,6 +250,28 @@ def meta_onehot(groups):
     D = pd.get_dummies(F, columns=list(F.columns), dtype=np.float64)  # train+test 합집합 수준으로 열을 맞춘다
     n = len(load_target()[0])
     return D.iloc[:n].to_numpy(), D.iloc[n:].to_numpy(), list(D.columns)
+
+
+def lm_col_features(exp_id):
+    """target-first LM(src/lm.py) 실험의 열별 로그 가능도비를 메타 입력으로 (train, test, 열 이름).
+
+    lpcol_valid_f{k}.npy([행, 순서, 라벨, 열])에서 열마다 log p(값 | True) − log p(값 | False)를 순서 평균한다.
+    train 행은 자기 fold를 뺀 모델의 값(OOF), test는 fold 모델 다섯의 평균이다. 행 합이 그 LM의 log-odds(순서 평균판)다.
+    열마다 train 평균·표준편차로 표준화한다(라벨 미사용). 메타가 LM의 열별 증거를 다시 가중할 수 있게 한다.
+    """
+    d = ROOT / "exp" / exp_id
+    y, fold = load_target()
+    K = int(fold.max()) + 1
+    cols = [c for c in pd.read_csv(RAW / "train.csv", nrows=0).columns if c not in ("id", "is_fraud")]
+    A, T = np.zeros((len(y), len(cols))), None
+    for k in range(K):
+        v = np.load(d / f"lpcol_valid_f{k}.npy", mmap_mode="r")
+        A[fold == k] = (v[:, :, 1, :].astype(np.float64) - v[:, :, 0, :]).mean(1)
+        t = np.load(d / f"lpcol_test_f{k}.npy", mmap_mode="r")
+        tk = (t[:, :, 1, :].astype(np.float64) - t[:, :, 0, :]).mean(1)
+        T = tk / K if T is None else T + tk / K
+    mu, sd = A.mean(0), A.std(0) + 1e-12
+    return (A - mu) / sd, (T - mu) / sd, [f"lmcol_{c}" for c in cols]
 
 
 class MetaTE:
@@ -801,6 +823,7 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir, metas_only=False):
     - members: 이 메타가 보는 1단계 멤버 목록, 또는 groups: config member_groups의 묶음 이름 목록. 둘 다 없으면 members 전체
     - digit, te: 자릿수 원핫·메타 TE를 입력에 붙일지 (기본 true — 069와 같은 입력)
     - raw: 원본 피처 24개를 입력에 붙일지 (기본 false. 트리 메타 전용 — '어떤 거래에서 어느 멤버를 믿을지'를 원본 값으로 가른다)
+    - lmcol: true면 config meta_lmcol(LM 실험 exp_id)의 열별 로그 가능도비 24열을 입력에 붙인다 (lm_col_features)
     - disagree: true 또는 {top, div_corr} — 이 메타가 보는 멤버들 사이의 불일치 피처 5열을 붙인다 (disagree_features, 라벨 미사용)
     - model: {type: lr, C} 또는 stack_meta의 meta_model과 같은 dict(type xgb | lgbm | cat | xgb_resid | mlp | rank_lr)
 
@@ -830,6 +853,7 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir, metas_only=False):
     te_cfg = cfg.get("meta_te")
     te_all = MetaTE(te_cfg["cols"], y, fold, te_cfg.get("smooth", 200.0)) if te_cfg and todo else None
     raw = meta_raw() if any(m.get("raw") for m in todo) else None
+    lmcol = lm_col_features(cfg["meta_lmcol"]) if any(m.get("lmcol") for m in todo) else None
     K = int(fold.max()) + 1
     names, m_oofs, m_preds, summary = [], [], [], {}
     for meta in cfg["metas"]:
@@ -853,7 +877,7 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir, metas_only=False):
             m_preds.append(p)
             continue
         idx = [members.index(m) for m in sub]
-        parts = ([digit] if (meta.get("digit", True) and digit is not None) else []) + ([raw] if meta.get("raw") else [])
+        parts = ([digit] if (meta.get("digit", True) and digit is not None) else []) + ([raw] if meta.get("raw") else [])             + ([lmcol] if meta.get("lmcol") else [])
         dis_info = None
         if meta.get("disagree"):  # 이 메타가 보는 멤버들 사이의 불일치 피처 (disagree_features). true면 기본값
             dk = meta["disagree"] if isinstance(meta["disagree"], dict) else {}
@@ -945,6 +969,8 @@ def _meta_spec(cfg, meta, members=None):
     spec = {"members": sub, "digit": meta.get("digit", True), "te": meta.get("te", True), "raw": bool(meta.get("raw")),
             "model": meta.get("model", {"type": "lr"}), "meta_features": cfg.get("meta_features"),
             "meta_te": cfg.get("meta_te")}
+    if meta.get("lmcol"):  # LM 열별 로그 가능도비를 입력에 붙인 메타 (config meta_lmcol의 LM 실험)
+        spec["lmcol"] = cfg["meta_lmcol"]
     if meta.get("disagree"):  # 있을 때만 키를 둔다 — 이 키가 없던 이전 실험의 메타와도 재사용 판단이 그대로 맞는다
         spec["disagree"] = meta["disagree"]
     if cfg.get("member_calib"):  # 멤버 입력이 달라지므로 보정 없는 실험의 메타를 재사용하지 않는다

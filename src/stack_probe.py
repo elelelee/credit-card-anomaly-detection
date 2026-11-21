@@ -10,6 +10,7 @@ config 키:
       clip15면 멤버 logit을 1e-15에서 자른다(기본 1e-6)
     nr — L2 LR C 1.0, 순위 정규 분위수 입력, lbfgs (기준 스택 lr_pool_nr과 같은 정의. 해가 하나라 결정적이다)
     C<v>를 붙이면 C만 바꾸고(l1c_rs0_C0.1, nr_C0.03), l2[_C<v>][_lg|_nrk|_rl]은 입력 변환을 고른 L2 lbfgs다 (meta_setting)
+    _lmcol을 붙이면 config lmcol(LM 실험 exp_id)의 열별 로그 가능도비 24열을 메타 입력에 더한다 (blend.lm_col_features)
   tag가 base로 시작하면 그 메타의 짝 비교 기준이 된다. 뒤의 run은 같은 메타의 base와 fold별로 비교한다
 - n_jobs: 메타 fold fit을 동시에 돌릴 최대 수 (기본 2, 남은 RAM으로 깎는다 — blend.fold_jobs). 결과는 1일 때와 같다.
     3개는 우리 멤버만의 풀(65개)에서도 RAM 15GB를 다 채워 9~25%만 빨라졌다(2026-11-22) — 사용자 결정으로 2개
@@ -24,7 +25,7 @@ import numpy as np
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from blend import MetaTE, meta_onehot, stack_lr  # noqa: E402
+from blend import MetaTE, lm_col_features, meta_onehot, stack_lr  # noqa: E402
 from data import ROOT, load_target  # noqa: E402
 from metric import competition_metric  # noqa: E402
 
@@ -84,6 +85,10 @@ def main(config_path):
     extra_o, extra_p = {}, {}  # run에서 더하는 멤버
     digit = meta_onehot(bcfg["meta_features"]) if bcfg.get("meta_features") else None
     te = MetaTE(bcfg["meta_te"]["cols"], y, fold, bcfg["meta_te"].get("smooth", 200.0)) if bcfg.get("meta_te") else None
+    lmcol = None  # config lmcol(LM 실험)의 열별 로그 가능도비. 메타 이름에 _lmcol이 붙은 run만 자릿수 원핫 옆에 붙인다
+    if cfg.get("lmcol"):
+        a, t, names = lm_col_features(cfg["lmcol"])
+        lmcol = (a, t, names) if digit is None else (np.hstack([digit[0], a]), np.hstack([digit[1], t]), digit[2] + names)
     out_path = exp_dir / "probe.jsonl"
     done = {json.loads(line)["tag"] for line in out_path.read_text(encoding="utf-8").splitlines()} if out_path.exists() else set()
     base_by_meta, records = {}, []
@@ -115,7 +120,8 @@ def main(config_path):
         else:
             Or, Pr = O, P
         t1 = time.time()
-        o, _, info = stack_lr(Or, Pr, y, fold, C=C, extra=digit, te=te, lr_kwargs=kw, transform=tf,
+        ex = lmcol if "lmcol" in mname.split("_") else digit
+        o, _, info = stack_lr(Or, Pr, y, fold, C=C, extra=ex, te=te, lr_kwargs=kw, transform=tf,
                               n_jobs=int(cfg.get("n_jobs", 2)))
         del Or, Pr
         auc = competition_metric(y, o)
