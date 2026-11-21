@@ -1,0 +1,28 @@
+{
+  "exp_id": "256-glm-boost-seeds/glm",
+  "oof_auc": 0.95047,
+  "fold_auc": [
+    0.94933,
+    0.95074,
+    0.95555,
+    0.95144,
+    0.94545
+  ],
+  "fold_std": 0.00327,
+  "oof_logloss": 0.044293,
+  "minutes": 54.3,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95043
+    },
+    {
+      "seed": 1,
+      "oof_auc": 0.95047
+    },
+    {
+      "seed": 2,
+      "oof_auc": 0.95045
+    }
+  ]
+}
