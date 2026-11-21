@@ -19,7 +19,8 @@ target encoding: m-추정(평활 smooth, 기본 20). 바깥 fold의 학습 행�
   nested 멈춤: 학습 행의 es_holdout(기본 0.1)을 사기 비율을 맞춰 떼고, 시작점 GLM도 나머지 행으로만 맞춘 것을 쓴다.
   멈춤 기준은 holdout logloss. 점수를 매기는 fold는 예측에만 쓴다
 - boost_raw: glm_cnt에서 시작, 입력은 원본 30열 + 원본 수치 13개의 값 빈도 + 키 빈도
-test 예측은 fold 모델 5개의 평균이다(확률). 산출물: exp/<exp_id>/<멤버>/{oof.npy, pred.npy, metrics.json}, 부스팅은 curves.npz·curves.png도,
+test 예측은 fold 모델 5개의 평균이다(확률). config seeds(개수만 쓴다): seed i마다 안쪽 TE 분할·holdout 분할·LightGBM 난수를
+바꿔 확률을 평균한다(OOF·test 모두). seed 0은 seeds를 주지 않았을 때와 같다. 산출물: exp/<exp_id>/<멤버>/{oof.npy, pred.npy, metrics.json}, 부스팅은 curves.npz·curves.png도,
 exp/<exp_id>/metrics.json(멤버 요약·fold별 조합 키)
 """
 import json
@@ -298,82 +299,92 @@ def main(config_path):
                 n_jobs=int(cfg.get("n_jobs", 12)))
     lgbm.update(lp)
     bp = dict(lgbm=lgbm, cat_idx=D.cat_idx, early_stopping_rounds=int(cfg.get("early_stopping_rounds", 300)))
-    oof = {m: np.zeros(ntr) for m in members}
+    S = len(cfg.get("seeds", [42]))  # seed i: 안쪽 TE 분할 seed i, holdout 분할·LightGBM 난수도 i마다 다르다. 확률을 평균한다
+    oof = {m: np.zeros(ntr) for m in members}  # seed 평균 확률
+    oof_seed = {m: np.zeros((S, ntr)) for m in members}
     pred = {m: np.zeros(nte) for m in members}
     info = {m: {"fold_auc": [], "iters": [], "glm_start_auc": []} for m in members}
     fold_curves = {m: [] for m in members if m.startswith("boost")}
     joint_log = []
+    sig = lambda z: 1 / (1 + np.exp(-z))  # noqa: E731
+    boosters = [m for m in members if m.startswith("boost")]
+    starts = {m: cfg.get("start", {}).get(m, "glm_cnt" if m in ("boost_c", "boost_raw") else "glm") for m in boosters}
     for k in range(K):
         a, b = np.where(fold != k)[0], np.where(fold == k)[0]
         keep, stats = D.joint_keep(a)
         jcols = list(range(nb)) + [nb + D.joint_names.index(n) for n in keep]
         joint_log.append({"fold": k, "kept": keep, "G_df": stats})
-        Ea, (Eb, Et) = te_fold(D, a, [b, test], jcols, smooth)
-        Ga, (Gb, Gt) = gen_fold(D, a, [b, test])
-        for gname, with_cnt in (("glm", False), ("glm_cnt", True)):
-            if gname not in members:
-                continue
-            Xa = design(D, Ea, Ga, a, with_cnt, logc)
-            _, (zb, zt) = glm_fit(Xa, y[a], [design(D, Eb, Gb, b, with_cnt, logc), design(D, Et, Gt, test, with_cnt, logc)], C)
-            del Xa
-            oof[gname][b] = zb
-            pred[gname] += 1 / (1 + np.exp(-zt)) / K
-            info[gname]["fold_auc"].append(round(competition_metric(y[b], zb), 5))
-            print(f"[{time.time() - t0:5.0f}s] fold {k} {gname}: AUC {competition_metric(y[b], zb):.5f} (조합 키 {len(keep)}개: {keep})", flush=True)
-        boosters = [m for m in members if m.startswith("boost")]
-        starts = {m: cfg.get("start", {}).get(m, "glm_cnt" if m in ("boost_c", "boost_raw") else "glm") for m in boosters}
-        if boosters:
-            # nested 멈춤: 학습 행에서 사기 비율을 맞춰 hold만큼 떼고, 시작점 GLM도 나머지(fit) 행으로만 다시 맞춘다
-            pos_f, pos_h = next(StratifiedKFold(int(round(1 / hold)), shuffle=True, random_state=100 + k).split(np.zeros(len(a)), y[a]))
-            fz = {}
+        for si in range(S):
+            Ea, (Eb, Et) = te_fold(D, a, [b, test], jcols, smooth, seed=si)
+            Ga, (Gb, Gt) = gen_fold(D, a, [b, test], seed=si)
             for gname, with_cnt in (("glm", False), ("glm_cnt", True)):
-                if gname not in starts.values():
+                if gname not in members:
                     continue
                 Xa = design(D, Ea, Ga, a, with_cnt, logc)
-                zf, (zh, zb, zt) = glm_fit(Xa[pos_f], y[a][pos_f], [Xa[pos_h], design(D, Eb, Gb, b, with_cnt, logc),
-                                                                       design(D, Et, Gt, test, with_cnt, logc)], C)
-                fz[gname] = (zf, zh, zb, zt)
+                _, (zb, zt) = glm_fit(Xa, y[a], [design(D, Eb, Gb, b, with_cnt, logc), design(D, Et, Gt, test, with_cnt, logc)], C)
                 del Xa
-            for m in boosters:
-                gname = starts[m]
-                view = "raw" if m == "boost_raw" else "joint"
-                zf, zh, zb, zt = fz[gname]
-                Xa = boost_view(D, view, a, Ea, jcols)
-                model, it, rec = fit_booster(bp, Xa[pos_f], y[a][pos_f], zf, Xa[pos_h], y[a][pos_h], zh, seed=42 + k)
-                del Xa
-                ob = zb + model.predict(boost_view(D, view, b, Eb, jcols), raw_score=True)
-                ot = zt + model.predict(boost_view(D, view, test, Et, jcols), raw_score=True)
-                oof[m][b] = ob
-                pred[m] += 1 / (1 + np.exp(-ot)) / K
-                info[m]["fold_auc"].append(round(competition_metric(y[b], ob), 5))
-                info[m]["iters"].append(int(it))
-                info[m]["glm_start_auc"].append(round(competition_metric(y[b], zb), 5))
-                v = rec["valid_0"]
-                fold_curves[m].append({"valid_logloss": curves_mod._xy(v["binary_logloss"]), "valid_auc": curves_mod._xy(v["auc"])})
-                print(f"[{time.time() - t0:5.0f}s] fold {k} {m} (시작 {gname}, {view}): GLM {competition_metric(y[b], zb):.5f} → "
-                      f"{competition_metric(y[b], ob):.5f} ({it} trees)", flush=True)
-        del Ea, Eb, Et, Ga, Gb, Gt
+                oof_seed[gname][si, b] = sig(zb)
+                pred[gname] += sig(zt) / (K * S)
+                print(f"[{time.time() - t0:5.0f}s] fold {k} seed {si} {gname}: AUC {competition_metric(y[b], zb):.5f} "
+                      f"(조합 키 {len(keep)}개: {keep})", flush=True)
+            if boosters:
+                # nested 멈춤: 학습 행에서 사기 비율을 맞춰 hold만큼 떼고, 시작점 GLM도 나머지(fit) 행으로만 다시 맞춘다
+                pos_f, pos_h = next(StratifiedKFold(int(round(1 / hold)), shuffle=True, random_state=100 + k + 1000 * si)
+                                    .split(np.zeros(len(a)), y[a]))
+                fz = {}
+                for gname, with_cnt in (("glm", False), ("glm_cnt", True)):
+                    if gname not in starts.values():
+                        continue
+                    Xa = design(D, Ea, Ga, a, with_cnt, logc)
+                    zf, (zh, zb, zt) = glm_fit(Xa[pos_f], y[a][pos_f], [Xa[pos_h], design(D, Eb, Gb, b, with_cnt, logc),
+                                                                           design(D, Et, Gt, test, with_cnt, logc)], C)
+                    fz[gname] = (zf, zh, zb, zt)
+                    del Xa
+                for m in boosters:
+                    gname = starts[m]
+                    view = "raw" if m == "boost_raw" else "joint"
+                    zf, zh, zb, zt = fz[gname]
+                    Xa = boost_view(D, view, a, Ea, jcols)
+                    model, it, rec = fit_booster(bp, Xa[pos_f], y[a][pos_f], zf, Xa[pos_h], y[a][pos_h], zh, seed=42 + k + 1000 * si)
+                    del Xa
+                    ob = zb + model.predict(boost_view(D, view, b, Eb, jcols), raw_score=True)
+                    ot = zt + model.predict(boost_view(D, view, test, Et, jcols), raw_score=True)
+                    oof_seed[m][si, b] = sig(ob)
+                    pred[m] += sig(ot) / (K * S)
+                    info[m]["iters"].append(int(it))
+                    if si == 0:
+                        info[m]["glm_start_auc"].append(round(competition_metric(y[b], zb), 5))
+                        v = rec["valid_0"]
+                        fold_curves[m].append({"valid_logloss": curves_mod._xy(v["binary_logloss"]),
+                                               "valid_auc": curves_mod._xy(v["auc"])})
+                    print(f"[{time.time() - t0:5.0f}s] fold {k} seed {si} {m} (시작 {gname}, {view}): GLM "
+                          f"{competition_metric(y[b], zb):.5f} → {competition_metric(y[b], ob):.5f} ({it} trees)", flush=True)
+            del Ea, Eb, Et, Ga, Gb, Gt
+        for m in members:
+            oof[m][b] = oof_seed[m][:, b].mean(0)
+            info[m]["fold_auc"].append(round(competition_metric(y[b], oof[m][b]), 5))
     summary = {}
     for m in members:
         d = exp_dir / m
         d.mkdir(exist_ok=True)
-        p_oof = (1 / (1 + np.exp(-oof[m]))).astype(np.float32)
+        p_oof = oof[m].astype(np.float32)
         np.save(d / "oof.npy", p_oof)
         np.save(d / "pred.npy", pred[m].astype(np.float32))
         auc = competition_metric(y, oof[m])
         fa = info[m]["fold_auc"]
         met = {"exp_id": f"{cfg['exp_id']}/{m}", "oof_auc": round(auc, 5), "fold_auc": fa,
                "fold_std": round(float(np.std(fa)), 5), "oof_logloss": round(logloss(y, p_oof), 6),
-               "minutes": round((time.time() - t0) / 60, 1)}
+               "minutes": round((time.time() - t0) / 60, 1),
+               "seeds": [{"seed": si, "oof_auc": round(competition_metric(y, oof_seed[m][si]), 5)} for si in range(S)]}
         if m.startswith("boost"):
             met.update(iters=info[m]["iters"], glm_start_auc=info[m]["glm_start_auc"],
-                       es_holdout={"frac": hold, "metric": "logloss"}, seeds=[{"seed": 42, "oof_auc": round(auc, 5)}])
+                       es_holdout={"frac": hold, "metric": "logloss"})
             curves_mod.save(fold_curves[m], d / "curves.npz")
-            curves_mod.plot(fold_curves[m], info[m]["iters"], f"{cfg['exp_id']}/{m} · stop on inner holdout logloss · "
+            curves_mod.plot(fold_curves[m], info[m]["iters"][::S], f"{cfg['exp_id']}/{m} · seed 0 · stop on inner holdout logloss · "
                             f"OOF AUC {auc:.5f}", d / "curves.png")
         (d / "metrics.json").write_text(json.dumps(met, ensure_ascii=False, indent=2), encoding="utf-8")
-        summary[m] = {k_: met[k_] for k_ in ("oof_auc", "fold_auc", "oof_logloss")}
-        print(f"{m}: OOF AUC {auc:.5f} · fold {fa}", flush=True)
+        summary[m] = {k_: met[k_] for k_ in ("oof_auc", "fold_auc", "oof_logloss", "seeds")}
+        print(f"{m}: OOF AUC {auc:.5f} · fold {fa} · seed별 {[x['oof_auc'] for x in met['seeds']]}", flush=True)
     (exp_dir / "metrics.json").write_text(json.dumps({"exp_id": cfg["exp_id"], "members": summary, "joint_keys": joint_log,
                                                       "keys": D.base_names, "minutes": round((time.time() - t0) / 60, 1)},
                                                      ensure_ascii=False, indent=2), encoding="utf-8")

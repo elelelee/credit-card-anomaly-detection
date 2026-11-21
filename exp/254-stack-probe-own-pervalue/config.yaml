@@ -1,0 +1,20 @@
+exp_id: 254-stack-probe-own-pervalue
+pipeline: 01-gbdt
+# 진단: 우리 멤버만의 풀(235, 66개)에 새 GLM(252)·GLM 시작 LightGBM(253)을 하나씩·모두 더한 몫을 메타 하나로 잰다 (231·244와 같은 방식).
+# 문턱(두 메타 모두 +0.00007 초과·4/5 fold 이상)을 넘는 것을 전체 스택으로 확인한다. base 두 줄은 241과 같은 계산이라 옮겨 쓴다
+base: 235-stack-own-tabm-glm
+meta: lr_pool_l1c
+n_jobs: 2
+runs:
+  - "base@l1c_rs0="
+  - "base@nr="
+  - "boost@l1c_rs0=+253-glm-boost-pervalue/boost"
+  - "boost@nr=+253-glm-boost-pervalue/boost"
+  - "boostc@l1c_rs0=+253-glm-boost-pervalue/boost_c"
+  - "boostc@nr=+253-glm-boost-pervalue/boost_c"
+  - "boostraw@l1c_rs0=+253-glm-boost-pervalue/boost_raw"
+  - "boostraw@nr=+253-glm-boost-pervalue/boost_raw"
+  - "glmcnt@l1c_rs0=+252-glm-pervalue/glm_cnt"
+  - "glmcnt@nr=+252-glm-pervalue/glm_cnt"
+  - "all5@l1c_rs0=+253-glm-boost-pervalue/boost,+253-glm-boost-pervalue/boost_c,+253-glm-boost-pervalue/boost_raw,+252-glm-pervalue/glm_cnt,+252-glm-pervalue/glm"
+  - "all5@nr=+253-glm-boost-pervalue/boost,+253-glm-boost-pervalue/boost_c,+253-glm-boost-pervalue/boost_raw,+252-glm-pervalue/glm_cnt,+252-glm-pervalue/glm"

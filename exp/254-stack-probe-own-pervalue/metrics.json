@@ -1,0 +1,132 @@
+{
+  "exp_id": "254-stack-probe-own-pervalue",
+  "base": "235-stack-own-tabm-glm",
+  "runs": {
+    "base@l1c_rs0": {
+      "oof_auc": 0.95058
+    },
+    "base@nr": {
+      "oof_auc": 0.95021
+    },
+    "boost@l1c_rs0": {
+      "oof_auc": 0.95121,
+      "vs_base": 0.00063,
+      "vs_base_fold": [
+        0.00054,
+        0.00043,
+        0.00041,
+        0.00097,
+        0.00055
+      ],
+      "vs_base_up": 5
+    },
+    "boost@nr": {
+      "oof_auc": 0.95067,
+      "vs_base": 0.00046,
+      "vs_base_fold": [
+        0.00032,
+        0.00033,
+        0.00019,
+        0.00083,
+        0.00039
+      ],
+      "vs_base_up": 5
+    },
+    "boostc@l1c_rs0": {
+      "oof_auc": 0.95118,
+      "vs_base": 0.0006,
+      "vs_base_fold": [
+        0.00043,
+        0.00035,
+        0.00037,
+        0.00096,
+        0.00063
+      ],
+      "vs_base_up": 5
+    },
+    "boostc@nr": {
+      "oof_auc": 0.95071,
+      "vs_base": 0.0005,
+      "vs_base_fold": [
+        0.00021,
+        0.00024,
+        0.00022,
+        0.00085,
+        0.00081
+      ],
+      "vs_base_up": 5
+    },
+    "boostraw@l1c_rs0": {
+      "oof_auc": 0.95111,
+      "vs_base": 0.00053,
+      "vs_base_fold": [
+        0.00026,
+        0.00022,
+        0.0004,
+        0.00076,
+        0.00081
+      ],
+      "vs_base_up": 5
+    },
+    "boostraw@nr": {
+      "oof_auc": 0.9507,
+      "vs_base": 0.00049,
+      "vs_base_fold": [
+        0.00019,
+        0.00022,
+        0.00027,
+        0.00066,
+        0.00091
+      ],
+      "vs_base_up": 5
+    },
+    "glmcnt@l1c_rs0": {
+      "oof_auc": 0.95105,
+      "vs_base": 0.00047,
+      "vs_base_fold": [
+        0.00038,
+        0.00022,
+        0.00042,
+        0.00066,
+        0.00053
+      ],
+      "vs_base_up": 5
+    },
+    "glmcnt@nr": {
+      "oof_auc": 0.95063,
+      "vs_base": 0.00042,
+      "vs_base_fold": [
+        0.00025,
+        0.00011,
+        0.00036,
+        0.00057,
+        0.00061
+      ],
+      "vs_base_up": 5
+    },
+    "all5@l1c_rs0": {
+      "oof_auc": 0.95124,
+      "vs_base": 0.00066,
+      "vs_base_fold": [
+        0.00046,
+        0.0004,
+        0.00045,
+        0.00103,
+        0.00069
+      ],
+      "vs_base_up": 5
+    },
+    "all5@nr": {
+      "oof_auc": 0.95082,
+      "vs_base": 0.00061,
+      "vs_base_fold": [
+        0.00032,
+        0.00018,
+        0.0004,
+        0.00087,
+        0.00086
+      ],
+      "vs_base_up": 5
+    }
+  }
+}
