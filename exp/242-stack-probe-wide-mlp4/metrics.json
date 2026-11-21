@@ -1,0 +1,36 @@
+{
+  "exp_id": "242-stack-probe-wide-mlp4",
+  "base": "210-stack-public-wide",
+  "runs": {
+    "base@l1c_rs0": {
+      "oof_auc": 0.95214
+    },
+    "base@nr": {
+      "oof_auc": 0.95179
+    },
+    "mlp4@l1c_rs0": {
+      "oof_auc": 0.95217,
+      "vs_base": 3e-05,
+      "vs_base_fold": [
+        9e-05,
+        6e-05,
+        3e-05,
+        3e-05,
+        -0.0001
+      ],
+      "vs_base_up": 4
+    },
+    "mlp4@nr": {
+      "oof_auc": 0.95177,
+      "vs_base": -2e-05,
+      "vs_base_fold": [
+        -9e-05,
+        2e-05,
+        5e-05,
+        5e-05,
+        -7e-05
+      ],
+      "vs_base_up": 3
+    }
+  }
+}
