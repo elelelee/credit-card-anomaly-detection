@@ -19,7 +19,8 @@ train 행으로 epochs. 학습률은 단계마다 warmup 후 선형 감쇠. epoc
 점수: 행마다 열 순서 K개(검증 orders_valid, test orders_test)에서 log p(값들 | 라벨)를 두 라벨로 잰다(같은 순서를 두 라벨이
 공유). log-odds = logsumexp_순서(True) − logsumexp_순서(False) + 학습 행의 사전 log-odds. test는 fold 모델 5개의 log-odds 평균.
 산출물: oof.npy·pred.npy(확률 = sigmoid(log-odds), float32), lp_valid_f{k}.npy(검증 행 [행, K, 2] 로그 가능도),
-lp_test_f{k}.npy, metrics.json, curves.npz·curves.png. fold 결과 파일이 있으면 그 fold는 건너뛴다(이어 돌리기).
+lp_test_f{k}.npy, lpcol_valid_f{k}.npy·lpcol_test_f{k}.npy(같은 값을 열별로 나눈 [행, K, 2, 24], 열은 train.csv 순서),
+ckpt/fold{k}.pt(fold 모델), metrics.json, curves.npz·curves.png. fold 결과 파일이 있으면 그 fold는 건너뛴다(이어 돌리기).
 """
 import argparse
 import json
@@ -134,20 +135,26 @@ class TargetFirstLM(torch.nn.Module):
         wte[vocab.end_id] = mean_emb(",")
         self.register_buffer("out_ids", torch.as_tensor(vocab.out_ids), persistent=False)
 
-    def forward(self, ids, attn, tgt):
-        """행별 로그 가능도 합 [B]와 대상 토큰 수 [B]. tgt −1은 건너뛴다."""
+    def forward(self, ids, attn, tgt, colid=None, n_cols=0):
+        """행별 로그 가능도 합 [B]와 대상 토큰 수 [B]. tgt −1은 건너뛴다.
+        colid([B, L] 열 번호)를 주면 열별 로그 가능도 합 [B, n_cols]도 함께 돌려준다."""
         h = self.body(input_ids=ids, attention_mask=attn).last_hidden_state
         sel = tgt >= 0
         hs = h[sel]
         logits = hs @ self.body.wte.weight[self.out_ids].T
         lp = torch.log_softmax(logits.float(), dim=-1).gather(1, tgt[sel].long()[:, None])[:, 0]
+        r_idx = sel.nonzero()[:, 0]
         row = torch.zeros(ids.shape[0], device=ids.device, dtype=torch.float32)
-        row.index_add_(0, sel.nonzero()[:, 0], lp)
-        return row, sel.sum(1)
+        row.index_add_(0, r_idx, lp)
+        if colid is None:
+            return row, sel.sum(1)
+        per = torch.zeros(ids.shape[0] * n_cols, device=ids.device, dtype=torch.float32)
+        per.index_add_(0, r_idx * n_cols + colid[sel], lp)
+        return row, sel.sum(1), per.view(-1, n_cols)
 
 
-def assemble(tok, tgt, seglen, labels, vocab, gen):
-    """GPU 위에서 행마다 열 순서를 섞어 [BOS, 라벨, 열 칸들...]을 왼쪽으로 붙인다. (ids, attn, tgt)."""
+def assemble(tok, tgt, seglen, labels, vocab, gen, with_col=False):
+    """GPU 위에서 행마다 열 순서를 섞어 [BOS, 라벨, 열 칸들...]을 왼쪽으로 붙인다. (ids, attn, tgt[, 열 번호])."""
     B, C, W = tok.shape
     dev = tok.device
     perm = torch.argsort(torch.rand(B, C, device=dev, generator=gen), dim=1)
@@ -169,7 +176,11 @@ def assemble(tok, tgt, seglen, labels, vocab, gen):
     ids = torch.cat([pre, ids], 1)
     tg = torch.cat([torch.full_like(pre, -1), tg], 1)
     attn = torch.cat([torch.ones_like(pre), v.to(pre.dtype)], 1)
-    return ids, attn, tg
+    if not with_col:
+        return ids, attn, tg
+    col_p = perm[:, :, None].expand(-1, -1, W).reshape(B, C * W)  # 칸마다 원래 열 번호
+    col = torch.where(v, torch.gather(col_p, 1, order), torch.zeros_like(order))
+    return ids, attn, tg, torch.cat([torch.zeros_like(pre), col], 1)
 
 
 class Data:
@@ -245,13 +256,16 @@ def data_vocab():
 
 
 @torch.no_grad()
-def score(model, data, rows, K, p, seed):
-    """행마다 열 순서 K개 × 라벨 2개의 로그 가능도 [len(rows), K, 2] (float32)."""
+def score(model, data, rows, K, p, seed, per_col=False):
+    """행마다 열 순서 K개 × 라벨 2개의 로그 가능도 [len(rows), K, 2] (float32).
+    per_col이면 열별 로그 가능도 [len(rows), K, 2, 열]도 함께 돌려준다 (행 합 = 열별 합)."""
     model.eval()
     dev = data.tok.device
     gen = torch.Generator(device=dev).manual_seed(seed)
     R = max(1, p.get("score_batch", 1024) // (2 * K))
+    C = data.tok.shape[1]
     out = np.zeros((len(rows), K, 2), np.float32)
+    cols_out = np.zeros((len(rows), K, 2, C), np.float32) if per_col else None
     vocab = data_vocab()
     for s in range(0, len(rows), R):
         sel = rows[s:s + R]
@@ -262,16 +276,24 @@ def score(model, data, rows, K, p, seed):
         tgtK = tgt.repeat_interleave(K, 0)
         segK = seglen.repeat_interleave(K, 0)
         g_state = gen.get_state()
-        res = []
+        res, resc = [], []
         for lab in (0, 1):
             gen.set_state(g_state)
             labs = torch.full((n * K,), lab, device=dev)
-            ids, attn, tg = assemble(tokK, tgtK, segK, labs, vocab, gen)
-            with torch.autocast("cuda", dtype=torch.bfloat16, enabled=dev.type == "cuda"):
-                ll, _ = model(ids, attn, tg)
+            if per_col:
+                ids, attn, tg, col = assemble(tokK, tgtK, segK, labs, vocab, gen, with_col=True)
+                with torch.autocast("cuda", dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+                    ll, _, per = model(ids, attn, tg, col, C)
+                resc.append(per.view(n, K, C))
+            else:
+                ids, attn, tg = assemble(tokK, tgtK, segK, labs, vocab, gen)
+                with torch.autocast("cuda", dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+                    ll, _ = model(ids, attn, tg)
             res.append(ll.view(n, K))
         out[s:s + n] = torch.stack(res, -1).cpu().numpy()
-    return out
+        if per_col:
+            cols_out[s:s + n] = torch.stack(resc, 2).cpu().numpy()
+    return (out, cols_out) if per_col else out
 
 
 def logodds(lp, prior):
@@ -393,8 +415,11 @@ def main(config_path, bench=False):
 
         pk = dict(p, seed=p["seed"] + k)
         train_stage(model, data, fit, y[fit], p["epochs"], pk, gen, log, f"fold {k}", on_epoch)
-        lp_v = score(model, data, val, p["orders_valid"], p, 100 + k)
-        lp_t = score(model, data, rows_te, p["orders_test"], p, 200 + k)
+        torch.save(model.state_dict(), exp_dir / "ckpt" / f"fold{k}.pt")  # 다시 학습하지 않고 점수를 다시 매길 수 있게
+        lp_v, lc_v = score(model, data, val, p["orders_valid"], p, 100 + k, per_col=True)
+        lp_t, lc_t = score(model, data, rows_te, p["orders_test"], p, 200 + k, per_col=True)
+        np.save(exp_dir / f"lpcol_valid_f{k}.npy", lc_v)  # [행, 순서, 라벨, 열] 열별 로그 가능도 (열 순서는 config 아닌 train.csv 열 순서)
+        np.save(exp_dir / f"lpcol_test_f{k}.npy", lc_t)
         np.save(fv, lp_v)
         np.save(ft, lp_t)
         z = logodds(lp_v, prior)
