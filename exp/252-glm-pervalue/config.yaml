@@ -1,0 +1,10 @@
+exp_id: 252-glm-pervalue
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 값·자릿수·GPT-2 토큰 키 84개 + 비가산 조합 키(바깥 fold 학습 행의 G 검정으로 고름) + 필드 사이 공유 소수 토큰 사기율로 만든 GLM 두 판
+# (src/glm_boost.py, megayak 공개 노트북 v17의 glm_gen·glm_cnt를 우리 규칙으로). 우리 GLM 시작점(206/glm 0.94959)보다 나은 시작점을 만들려는 것이다.
+# glm_cnt는 키마다 train+test 값 빈도의 log를 더한다. LR은 수렴할 때까지 푼다(newton-cholesky, tol 1e-7)라 멈춤 시점을 고르지 않는다
+es_holdout: 0.1
+members: [glm, glm_cnt]
+smooth: 20
+C: 0.3

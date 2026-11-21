@@ -1,0 +1,38 @@
+{
+  "exp_id": "253-glm-boost-pervalue/boost_c",
+  "oof_auc": 0.951,
+  "fold_auc": [
+    0.9499,
+    0.95129,
+    0.95551,
+    0.95195,
+    0.94647
+  ],
+  "fold_std": 0.00293,
+  "oof_logloss": 0.044048,
+  "minutes": 17.8,
+  "iters": [
+    1484,
+    1626,
+    4058,
+    1822,
+    2427
+  ],
+  "glm_start_auc": [
+    0.9494,
+    0.95092,
+    0.95567,
+    0.95149,
+    0.94636
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "metric": "logloss"
+  },
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.951
+    }
+  ]
+}

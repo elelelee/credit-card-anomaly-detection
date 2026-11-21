@@ -1,0 +1,14 @@
+{
+  "exp_id": "252-glm-pervalue/glm_cnt",
+  "oof_auc": 0.95082,
+  "fold_auc": [
+    0.94961,
+    0.95105,
+    0.95576,
+    0.95153,
+    0.94627
+  ],
+  "fold_std": 0.00307,
+  "oof_logloss": 0.044165,
+  "minutes": 4.9
+}

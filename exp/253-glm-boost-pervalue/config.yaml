@@ -1,0 +1,13 @@
+exp_id: 253-glm-boost-pervalue
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 252의 GLM에서 시작하는 LightGBM(잎 4, lr 0.02, init_score = GLM logit) 셋 (src/glm_boost.py, megayak 공개 노트북 v17의
+# glm_boost·glm_boost_c·glm_boost_raw를 우리 규칙으로). 공개 쪽은 채점 fold로 멈췄다. 여기서는 학습 행의 10% holdout logloss로 멈추고,
+# 시작점 GLM도 나머지 90%로만 다시 맞춘 것을 쓴다(nested). boost: glm에서, 원본 30열 + TE 전부(조합 키 포함) + 키 빈도.
+# boost_c: glm_cnt에서, 같은 입력. boost_raw: glm_cnt에서, 원본 30열 + 수치 값 빈도 + 키 빈도
+es_holdout: 0.1
+members: [boost, boost_c, boost_raw]
+smooth: 20
+C: 0.3
+n_jobs: 12
+early_stopping_rounds: 300
