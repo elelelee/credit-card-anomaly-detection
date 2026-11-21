@@ -199,8 +199,13 @@ class Data:
 # ---------------------------------------------------------------- 학습·점수
 
 
-def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=None):
-    """rows(Data 안의 행 번호)·labels로 epochs만큼 학습한다. 학습률은 warmup 후 선형 감쇠."""
+def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=None, resume=None, extra=None):
+    """rows(Data 안의 행 번호)·labels로 epochs만큼 학습한다. 학습률은 warmup 후 선형 감쇠.
+
+    resume(경로)를 주면 ckpt_every step마다 모델·옵티마이저·스케줄러·난수 상태와 extra(dict, 곡선 기록 등)를 저장하고,
+    그 파일이 있으면 그 지점부터 이어 간다. epoch 순서는 epoch 시작 때의 난수 상태로 다시 만들어 같은 batch부터 잇는다.
+    CUDA 할당 오류로 두 번 멈춘 뒤(2026-11-22, 넓은 풀 probe와 RAM이 겹친 때) 넣었다. 끝나면 파일을 지운다.
+    """
     dev = data.tok.device
     bs = p["batch_size"]
     steps_per_epoch = math.ceil(len(rows) / bs)
@@ -214,12 +219,27 @@ def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=No
     step, t0 = 0, time.time()
     hist = []
     n_epochs = math.ceil(epochs)
+    ep0, b0, tot_loss, tot_tok = 0, 0, 0.0, 0
+    every = int(p.get("ckpt_every", 3000))
+    if resume is not None and Path(resume).exists():
+        ck = torch.load(resume, map_location=dev, weights_only=False)
+        model.load_state_dict(ck["model"])
+        opt.load_state_dict(ck["opt"])
+        sched.load_state_dict(ck["sched"])
+        rng.bit_generator.state = ck["rng_epoch"]
+        gen.set_state(ck["gen"].cpu())
+        ep0, b0, step, hist, (tot_loss, tot_tok) = ck["ep"], ck["b"], ck["step"], ck["hist"], ck["tot"]
+        if extra is not None:
+            extra.update(ck["extra"])
+        log(f"[{tag}] 이어 감: epoch {ep0 + 1}, batch {b0}, step {step}/{total}")
     model.train()
-    for ep in range(n_epochs):
+    for ep in range(ep0, n_epochs):
+        rng_epoch = rng.bit_generator.state
         order = rng.permutation(len(rows))
-        n_steps = min(steps_per_epoch, total - step)
-        tot_loss, tot_tok = 0.0, 0
-        for b in range(n_steps):
+        n_steps = min(steps_per_epoch, total - (step - b0 if ep == ep0 else step))
+        if ep != ep0:
+            tot_loss, tot_tok = 0.0, 0
+        for b in range(b0 if ep == ep0 else 0, n_steps):
             sel = order[b * bs:(b + 1) * bs]
             tok, tgt, seglen = data.batch(rows[sel])
             ids, attn, tg = assemble(tok, tgt, seglen, lab_all[torch.as_tensor(sel, device=dev)], data_vocab(), gen)
@@ -237,14 +257,26 @@ def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=No
             if step % 2000 == 0:
                 el = time.time() - t0
                 log(f"[{tag}] step {step}/{total} loss/token {tot_loss / max(1, tot_tok):.4f} "
-                    f"{el / 60:.1f}분, 남은 {el / step * (total - step) / 60:.1f}분")
+                    f"{el / 60:.1f}분, 남은 {el / max(1, step) * (total - step) / 60:.1f}분")
+            if resume is not None and step % every == 0 and step < total:
+                torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                            "rng_epoch": rng_epoch, "gen": gen.get_state(), "ep": ep, "b": b + 1, "step": step,
+                            "hist": hist, "tot": (tot_loss, tot_tok), "extra": dict(extra or {})}, str(resume) + ".tmp")
+                Path(str(resume) + ".tmp").replace(resume)
         hist.append(tot_loss / max(1, tot_tok))
         log(f"[{tag}] epoch {ep + 1}/{n_epochs} loss/token {hist[-1]:.4f} ({(time.time() - t0) / 60:.1f}분)")
         if on_epoch is not None:
             on_epoch(ep + 1, hist[-1])
             model.train()
+        if resume is not None and step < total:  # epoch 경계: 다음 epoch 처음부터 잇는다
+            torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                        "rng_epoch": rng.bit_generator.state, "gen": gen.get_state(), "ep": ep + 1, "b": 0,
+                        "step": step, "hist": hist, "tot": (0.0, 0), "extra": dict(extra or {})}, str(resume) + ".tmp")
+            Path(str(resume) + ".tmp").replace(resume)
         if step >= total:
             break
+    if resume is not None and Path(resume).exists():
+        Path(resume).unlink()
     return hist
 
 
@@ -382,7 +414,8 @@ def main(config_path, bench=False):
             log("replica: 저장된 가중치를 읽음")
         else:
             t0 = time.time()
-            train_stage(model, data, rows_og, y_og, p["replica_epochs"], p, gen, log, "replica")
+            train_stage(model, data, rows_og, y_og, p["replica_epochs"], p, gen, log, "replica",
+                        resume=exp_dir / "ckpt" / "resume_replica.pt")
             torch.save(model.state_dict(), rep_path)
             log(f"replica: {(time.time() - t0) / 60:.1f}분")
     init_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
@@ -414,8 +447,16 @@ def main(config_path, bench=False):
             log(f"[fold {k}] epoch {ep} 기록용 표본 AUC 검증 {hist['valid_auc'][-1]:.5f} · 학습 {hist['train_auc'][-1]:.5f}")
 
         pk = dict(p, seed=p["seed"] + k)
-        train_stage(model, data, fit, y[fit], p["epochs"], pk, gen, log, f"fold {k}", on_epoch)
-        torch.save(model.state_dict(), exp_dir / "ckpt" / f"fold{k}.pt")  # 다시 학습하지 않고 점수를 다시 매길 수 있게
+        fold_ck, hist_path = exp_dir / "ckpt" / f"fold{k}.pt", exp_dir / f"hist_f{k}.json"
+        if fold_ck.exists() and hist_path.exists():  # 학습은 끝났고 점수 단계에서 멈춘 경우
+            model.load_state_dict(torch.load(fold_ck, map_location=dev))
+            hist = json.loads(hist_path.read_text(encoding="utf-8"))
+            log(f"fold {k}: 학습된 가중치를 읽어 점수만 매김")
+        else:
+            train_stage(model, data, fit, y[fit], p["epochs"], pk, gen, log, f"fold {k}", on_epoch,
+                        resume=exp_dir / "ckpt" / f"resume_f{k}.pt", extra=hist)
+            torch.save(model.state_dict(), fold_ck)  # 다시 학습하지 않고 점수를 다시 매길 수 있게
+            hist_path.write_text(json.dumps(hist), encoding="utf-8")
         lp_v, lc_v = score(model, data, val, p["orders_valid"], p, 100 + k, per_col=True)
         lp_t, lc_t = score(model, data, rows_te, p["orders_test"], p, 200 + k, per_col=True)
         np.save(exp_dir / f"lpcol_valid_f{k}.npy", lc_v)  # [행, 순서, 라벨, 열] 열별 로그 가능도 (열 순서는 config 아닌 train.csv 열 순서)
