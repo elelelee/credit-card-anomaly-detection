@@ -1,0 +1,18 @@
+exp_id: 263-glm-mlp-pervalue
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 252의 GLM에서 시작하는 MLP 두 판 (src/glm_boost.py 멤버 mlp·mlp_c, GPU). 출력 = GLM logit + MLP(x), 마지막 층을 0으로 시작.
+# 입력은 logit(TE)·키 값 빈도 log·bool/범주 원-핫·원본 수치 13개(학습 행으로 표준화). 공개 gpjbank gbn_bag5_w512(GLM 시작 MLP) 0.95122가 근거다.
+# 트리(253)와 다른 계열이 같은 시작점 위에서 다르게 틀리는지 보려는 것이다. 멈춤은 학습 행 10% holdout logloss(nested), 시작점 GLM도 나머지 90%로 맞춘다
+es_holdout: 0.1
+members: [mlp, mlp_c]
+smooth: 20
+C: 0.3
+mlp:
+  width: 512
+  dropout: 0.1
+  lr: 0.001
+  weight_decay: 0.0001
+  batch_size: 4096
+  max_epochs: 30
+  patience: 3

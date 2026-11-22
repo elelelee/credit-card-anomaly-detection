@@ -21,6 +21,8 @@ target encoding: m-추정(평활 smooth, 기본 20). 바깥 fold의 학습 행�
 - boost_raw: glm_cnt에서 시작, 입력은 원본 30열 + 원본 수치 13개의 값 빈도 + 키 빈도
 - boost_xgb: glm에서 시작하는 깊이 2 XGBoost(CPU, base_margin), 입력은 boost와 같다
 - lgb_te: 시작 없는 잎 4개 LightGBM(lr 0.03), 입력은 원본 30열 + 기본 키 84개의 TE와 값 빈도
+- mlp / mlp_c: glm / glm_cnt의 logit에서 시작하는 MLP(GPU, 출력 = GLM logit + MLP(x), 마지막 층 0으로 시작). 입력은 logit(TE) +
+  키 값 빈도 log + bool·범주 원-핫 + 원본 수치 13개, 학습 행으로 표준화. epoch는 holdout logloss로 고른다(config mlp: width·dropout·lr 등)
 config refit: true면 트리 멤버를 holdout으로 정한 트리 수 ÷(1 − es_holdout)개로 학습 행 전체에 다시 학습하고(시작점 GLM도 학습 행
 전체로), 검증·test 예측은 그 모델로 낸다(train.py의 refit과 같은 방식). test 예측은 fold 모델 5개의 평균이다(확률). config seeds(개수만 쓴다): seed i마다 안쪽 TE 분할·holdout 분할·LightGBM 난수를
 바꿔 확률을 평균한다(OOF·test 모두). seed 0은 seeds를 주지 않았을 때와 같다. 산출물: exp/<exp_id>/<멤버>/{oof.npy, pred.npy, metrics.json}, 부스팅은 curves.npz·curves.png도,
@@ -312,6 +314,81 @@ def fit_booster_xgb(p, Xf, yf, zf, Xh, yh, zh, seed):
     return m, int(m.best_iteration) + 1, {"valid_0": {"binary_logloss": ev["logloss"], "auc": ev["auc"]}}
 
 
+def nn_view(D, rows, E, jcols, logc):
+    """MLP 입력(표준화 전): logit(TE) + 키 값 빈도 log + bool·범주 원-핫 + 원본 수치 13개."""
+    return np.hstack([lgt(E), logc[rows][:, jcols], D.BASE[rows], D.RAWV[rows][:, :len(NUMS)]]).astype(np.float32)
+
+
+class GlmMLP:
+    """출력 = 시작점 logit + MLP(x). 마지막 층을 0으로 시작해 첫 예측이 시작점과 같다 (공개 gpjbank gbn의 방식)."""
+
+    def __init__(self, d, width, dropout, seed):
+        import torch
+
+        torch.manual_seed(seed)
+        w2 = max(16, width // 2)
+        self.net = torch.nn.Sequential(torch.nn.Linear(d, width), torch.nn.SiLU(), torch.nn.Dropout(dropout),
+                                       torch.nn.Linear(width, w2), torch.nn.SiLU(), torch.nn.Dropout(dropout),
+                                       torch.nn.Linear(w2, 1))
+        torch.nn.init.zeros_(self.net[-1].weight)
+        torch.nn.init.zeros_(self.net[-1].bias)
+        self.dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.net.to(self.dev)
+
+    def margin(self, X, bs=65536):
+        import torch
+
+        self.net.eval()
+        out = []
+        with torch.no_grad():
+            for s in range(0, len(X), bs):
+                out.append(self.net(torch.as_tensor(X[s:s + bs], device=self.dev)).float().cpu().numpy()[:, 0])
+        return np.concatenate(out)
+
+
+def train_mlp(p, Xf, yf, zf, epochs, seed, Xh=None, yh=None, zh=None):
+    """시작점 logit(zf) 위에 MLP를 BCE로 학습한다. Xh가 있으면 epoch마다 holdout logloss를 재고 가장 낮은 epoch의
+    가중치를 남긴다(patience). 반환 (모델, best epoch, 기록)."""
+    import copy
+
+    import torch
+
+    q = p["mlp"]
+    m = GlmMLP(Xf.shape[1], q.get("width", 512), q.get("dropout", 0.1), seed)
+    opt = torch.optim.AdamW(m.net.parameters(), lr=q.get("lr", 1e-3), weight_decay=q.get("weight_decay", 1e-4))
+    X_t = torch.as_tensor(Xf, device=m.dev)
+    y_t = torch.as_tensor(yf.astype(np.float32), device=m.dev)
+    z_t = torch.as_tensor(zf.astype(np.float32), device=m.dev)
+    g = torch.Generator(device=m.dev).manual_seed(seed)
+    bs = q.get("batch_size", 4096)
+    best, best_ep, best_state, bad, rec = np.inf, 0, None, 0, {"valid_logloss": [], "valid_auc": []}
+    for ep in range(1, epochs + 1):
+        m.net.train()
+        perm = torch.randperm(len(Xf), device=m.dev, generator=g)
+        for s in range(0, len(Xf), bs):
+            i = perm[s:s + bs]
+            out = z_t[i] + m.net(X_t[i])[:, 0]
+            loss = torch.nn.functional.binary_cross_entropy_with_logits(out, y_t[i])
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            opt.step()
+        if Xh is None:
+            continue
+        zz = zh + m.margin(Xh)
+        ll = logloss(yh, 1 / (1 + np.exp(-zz)))
+        rec["valid_logloss"].append(ll)
+        rec["valid_auc"].append(competition_metric(yh, zz))
+        if ll < best - 1e-7:
+            best, best_ep, best_state, bad = ll, ep, copy.deepcopy(m.net.state_dict()), 0
+        else:
+            bad += 1
+            if bad >= q.get("patience", 3):
+                break
+    if best_state is not None:
+        m.net.load_state_dict(best_state)
+    return m, (best_ep if Xh is not None else epochs), rec
+
+
 def fit_booster(p, Xf, yf, zf, Xh, yh, zh, seed):
     import lightgbm as lgb
 
@@ -343,18 +420,20 @@ def main(config_path):
                 subsample_freq=1, colsample_bytree=0.5, reg_lambda=1.0, max_bin=255, verbose=-1,
                 n_jobs=int(cfg.get("n_jobs", 12)))
     lgbm.update(lp)
-    bp = dict(lgbm=lgbm, cat_idx=D.cat_idx, early_stopping_rounds=int(cfg.get("early_stopping_rounds", 300)))
+    bp = dict(lgbm=lgbm, cat_idx=D.cat_idx, early_stopping_rounds=int(cfg.get("early_stopping_rounds", 300)),
+              mlp=dict(cfg.get("mlp", {})))
     S = len(cfg.get("seeds", [42]))  # seed i: 안쪽 TE 분할 seed i, holdout 분할·LightGBM 난수도 i마다 다르다. 확률을 평균한다
     oof = {m: np.zeros(ntr) for m in members}  # seed 평균 확률
     oof_seed = {m: np.zeros((S, ntr)) for m in members}
     pred = {m: np.zeros(nte) for m in members}
     info = {m: {"fold_auc": [], "iters": [], "glm_start_auc": []} for m in members}
-    fold_curves = {m: [] for m in members if m in ("boost", "boost_c", "boost_raw", "boost_xgb", "lgb_te")}
+    fold_curves = {m: [] for m in members if m in ("boost", "boost_c", "boost_raw", "boost_xgb", "lgb_te", "mlp", "mlp_c")}
     joint_log = []
     sig = lambda z: 1 / (1 + np.exp(-z))  # noqa: E731
     # 트리 멤버: 이름 → (시작점 GLM 또는 None, 입력 보기, 라이브러리)
     SPEC = {"boost": ("glm", "joint", "lgb"), "boost_c": ("glm_cnt", "joint", "lgb"), "boost_raw": ("glm_cnt", "raw", "lgb"),
-            "boost_xgb": ("glm", "joint", "xgb"), "lgb_te": (None, "base", "lgb")}
+            "boost_xgb": ("glm", "joint", "xgb"), "lgb_te": (None, "base", "lgb"),
+            "mlp": ("glm", "nn", "mlp"), "mlp_c": ("glm_cnt", "nn", "mlp")}
     boosters = [m for m in members if m in SPEC]
     starts = {m: SPEC[m][0] for m in boosters}
     for k in range(K):
@@ -400,6 +479,32 @@ def main(config_path):
                         zf, zh, zb, zt = (np.zeros(len(pos_f)), np.zeros(len(pos_h)), np.zeros(len(b)), np.zeros(nte))
                     else:
                         zf, zh, zb, zt = fz[gname]
+                    if lib == "mlp":  # GPU MLP: 학습 행(fit)으로 표준화, holdout logloss로 epoch를 고른다
+                        from sklearn.preprocessing import StandardScaler as _SS
+
+                        Xa = nn_view(D, a, Ea, jcols, logc)
+                        sc = _SS().fit(Xa[pos_f])
+                        Xa = sc.transform(Xa).astype(np.float32)
+                        Xb = sc.transform(nn_view(D, b, Eb, jcols, logc)).astype(np.float32)
+                        Xt = sc.transform(nn_view(D, test, Et, jcols, logc)).astype(np.float32)
+                        model, it, rec = train_mlp(bp, Xa[pos_f], y[a][pos_f], zf, bp["mlp"].get("max_epochs", 30),
+                                                   seed=42 + k + 1000 * si, Xh=Xa[pos_h], yh=y[a][pos_h], zh=zh)
+                        if refit:  # 학습 행 전체로 같은 epoch 수만큼 처음부터 다시 (시작점은 학습 행 전체 GLM)
+                            za_f, zb, zt = full_z[gname]
+                            model, _, _ = train_mlp(bp, Xa, y[a], za_f, it, seed=42 + k + 1000 * si)
+                        del Xa
+                        ob, ot = zb + model.margin(Xb), zt + model.margin(Xt)
+                        rec = {"valid_0": {"binary_logloss": rec["valid_logloss"], "auc": rec["valid_auc"]}}
+                        oof_seed[m][si, b] = sig(ob)
+                        pred[m] += sig(ot) / (K * S)
+                        info[m]["iters"].append(int(it))
+                        if si == 0:
+                            info[m]["glm_start_auc"].append(round(competition_metric(y[b], zb), 5))
+                            fold_curves[m].append({"valid_logloss": curves_mod._xy(rec["valid_0"]["binary_logloss"]),
+                                                   "valid_auc": curves_mod._xy(rec["valid_0"]["auc"])})
+                        print(f"[{time.time() - t0:5.0f}s] fold {k} seed {si} {m} (시작 {gname}, mlp): GLM "
+                              f"{competition_metric(y[b], zb):.5f} → {competition_metric(y[b], ob):.5f} (epoch {it})", flush=True)
+                        continue
                     Xa = boost_view(D, view, a, Ea, jcols)
                     fit = fit_booster if lib == "lgb" else fit_booster_xgb
                     pm = dict(bp, lgbm=dict(bp["lgbm"], learning_rate=0.03)) if gname is None else bp  # 공개 쪽: 시작 없는 트리는 lr 0.03

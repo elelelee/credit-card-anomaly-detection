@@ -1,0 +1,17 @@
+exp_id: 264-glm-mlp-slow
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 263의 MLP가 2~4 epoch에 멈추고 시작점 GLM보다 낮았다(넘침). 학습률 1e-3 → 2e-4, 폭 512 → 256, dropout 0.1 → 0.3,
+# weight decay 1e-4 → 1e-3, 배치 4096 → 8192, patience 3 → 4로 천천히 배우게 한다 (여러 개를 한 번에 — 넘침을 줄이는 한 방향)
+es_holdout: 0.1
+members: [mlp, mlp_c]
+smooth: 20
+C: 0.3
+mlp:
+  width: 256
+  dropout: 0.3
+  lr: 0.0002
+  weight_decay: 0.001
+  batch_size: 8192
+  max_epochs: 40
+  patience: 4

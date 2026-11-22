@@ -1,0 +1,38 @@
+{
+  "exp_id": "263-glm-mlp-pervalue/mlp_c",
+  "oof_auc": 0.95059,
+  "fold_auc": [
+    0.94932,
+    0.95097,
+    0.95565,
+    0.95138,
+    0.94601
+  ],
+  "fold_std": 0.00313,
+  "oof_logloss": 0.044246,
+  "minutes": 7.2,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95059
+    }
+  ],
+  "iters": [
+    4,
+    3,
+    4,
+    2,
+    4
+  ],
+  "glm_start_auc": [
+    0.9494,
+    0.95092,
+    0.95567,
+    0.95149,
+    0.94636
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "metric": "logloss"
+  }
+}
