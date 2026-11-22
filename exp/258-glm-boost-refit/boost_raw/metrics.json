@@ -1,0 +1,38 @@
+{
+  "exp_id": "258-glm-boost-refit/boost_raw",
+  "oof_auc": 0.95109,
+  "fold_auc": [
+    0.94989,
+    0.95131,
+    0.9559,
+    0.9517,
+    0.94674
+  ],
+  "fold_std": 0.00296,
+  "oof_logloss": 0.044043,
+  "minutes": 32.1,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95109
+    }
+  ],
+  "iters": [
+    484,
+    506,
+    1534,
+    999,
+    956
+  ],
+  "glm_start_auc": [
+    0.94961,
+    0.95105,
+    0.95576,
+    0.95153,
+    0.94627
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "metric": "logloss"
+  }
+}

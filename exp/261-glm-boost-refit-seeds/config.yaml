@@ -1,0 +1,13 @@
+exp_id: 261-glm-boost-refit-seeds
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 258(refit)과 256(seed 3개 평균)을 합친 판: 부스팅 셋을 seed 3개로, 각 seed마다 학습 fold 전체 refit. 확률 평균.
+# 258·256이 각각 대조(253)보다 나은지 확인한 뒤 돌린다
+es_holdout: 0.1
+members: [boost, boost_c, boost_raw]
+refit: true
+seeds: [0, 1, 2]
+smooth: 20
+C: 0.3
+n_jobs: 8
+early_stopping_rounds: 300
