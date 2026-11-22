@@ -1,0 +1,84 @@
+{
+  "exp_id": "292-stack-probe-glm-fe",
+  "base": "274-stack-own-publm",
+  "runs": {
+    "base@l1c_rs0": {
+      "oof_auc": 0.95182
+    },
+    "base@nr": {
+      "oof_auc": 0.95143
+    },
+    "glmfe@l1c_rs0": {
+      "oof_auc": 0.95182,
+      "vs_base": -0.0,
+      "vs_base_fold": [
+        2e-05,
+        -3e-05,
+        -1e-05,
+        -0.0,
+        2e-05
+      ],
+      "vs_base_up": 2
+    },
+    "glmfe@nr": {
+      "oof_auc": 0.95146,
+      "vs_base": 3e-05,
+      "vs_base_fold": [
+        0.00015,
+        5e-05,
+        -3e-05,
+        4e-05,
+        -0.0
+      ],
+      "vs_base_up": 3
+    },
+    "boostfe@l1c_rs0": {
+      "oof_auc": 0.95184,
+      "vs_base": 2e-05,
+      "vs_base_fold": [
+        8e-05,
+        3e-05,
+        -4e-05,
+        3e-05,
+        2e-05
+      ],
+      "vs_base_up": 4
+    },
+    "boostfe@nr": {
+      "oof_auc": 0.95149,
+      "vs_base": 6e-05,
+      "vs_base_fold": [
+        9e-05,
+        4e-05,
+        -6e-05,
+        0.00011,
+        0.00011
+      ],
+      "vs_base_up": 4
+    },
+    "glmswap@l1c_rs0": {
+      "oof_auc": 0.95182,
+      "vs_base": -0.0,
+      "vs_base_fold": [
+        1e-05,
+        0.0,
+        -2e-05,
+        0.0,
+        -1e-05
+      ],
+      "vs_base_up": 3
+    },
+    "glmswap@nr": {
+      "oof_auc": 0.95147,
+      "vs_base": 4e-05,
+      "vs_base_fold": [
+        7e-05,
+        5e-05,
+        -3e-05,
+        3e-05,
+        6e-05
+      ],
+      "vs_base_up": 4
+    }
+  }
+}
