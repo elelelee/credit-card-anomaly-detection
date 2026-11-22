@@ -1,0 +1,108 @@
+{
+  "exp_id": "259-stack-probe-own-pervalue2",
+  "base": "255-stack-own-pervalue",
+  "runs": {
+    "base@l1c_rs0": {
+      "oof_auc": 0.95124
+    },
+    "base@nr": {
+      "oof_auc": 0.95082
+    },
+    "seeds@l1c_rs0": {
+      "oof_auc": 0.95129,
+      "vs_base": 6e-05,
+      "vs_base_fold": [
+        9e-05,
+        -6e-05,
+        6e-05,
+        0.0001,
+        7e-05
+      ],
+      "vs_base_up": 4
+    },
+    "seeds@nr": {
+      "oof_auc": 0.95085,
+      "vs_base": 3e-05,
+      "vs_base_fold": [
+        8e-05,
+        -2e-05,
+        8e-05,
+        0.00013,
+        -5e-05
+      ],
+      "vs_base_up": 3
+    },
+    "xgb@l1c_rs0": {
+      "oof_auc": 0.95125,
+      "vs_base": 1e-05,
+      "vs_base_fold": [
+        3e-05,
+        -3e-05,
+        2e-05,
+        1e-05,
+        1e-05
+      ],
+      "vs_base_up": 4
+    },
+    "xgb@nr": {
+      "oof_auc": 0.95083,
+      "vs_base": 1e-05,
+      "vs_base_fold": [
+        -0.0001,
+        3e-05,
+        8e-05,
+        0.00015,
+        -1e-05
+      ],
+      "vs_base_up": 3
+    },
+    "lgbte@l1c_rs0": {
+      "oof_auc": 0.95124,
+      "vs_base": 1e-05,
+      "vs_base_fold": [
+        5e-05,
+        1e-05,
+        1e-05,
+        6e-05,
+        -9e-05
+      ],
+      "vs_base_up": 4
+    },
+    "lgbte@nr": {
+      "oof_auc": 0.95085,
+      "vs_base": 3e-05,
+      "vs_base_fold": [
+        -8e-05,
+        0.00011,
+        0.00012,
+        0.0002,
+        -0.00011
+      ],
+      "vs_base_up": 3
+    },
+    "refit@l1c_rs0": {
+      "oof_auc": 0.95132,
+      "vs_base": 8e-05,
+      "vs_base_fold": [
+        0.00018,
+        2e-05,
+        0.00012,
+        9e-05,
+        -2e-05
+      ],
+      "vs_base_up": 4
+    },
+    "refit@nr": {
+      "oof_auc": 0.95084,
+      "vs_base": 2e-05,
+      "vs_base_fold": [
+        0.00018,
+        0.0,
+        0.00017,
+        4e-05,
+        -0.00016
+      ],
+      "vs_base_up": 4
+    }
+  }
+}
