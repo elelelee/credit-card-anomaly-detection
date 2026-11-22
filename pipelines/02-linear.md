@@ -22,8 +22,8 @@ GBDT와 예측이 덜 겹치는 모델을 확보해 앙상블에 다양성을 �
 
 ## 현재 상태
 
-- best: `052-lr-fe-keep` (채택) — `020-lr-base` (기준)와 fold별로 엇갈리는 차이다
-- 줄기: `052-lr-fe-keep` (고정: 이 파이프라인의 best. `01-gbdt`의 작업 머리 `167-stack-meta-reg-nested`와 채택 구조 `132-stack-meta-reg`의 멤버로 쓰인다. 멈춤 시점을 고르지 않는 모델이라 nested 판이 따로 없다)
+- best: `252-glm-pervalue` `glm_cnt` (진행중(멤버)) — 값·자릿수·GPT-2 토큰 키 84개 + 비가산 조합 키 + 공유 소수 토큰 사기율 + 키 값 빈도의 LR(`src/glm_boost.py`, megayak 공개 노트북의 레시피). `01-gbdt`의 GLM 시작 LightGBM `253`의 시작점이기도 하다. 채택된 best는 `052-lr-fe-keep` (채택) — `020-lr-base` (기준)와 fold별로 엇갈리는 차이다
+- 줄기: `252-glm-pervalue` (고정: GLM 두 판 `glm`·`glm_cnt`. `01-gbdt`의 외부 예측 없는 작업 머리 `255`의 멤버이고, seed 평균판은 `256`에 있다), `052-lr-fe-keep` (고정: 이 파이프라인의 채택된 best. `01-gbdt`의 작업 머리 `167-stack-meta-reg-nested`와 채택 구조 `132-stack-meta-reg`의 멤버로 쓰인다. 멈춤 시점을 고르지 않는 모델이라 nested 판이 따로 없다)
 - 변동폭: 0 — lbfgs가 결정적이라 seed 반복이 같은 결과를 낸다. 실험 비교는 fold별 짝 비교로 하고, 앙상블 수준의 비교는 `01-gbdt`의 변동폭을 쓴다
 
 ## 다음 후보
