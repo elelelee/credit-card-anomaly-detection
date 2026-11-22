@@ -1,0 +1,38 @@
+{
+  "exp_id": "257-glm-boost-xgb-plain/lgb_te",
+  "oof_auc": 0.95046,
+  "fold_auc": [
+    0.94956,
+    0.95105,
+    0.95513,
+    0.9518,
+    0.94505
+  ],
+  "fold_std": 0.00329,
+  "oof_logloss": 0.044318,
+  "minutes": 23.3,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95046
+    }
+  ],
+  "iters": [
+    2610,
+    2121,
+    3794,
+    2898,
+    3170
+  ],
+  "glm_start_auc": [
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "metric": "logloss"
+  }
+}

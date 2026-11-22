@@ -308,3 +308,18 @@
 - 해석: 세 판 모두 오른다(+0.00010~+0.00016, 4/5~5/5, logloss 4/5~5/5). `213`(이전 GLM 시작 XGBoost의 refit, +0.00007)보다 조금 크다. 크기는 seed 평균(`256`, +0.00006~+0.00017)과 비슷하다.
   - 두 방법은 서로 다른 몫이다(하나는 학습 행 수, 하나는 분할 흔들림의 평균). 그래서 둘을 합친 판(`261`, refit × seed 3개)을 돌린다.
   - 세 신호(`boost`): 개선폭은 변동폭(0.00014)보다 조금 작고, 일관성 5/5, fold std 0.00303 → 0.00306으로 같다. 판정을 가르는 데 부족한 것: 스택 기여 — `259`
+
+## `257-glm-boost-xgb-plain` — 252·253과 같은 키·인코딩으로 트리 멤버 둘: GLM에서 시작하는 깊이 2 XGBoost, 시작 없는 잎 4개 LightGBM · 진행중(멤버)
+
+- 파이프라인: `01-gbdt`
+- 대조: `253-glm-boost-pervalue/boost` (OOF AUC 0.95112, 진행중(멤버) — 같은 시작점·입력의 LightGBM). `boost_xgb`는 우리 이전 GLM 시작 XGBoost `215`(0.95034, 채택)와도 비교한다
+- 바꾼 것: `src/glm_boost.py`에 멤버 둘을 새로 넣음. `boost_xgb` — 253 boost의 LightGBM을 깊이 2 XGBoost(CPU hist, lr 0.02, colsample 0.5, subsample 0.8, min_child_weight 5, λ 1, base_margin = glm logit)로. `lgb_te` — GLM 시작 없는 잎 4개 LightGBM(lr 0.03), 입력은 원본 30열 + 기본 키 84개의 TE·값 빈도(조합 키 없음 — 공개 쪽은 시작 없는 트리에 조합 키가 손해였다). 멈춤은 253과 같은 nested(학습 행 10% holdout logloss)
+- 조건: folds.csv v1 · seed 0 · CPU 8스레드 · 25분 · exp/257-glm-boost-xgb-plain/config.yaml
+  - 첫 실행은 XGBoost를 base_margin 없이 예측해 모든 행에 base_score(약 −4.07)가 한 번 더 더해졌다(AUC 0.95103으로 같고 OOF logloss 0.087). 고쳐서(`raw_margin`에 base_margin 0) 다시 돌렸다. 첫 실행 로그는 train_bad_margin.log
+- 결과:
+  - `boost_xgb`: OOF AUC 0.95103 · fold별 [0.94992, 0.95121, 0.95571, 0.95198, 0.94638] · fold std 0.00302 · 253 boost 대비 −0.00010, fold별 [−0.00015, −0.00029, +0.00000, −0.00009, +0.00002] (2/5, 같은 fold 1) · `215` 대비 +0.00069 (5/5) · OOF logloss 0.044061 (253 boost 0.044032) · 멈춘 트리 수 [2035, 1350, 2888, 1733, 3364]
+  - `lgb_te`: OOF AUC 0.95046 · fold별 [0.94956, 0.95105, 0.95513, 0.95180, 0.94505] · fold std 0.00329 · 253 boost 대비 −0.00067 (0/5) · OOF logloss 0.044318 · 멈춘 트리 수 [2610, 2121, 3794, 2898, 3170]
+  - 공개 같은 판(채점 fold 멈춤): glm_boost_xgb 0.95132, lgb_te20 0.95069
+  - OOF Spearman: `boost_xgb`–253 boost 0.9980, –255 스택 0.9949 · `lgb_te`–253 boost 0.9861, –255 0.9870, –215 0.9771
+- 가설: 같은 시작점에서 라이브러리만 바꾼 XGBoost는 거의 같은 판이고, 시작 없는 LightGBM은 단독으로 낮지만 GLM 계열과 다르게 틀려 스택에 다른 몫을 줄 수 있다.
+- 해석: `boost_xgb`는 LightGBM 판보다 조금 낮고(2/5) 순위 상관 0.998로 거의 같은 판이다. `lgb_te`는 단독으로 0.0007 낮지만 다른 멤버와의 상관이 낮다(0.986~0.987). 둘의 쓸모는 단독 점수가 아니라 스택 기여로 본다 — `259`
