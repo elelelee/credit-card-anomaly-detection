@@ -1,0 +1,15 @@
+exp_id: 270-stack-probe-own-lm-pairs
+pipeline: 01-gbdt
+# 진단: 262의 멤버 풀(우리 멤버만 71개)에서 LM 하나 다음에 둘째·셋째 LM이 더하는 몫을 공개 LM으로 잰다(진단, 최종 구조에는 넣지 않는다).
+# 둘째 LM의 몫이 크면 우리 LM을 하나 더(246 GPT-2 small 남은 fold) 돌릴 가치가 있다. base 두 줄은 266과 같은 계산이라 옮겨 쓴다
+base: 262-stack-own-pervalue-refit
+meta: lr_pool_l1c
+n_jobs: 2
+runs:
+  - "base@l1c_rs0="
+  - "base@nr="
+  - "megayak@l1c_rs0=+196-public-lm/lm-megayak"
+  - "mega_masaya@nr=+196-public-lm/lm-megayak,+196-public-lm/gpt2-masaya"
+  - "mega_masaya@l1c_rs0=+196-public-lm/lm-megayak,+196-public-lm/gpt2-masaya"
+  - "three@nr=+196-public-lm/lm-megayak,+196-public-lm/gpt2-masaya,+196-public-lm/gpt2-goodpjw-s2026"
+  - "three@l1c_rs0=+196-public-lm/lm-megayak,+196-public-lm/gpt2-masaya,+196-public-lm/gpt2-goodpjw-s2026"
