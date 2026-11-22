@@ -1,0 +1,21 @@
+exp_id: 284-stack-probe-publm-snap
+pipeline: 01-gbdt
+# 진단: 274(262 + 공개 LM 넷, 75개)의 멤버 풀에 lg4의 공개 해법 판(279 snap, 280 원본 prior, 281 radix·radix+max_bin 16000·max_bin 16000)을
+# 하나씩 더한 몫을 메타 하나로 잰다 (276과 같은 방식). 단독으로는 281/bin16k만 lg4보다 올랐다(+0.00013, 4/5). 사용자 요청(2026-11-22)
+# 기준 run(base@l1c_rs0, base@nr)은 같은 풀·같은 메타인 276의 probe.jsonl에서 옮겨 와 다시 돌리지 않는다(결정적이라 값이 같다)
+base: 274-stack-own-publm
+meta: lr_pool_l1c
+n_jobs: 2
+runs:
+  - "base@l1c_rs0="
+  - "base@nr="
+  - "snap@l1c_rs0=+279-xgb-glm-snap"
+  - "snap@nr=+279-xgb-glm-snap"
+  - "snaporig@l1c_rs0=+280-xgb-glm-snaporig"
+  - "snaporig@nr=+280-xgb-glm-snaporig"
+  - "radix@l1c_rs0=+281-xgb-glm-radix/radix"
+  - "radix@nr=+281-xgb-glm-radix/radix"
+  - "radix16k@l1c_rs0=+281-xgb-glm-radix/radix_bin16k"
+  - "radix16k@nr=+281-xgb-glm-radix/radix_bin16k"
+  - "bin16k@l1c_rs0=+281-xgb-glm-radix/bin16k"
+  - "bin16k@nr=+281-xgb-glm-radix/bin16k"
