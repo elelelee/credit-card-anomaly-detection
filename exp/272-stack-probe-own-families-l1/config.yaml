@@ -1,0 +1,26 @@
+exp_id: 272-stack-probe-own-families-l1
+pipeline: 01-gbdt
+# 진단: 268(262의 멤버 풀, 우리 멤버만 71개)의 공개 계열 16개를 L1 메타(l1c_rs0)로 다시 잰다. 268은 nr로만 쟀다.
+# 271에서 megayak 4 epoch RealMLP가 nr −0.00003, L1 +0.00012로 갈렸다 — L1에서만 몫이 나는 계열을 찾는다.
+# base 줄은 270과 같은 계산이라 그 줄을 옮겨 쓴다. 공개 예측이라 최종 구조에는 넣지 않는다
+base: 262-stack-own-pervalue-refit
+meta: lr_pool_l1c
+n_jobs: 1
+runs:
+  - "base@l1c_rs0="
+  - "tabpfn@l1c_rs0=+209-public-wide/sadam-tabpfn-100k"
+  - "ebm@l1c_rs0=+209-public-wide/gpjbank-ebm-i25-bag4"
+  - "gbe@l1c_rs0=+209-public-wide/gpjbank-gbe-bag3"
+  - "gbn@l1c_rs0=+209-public-wide/gpjbank-gbn-bag5-w512"
+  - "digittf@l1c_rs0=+209-public-wide/gpu-gx-digit-transformer"
+  - "rmlpbpe@l1c_rs0=+209-public-wide/weni-weni-realmlp-bpe-v2"
+  - "tabmbpe@l1c_rs0=+209-public-wide/weni-weni-tabm-bpe"
+  - "rmlpte@l1c_rs0=+209-public-wide/gpjbank-realmlp-te"
+  - "busytabm@l1c_rs0=+209-public-wide/busy-tabm"
+  - "glmohk@l1c_rs0=+209-public-wide/gpjbank-glm-ohk2-bag"
+  - "teacher@l1c_rs0=+209-public-wide/mathson-lgb-teacher"
+  - "gxlm@l1c_rs0=+209-public-wide/gpu-gx-target-first-lm"
+  - "masaya@l1c_rs0=+196-public-lm/gpt2-masaya"
+  - "s2026@l1c_rs0=+196-public-lm/gpt2-goodpjw-s2026"
+  - "megayak@l1c_rs0=+196-public-lm/lm-megayak"
+  - "skpstump@l1c_rs0=+209-public-wide/wgues-digit-pair-stump"
