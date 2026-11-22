@@ -1,0 +1,15 @@
+exp_id: 286-glm-boost-fe-colsample
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 282(258 boost + 기존 피처 그룹 14개 321열)에서 이것만 변경: colsample_bytree 0.5 → 0.9.
+# 282가 단독으로 258보다 낮았던(−0.00005) 이유 후보 중 '열이 두 배 넘게 늘어 트리마다 키 TE 열이 덜 뽑힌다'를 가른다. 대조: 282-glm-boost-fe/boost
+es_holdout: 0.1
+members: [boost]
+refit: true
+smooth: 20
+C: 0.3
+n_jobs: 8
+early_stopping_rounds: 300
+feature_groups: [ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+lgbm:
+  colsample_bytree: 0.9
