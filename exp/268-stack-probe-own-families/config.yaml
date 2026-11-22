@@ -1,0 +1,25 @@
+exp_id: 268-stack-probe-own-families
+pipeline: 01-gbdt
+# 진단: 262의 멤버 풀(우리 멤버만 71개)에 계열이 다른 공개 멤버를 하나씩 넣어, 이 풀에 아직 빈자리가 있는 계열을 찾는다.
+# 공개 예측이라 최종 구조에는 넣지 않는다. 몫이 큰 계열을 우리 규칙으로 다시 만들지 정하려는 것이다. 빠른 nr 메타로 먼저 훑는다
+base: 262-stack-own-pervalue-refit
+meta: lr_pool_l1c
+n_jobs: 2
+runs:
+  - "base@nr="
+  - "tabpfn@nr=+209-public-wide/sadam-tabpfn-100k"
+  - "ebm@nr=+209-public-wide/gpjbank-ebm-i25-bag4"
+  - "gbe@nr=+209-public-wide/gpjbank-gbe-bag3"
+  - "gbn@nr=+209-public-wide/gpjbank-gbn-bag5-w512"
+  - "digittf@nr=+209-public-wide/gpu-gx-digit-transformer"
+  - "rmlpbpe@nr=+209-public-wide/weni-weni-realmlp-bpe-v2"
+  - "tabmbpe@nr=+209-public-wide/weni-weni-tabm-bpe"
+  - "rmlpte@nr=+209-public-wide/gpjbank-realmlp-te"
+  - "busytabm@nr=+209-public-wide/busy-tabm"
+  - "glmohk@nr=+209-public-wide/gpjbank-glm-ohk2-bag"
+  - "teacher@nr=+209-public-wide/mathson-lgb-teacher"
+  - "gxlm@nr=+209-public-wide/gpu-gx-target-first-lm"
+  - "masaya@nr=+196-public-lm/gpt2-masaya"
+  - "s2026@nr=+196-public-lm/gpt2-goodpjw-s2026"
+  - "megayak@nr=+196-public-lm/lm-megayak"
+  - "skpstump@nr=+209-public-wide/wgues-digit-pair-stump"
