@@ -1,0 +1,20 @@
+{
+  "exp_id": "287-glm-boost-fe-glm/glm",
+  "oof_auc": 0.95068,
+  "fold_auc": [
+    0.94979,
+    0.9512,
+    0.95521,
+    0.95101,
+    0.94631
+  ],
+  "fold_std": 0.00286,
+  "oof_logloss": 0.044176,
+  "minutes": 13.8,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95068
+    }
+  ]
+}

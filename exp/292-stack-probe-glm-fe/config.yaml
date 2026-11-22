@@ -1,0 +1,17 @@
+exp_id: 292-stack-probe-glm-fe
+pipeline: 01-gbdt
+# 진단: 274(262 + 공개 LM 넷, 75개)의 멤버 풀에서 기존 피처 그룹 14개를 시작점 GLM 설계 행렬에 넣은 판(287)의 몫을 메타 하나로 잰다.
+# 287/glm은 단독으로 252/glm보다 +0.00025(3/5, logloss 5/5)이고 순위 상관 0.989로 기존 GLM과 꽤 다르다. 287/boost는 단독 −0.00022.
+# 더함 둘(glm, boost)과, 같은 자리의 기존 판 256/glm(seed 3개)을 287/glm으로 바꿈을 본다. base 두 줄은 276과 같은 계산이라 옮겨 쓴다
+base: 274-stack-own-publm
+meta: lr_pool_l1c
+n_jobs: 2
+runs:
+  - "base@l1c_rs0="
+  - "base@nr="
+  - "glmfe@l1c_rs0=+287-glm-boost-fe-glm/glm"
+  - "glmfe@nr=+287-glm-boost-fe-glm/glm"
+  - "boostfe@l1c_rs0=+287-glm-boost-fe-glm/boost"
+  - "boostfe@nr=+287-glm-boost-fe-glm/boost"
+  - "glmswap@l1c_rs0=-256-glm-boost-seeds/glm,+287-glm-boost-fe-glm/glm"
+  - "glmswap@nr=-256-glm-boost-seeds/glm,+287-glm-boost-fe-glm/glm"

@@ -1,0 +1,38 @@
+{
+  "exp_id": "286-glm-boost-fe-colsample/boost",
+  "oof_auc": 0.95114,
+  "fold_auc": [
+    0.94997,
+    0.95148,
+    0.95571,
+    0.95203,
+    0.94663
+  ],
+  "fold_std": 0.00295,
+  "oof_logloss": 0.04399,
+  "minutes": 24.9,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95114
+    }
+  ],
+  "iters": [
+    676,
+    756,
+    2954,
+    1117,
+    2227
+  ],
+  "glm_start_auc": [
+    0.94938,
+    0.95065,
+    0.95546,
+    0.95144,
+    0.94537
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "metric": "logloss"
+  }
+}
