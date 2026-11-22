@@ -1,0 +1,15 @@
+exp_id: 282-glm-boost-fe
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 258(253의 부스팅에 학습 fold 전체 refit, seed 하나)의 boost에서 이것만 변경: 트리 입력에 기존 피처 그룹 14개를 붙인다
+# (config feature_groups, src/glm_boost.py → src/features.py add_features). 그룹은 우리 GBDT 멤버 047·206·215가 쓰는 묶음 그대로다.
+# 이번 세션의 GLM 시작 계열(252~267)은 src/features.py를 쓰지 않았다 — 그 FE가 같은 레시피와 한 모델 안에서 몫을 내는지 본다.
+# GLM 설계 행렬(시작점)은 258과 같다. 대조: 258-glm-boost-refit/boost
+es_holdout: 0.1
+members: [boost]
+refit: true
+smooth: 20
+C: 0.3
+n_jobs: 8
+early_stopping_rounds: 300
+feature_groups: [ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]

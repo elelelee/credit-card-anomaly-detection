@@ -1,0 +1,763 @@
+{
+  "exp_id": "282-glm-boost-fe",
+  "members": {
+    "boost": {
+      "oof_auc": 0.95116,
+      "fold_auc": [
+        0.95007,
+        0.95144,
+        0.95584,
+        0.9519,
+        0.9467
+      ],
+      "oof_logloss": 0.043995,
+      "seeds": [
+        {
+          "seed": 0,
+          "oof_auc": 0.95116
+        }
+      ]
+    }
+  },
+  "joint_keys": [
+    {
+      "fold": 0,
+      "kept": [
+        "j_category_risk",
+        "j_foreign_ip",
+        "j_category_amount",
+        "j_txn_velocity",
+        "j_amount_risk",
+        "j_hours_velocity"
+      ],
+      "G_df": {
+        "j_category_risk": [
+          10670.8,
+          5702
+        ],
+        "j_foreign_ip": [
+          1802.9,
+          1
+        ],
+        "j_category_amount": [
+          805.0,
+          98
+        ],
+        "j_txn_velocity": [
+          2062.9,
+          70
+        ],
+        "j_category_age": [
+          814.7,
+          693
+        ],
+        "j_amount_risk": [
+          728.0,
+          81
+        ],
+        "j_hours_velocity": [
+          1871.0,
+          81
+        ],
+        "j_age_risk": [
+          671.2,
+          567
+        ],
+        "j_newmerchant_weekday": [
+          5.4,
+          6
+        ],
+        "j_scam_velocity": [
+          4.3,
+          9
+        ],
+        "j_age_cardage": [
+          2134.7,
+          2531
+        ],
+        "j_hour_weekday": [
+          137.1,
+          138
+        ],
+        "j_txn_age": [
+          530.2,
+          605
+        ]
+      }
+    },
+    {
+      "fold": 1,
+      "kept": [
+        "j_category_risk",
+        "j_foreign_ip",
+        "j_category_amount",
+        "j_txn_velocity",
+        "j_category_age",
+        "j_amount_risk",
+        "j_hours_velocity",
+        "j_age_risk"
+      ],
+      "G_df": {
+        "j_category_risk": [
+          10622.4,
+          5712
+        ],
+        "j_foreign_ip": [
+          1757.5,
+          1
+        ],
+        "j_category_amount": [
+          783.1,
+          99
+        ],
+        "j_txn_velocity": [
+          2083.6,
+          71
+        ],
+        "j_category_age": [
+          869.8,
+          693
+        ],
+        "j_amount_risk": [
+          732.2,
+          81
+        ],
+        "j_hours_velocity": [
+          1861.1,
+          81
+        ],
+        "j_age_risk": [
+          709.4,
+          567
+        ],
+        "j_newmerchant_weekday": [
+          2.9,
+          6
+        ],
+        "j_scam_velocity": [
+          3.3,
+          9
+        ],
+        "j_age_cardage": [
+          2147.3,
+          2539
+        ],
+        "j_hour_weekday": [
+          122.0,
+          138
+        ],
+        "j_txn_age": [
+          540.2,
+          606
+        ]
+      }
+    },
+    {
+      "fold": 2,
+      "kept": [
+        "j_category_risk",
+        "j_foreign_ip",
+        "j_category_amount",
+        "j_txn_velocity",
+        "j_category_age",
+        "j_amount_risk",
+        "j_hours_velocity"
+      ],
+      "G_df": {
+        "j_category_risk": [
+          10709.5,
+          5705
+        ],
+        "j_foreign_ip": [
+          1738.2,
+          1
+        ],
+        "j_category_amount": [
+          780.3,
+          99
+        ],
+        "j_txn_velocity": [
+          2031.5,
+          71
+        ],
+        "j_category_age": [
+          834.3,
+          693
+        ],
+        "j_amount_risk": [
+          716.6,
+          81
+        ],
+        "j_hours_velocity": [
+          1809.5,
+          81
+        ],
+        "j_age_risk": [
+          668.1,
+          567
+        ],
+        "j_newmerchant_weekday": [
+          0.7,
+          6
+        ],
+        "j_scam_velocity": [
+          3.4,
+          9
+        ],
+        "j_age_cardage": [
+          2159.6,
+          2534
+        ],
+        "j_hour_weekday": [
+          114.0,
+          138
+        ],
+        "j_txn_age": [
+          513.3,
+          605
+        ]
+      }
+    },
+    {
+      "fold": 3,
+      "kept": [
+        "j_category_risk",
+        "j_foreign_ip",
+        "j_category_amount",
+        "j_txn_velocity",
+        "j_amount_risk",
+        "j_hours_velocity"
+      ],
+      "G_df": {
+        "j_category_risk": [
+          10518.4,
+          5709
+        ],
+        "j_foreign_ip": [
+          1772.2,
+          1
+        ],
+        "j_category_amount": [
+          798.1,
+          99
+        ],
+        "j_txn_velocity": [
+          2137.0,
+          70
+        ],
+        "j_category_age": [
+          808.8,
+          693
+        ],
+        "j_amount_risk": [
+          723.4,
+          81
+        ],
+        "j_hours_velocity": [
+          1883.7,
+          81
+        ],
+        "j_age_risk": [
+          658.0,
+          567
+        ],
+        "j_newmerchant_weekday": [
+          3.8,
+          6
+        ],
+        "j_scam_velocity": [
+          5.7,
+          9
+        ],
+        "j_age_cardage": [
+          2202.8,
+          2549
+        ],
+        "j_hour_weekday": [
+          126.3,
+          138
+        ],
+        "j_txn_age": [
+          529.3,
+          609
+        ]
+      }
+    },
+    {
+      "fold": 4,
+      "kept": [
+        "j_category_risk",
+        "j_foreign_ip",
+        "j_category_amount",
+        "j_txn_velocity",
+        "j_amount_risk",
+        "j_hours_velocity",
+        "j_age_risk"
+      ],
+      "G_df": {
+        "j_category_risk": [
+          10772.7,
+          5720
+        ],
+        "j_foreign_ip": [
+          1728.3,
+          1
+        ],
+        "j_category_amount": [
+          833.4,
+          98
+        ],
+        "j_txn_velocity": [
+          2056.1,
+          70
+        ],
+        "j_category_age": [
+          787.9,
+          693
+        ],
+        "j_amount_risk": [
+          742.6,
+          81
+        ],
+        "j_hours_velocity": [
+          1814.7,
+          81
+        ],
+        "j_age_risk": [
+          699.8,
+          567
+        ],
+        "j_newmerchant_weekday": [
+          2.2,
+          6
+        ],
+        "j_scam_velocity": [
+          1.4,
+          9
+        ],
+        "j_age_cardage": [
+          2102.0,
+          2525
+        ],
+        "j_hour_weekday": [
+          113.0,
+          138
+        ],
+        "j_txn_age": [
+          524.7,
+          604
+        ]
+      }
+    }
+  ],
+  "keys": [
+    "v_amount_usd",
+    "v_hours_since_last_txn",
+    "v_txn_count_last_24h",
+    "v_distance_from_home_km",
+    "v_card_age_months",
+    "v_customer_age",
+    "v_account_balance_usd",
+    "v_cvv_retry_count",
+    "v_velocity_score",
+    "v_time_of_day_hour",
+    "v_day_of_week",
+    "v_merchant_risk_score",
+    "v_prior_disputes",
+    "v_is_foreign_transaction",
+    "v_is_new_merchant",
+    "v_used_vpn",
+    "v_ip_country_mismatch",
+    "v_billing_shipping_mismatch",
+    "v_is_ai_generated_scam_attempt",
+    "v_merchant_category",
+    "v_card_type",
+    "v_auth_method",
+    "v_channel",
+    "v_device_type",
+    "cents_amount_usd",
+    "int_amount_usd",
+    "ten_amount_usd",
+    "dec_amount_usd",
+    "cents_hours_since_last_txn",
+    "int_hours_since_last_txn",
+    "ten_hours_since_last_txn",
+    "dec_hours_since_last_txn",
+    "cents_distance_from_home_km",
+    "int_distance_from_home_km",
+    "ten_distance_from_home_km",
+    "dec_distance_from_home_km",
+    "cents_account_balance_usd",
+    "int_account_balance_usd",
+    "ten_account_balance_usd",
+    "dec_account_balance_usd",
+    "cents_velocity_score",
+    "int_velocity_score",
+    "ten_velocity_score",
+    "dec_velocity_score",
+    "cents_merchant_risk_score",
+    "int_merchant_risk_score",
+    "ten_merchant_risk_score",
+    "dec_merchant_risk_score",
+    "l1_amount_usd",
+    "l2_amount_usd",
+    "l1_hours_since_last_txn",
+    "l2_hours_since_last_txn",
+    "l1_distance_from_home_km",
+    "l2_distance_from_home_km",
+    "l1_account_balance_usd",
+    "l2_account_balance_usd",
+    "l1_velocity_score",
+    "l2_velocity_score",
+    "l1_merchant_risk_score",
+    "l2_merchant_risk_score",
+    "t1_amount_usd",
+    "t2_amount_usd",
+    "tl_amount_usd",
+    "tn_amount_usd",
+    "t1_hours_since_last_txn",
+    "t2_hours_since_last_txn",
+    "tl_hours_since_last_txn",
+    "tn_hours_since_last_txn",
+    "t1_distance_from_home_km",
+    "t2_distance_from_home_km",
+    "tl_distance_from_home_km",
+    "tn_distance_from_home_km",
+    "t1_account_balance_usd",
+    "t2_account_balance_usd",
+    "tl_account_balance_usd",
+    "tn_account_balance_usd",
+    "t1_velocity_score",
+    "t2_velocity_score",
+    "tl_velocity_score",
+    "tn_velocity_score",
+    "t1_merchant_risk_score",
+    "t2_merchant_risk_score",
+    "tl_merchant_risk_score",
+    "tn_merchant_risk_score"
+  ],
+  "feature_cols": [
+    "amt_to_balance",
+    "amt_per_txn",
+    "dist_per_hour",
+    "txn_per_hour",
+    "card_age_to_customer_age",
+    "velocity_x_merchant_risk",
+    "risk_flag_count",
+    "amount_usd_cnt",
+    "account_balance_usd_cnt",
+    "distance_from_home_km_cnt",
+    "hours_since_last_txn_cnt",
+    "velocity_score_cnt",
+    "merchant_risk_score_cnt",
+    "hours_since_last_txn_dec1",
+    "amount_usd_dec1",
+    "distance_from_home_km_dec1",
+    "account_balance_usd_tens",
+    "amt_dg_m2",
+    "amt_dg_p0",
+    "amt_dg_p1",
+    "amt_dg_p2",
+    "hrs_dg_m2",
+    "hrs_dg_p0",
+    "hrs_dg_p1",
+    "dist_dg_m2",
+    "dist_dg_p0",
+    "dist_dg_p1",
+    "bal_dg_m2",
+    "bal_dg_m1",
+    "bal_dg_p0",
+    "bal_dg_p2",
+    "bal_dg_p3",
+    "bal_dg_p4",
+    "vel_dg_m1",
+    "vel_dg_p0",
+    "vel_dg_p1",
+    "mrisk_dg_m1",
+    "mrisk_dg_p0",
+    "mrisk_dg_p1",
+    "age_dg_p0",
+    "age_dg_p1",
+    "cardage_dg_p0",
+    "cardage_dg_p1",
+    "amt_frac2",
+    "amt_cents0",
+    "amt_whole",
+    "amt_rep",
+    "amt_dgsum",
+    "amt_tz",
+    "hrs_frac2",
+    "hrs_cents0",
+    "hrs_whole",
+    "hrs_rep",
+    "hrs_dgsum",
+    "hrs_tz",
+    "dist_frac2",
+    "dist_cents0",
+    "dist_whole",
+    "dist_rep",
+    "dist_dgsum",
+    "dist_tz",
+    "bal_frac2",
+    "bal_cents0",
+    "bal_whole",
+    "bal_rep",
+    "bal_dgsum",
+    "bal_tz",
+    "bal_int2",
+    "bal_int3",
+    "k4_sum",
+    "k4_max",
+    "k4_min",
+    "k4_nuniq",
+    "k4_eqpairs",
+    "k4_even",
+    "k4_ge5",
+    "cents_sum",
+    "frac_sum",
+    "cents0_cnt",
+    "whole_cnt",
+    "amt_x_bal",
+    "amt_x_dist",
+    "amt_div_dist",
+    "amt_x_hrs",
+    "amt_div_hrs",
+    "amt_x_vel",
+    "amt_div_vel",
+    "amt_x_mrisk",
+    "amt_div_mrisk",
+    "amt_x_txn",
+    "bal_x_dist",
+    "bal_div_dist",
+    "bal_x_hrs",
+    "bal_div_hrs",
+    "bal_x_vel",
+    "bal_div_vel",
+    "bal_x_mrisk",
+    "bal_div_mrisk",
+    "bal_x_txn",
+    "bal_div_txn",
+    "dist_x_hrs",
+    "dist_x_vel",
+    "dist_div_vel",
+    "dist_x_mrisk",
+    "dist_div_mrisk",
+    "dist_x_txn",
+    "dist_div_txn",
+    "hrs_x_vel",
+    "hrs_div_vel",
+    "hrs_x_mrisk",
+    "hrs_div_mrisk",
+    "hrs_x_txn",
+    "vel_div_mrisk",
+    "vel_x_txn",
+    "vel_div_txn",
+    "mrisk_x_txn",
+    "mrisk_div_txn",
+    "cvv_x_amt",
+    "cvv_x_vel",
+    "cvv_x_mrisk",
+    "cvv_x_dist",
+    "cvv_x_txn",
+    "disp_x_amt",
+    "disp_x_vel",
+    "disp_x_mrisk",
+    "disp_x_dist",
+    "disp_x_txn",
+    "bal_minus_amt",
+    "amt_gt_bal",
+    "cvv_plus_disp",
+    "age_at_card_open",
+    "hour_sin",
+    "hour_cos",
+    "dow_sin",
+    "dow_cos",
+    "hourweek",
+    "hourweek_sin",
+    "hourweek_cos",
+    "hour_block6",
+    "is_night",
+    "vel_is0",
+    "mrisk_is0",
+    "mrisk_is100",
+    "hrs_is_min",
+    "amt_is_min",
+    "cvv_pos",
+    "cvv_ge2",
+    "disp_pos",
+    "txn_is0",
+    "boolpat",
+    "cvv_disp",
+    "cvv_boolpat",
+    "boundary_cnt",
+    "cnt_mcat_card",
+    "cnt_mcat_auth",
+    "cnt_mcat_chan",
+    "cnt_mcat_dev",
+    "cnt_card_auth",
+    "cnt_card_chan",
+    "cnt_card_dev",
+    "cnt_auth_chan",
+    "cnt_auth_dev",
+    "cnt_chan_dev",
+    "cnt_mcat_card_auth",
+    "cnt_mcat_card_chan",
+    "cnt_mcat_card_dev",
+    "cnt_mcat_auth_chan",
+    "cnt_mcat_auth_dev",
+    "cnt_mcat_chan_dev",
+    "cnt_card_auth_chan",
+    "cnt_card_auth_dev",
+    "cnt_card_chan_dev",
+    "cnt_auth_chan_dev",
+    "cnt_cat5",
+    "cnt_boolpat",
+    "cnt_hour_dow",
+    "cnt_k4",
+    "cnt_amt_frac2",
+    "cnt_hrs_frac2",
+    "cnt_dist_frac2",
+    "cnt_bal_frac2",
+    "cnt_age_cardage",
+    "cnt_cvv_disp_boolpat",
+    "cnt_q10amt_q10hrs",
+    "cnt_q10amt_q10dist",
+    "cnt_q10amt_q10bal",
+    "cnt_q10amt_q10vel",
+    "cnt_q10amt_q10mrisk",
+    "cnt_q10hrs_q10dist",
+    "cnt_q10hrs_q10bal",
+    "cnt_q10hrs_q10vel",
+    "cnt_q10hrs_q10mrisk",
+    "cnt_q10dist_q10bal",
+    "cnt_q10dist_q10vel",
+    "cnt_q10dist_q10mrisk",
+    "cnt_q10bal_q10vel",
+    "cnt_q10bal_q10mrisk",
+    "cnt_q10vel_q10mrisk",
+    "cnt_xhrs_xdist",
+    "cnt_xvel_xmrisk",
+    "cnt_xvel_txn",
+    "cnt_xmrisk_mcat",
+    "cnt_xamt_mcat",
+    "cnt_mcat_hour",
+    "cnt_card_hour",
+    "cnt_auth_hour",
+    "cnt_chan_hour",
+    "cnt_dev_hour",
+    "gmean_amt_by_mcat",
+    "gz_amt_by_mcat",
+    "gratio_amt_by_mcat",
+    "grank_amt_by_mcat",
+    "gmean_vel_by_txn",
+    "gz_vel_by_txn",
+    "gratio_vel_by_txn",
+    "grank_vel_by_txn",
+    "gmean_mrisk_by_mcat",
+    "gz_mrisk_by_mcat",
+    "gratio_mrisk_by_mcat",
+    "grank_mrisk_by_mcat",
+    "gmean_vel_by_q20_hrs",
+    "gz_vel_by_q20_hrs",
+    "gratio_vel_by_q20_hrs",
+    "grank_vel_by_q20_hrs",
+    "gmean_hrs_by_q20_vel",
+    "gz_hrs_by_q20_vel",
+    "gratio_hrs_by_q20_vel",
+    "grank_hrs_by_q20_vel",
+    "gmean_mrisk_by_q20_amt",
+    "gz_mrisk_by_q20_amt",
+    "gratio_mrisk_by_q20_amt",
+    "grank_mrisk_by_q20_amt",
+    "gmean_amt_by_q20_mrisk",
+    "gz_amt_by_q20_mrisk",
+    "gratio_amt_by_q20_mrisk",
+    "grank_amt_by_q20_mrisk",
+    "gmean_hrs_by_txn",
+    "gz_hrs_by_txn",
+    "gratio_hrs_by_txn",
+    "grank_hrs_by_txn",
+    "pred_vel",
+    "resid_vel",
+    "pred_mrisk",
+    "resid_mrisk",
+    "pred_amt",
+    "resid_amt",
+    "pred_ip_country_mismatch",
+    "resid_ip_country_mismatch",
+    "pred_billing_shipping_mismatch",
+    "resid_billing_shipping_mismatch",
+    "pred_is_ai_generated_scam_attempt",
+    "resid_is_ai_generated_scam_attempt",
+    "pca_0",
+    "pca_1",
+    "pca_2",
+    "pca_3",
+    "pca_4",
+    "pca_5",
+    "mahalanobis",
+    "km_dist_0",
+    "km_dist_1",
+    "km_dist_2",
+    "km_dist_3",
+    "km_dist_4",
+    "km_dist_5",
+    "km_dist_6",
+    "km_dist_7",
+    "km_dist_8",
+    "km_dist_9",
+    "km_dist_10",
+    "km_dist_11",
+    "km_cluster",
+    "km_dist_min",
+    "iso_score",
+    "rk_mean",
+    "rk_max",
+    "rk_min",
+    "rk_std",
+    "rk_top2",
+    "rk_gt90",
+    "rk_gt99",
+    "rk_lt10",
+    "rk_lt01",
+    "rk_risk_gt95",
+    "rk_amt_plus_hrs",
+    "rk_amt_minus_hrs",
+    "rk_amt_plus_dist",
+    "rk_amt_minus_dist",
+    "rk_amt_plus_bal",
+    "rk_amt_minus_bal",
+    "rk_amt_plus_vel",
+    "rk_amt_minus_vel",
+    "rk_amt_plus_mrisk",
+    "rk_amt_minus_mrisk",
+    "rk_hrs_plus_dist",
+    "rk_hrs_minus_dist",
+    "rk_hrs_plus_bal",
+    "rk_hrs_minus_bal",
+    "rk_hrs_plus_vel",
+    "rk_hrs_minus_vel",
+    "rk_hrs_plus_mrisk",
+    "rk_hrs_minus_mrisk",
+    "rk_dist_plus_bal",
+    "rk_dist_minus_bal",
+    "rk_dist_plus_vel",
+    "rk_dist_minus_vel",
+    "rk_dist_plus_mrisk",
+    "rk_dist_minus_mrisk",
+    "rk_bal_plus_vel",
+    "rk_bal_minus_vel",
+    "rk_bal_plus_mrisk",
+    "rk_bal_minus_mrisk",
+    "rk_vel_plus_mrisk",
+    "rk_vel_minus_mrisk",
+    "valcnt_min",
+    "valcnt_unique",
+    "noise_0",
+    "noise_1",
+    "noise_2",
+    "noise_3",
+    "noise_4"
+  ],
+  "minutes": 20.3
+}

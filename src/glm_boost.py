@@ -10,6 +10,8 @@ data/raw/public/kernel__megayak__s6e11-per-value-digit-te-shallow-tree-stack/sou
 - 비가산 조합 키(GLM·부스팅 전용): 공개 노트북이 열 쌍 276개에서 고른 후보 13개 중, 바깥 fold의 학습 행으로 잰 G 통계가
   1.2 × 자유도를 넘는 것만 쓴다(nested — 공개 쪽은 train 전체로 골랐다)
 - config extra_keys: [digits]면 연속형 6개의 자릿수 하나씩(일·십의 자리, 소수 첫째·둘째 자리) 24개 키를 더한다
+- config feature_groups: [ratio, freq, ...]면 src/features.py의 그 피처 그룹(라벨 미사용)을 트리 입력(joint·raw 보기)에 붙인다.
+  GLM 설계 행렬·base 보기·MLP 입력에는 넣지 않는다
 - gen: 소수 토큰의 사기율을 같은 무리의 열끼리 공유한 값(필드 사기율을 그 공유 사기율 쪽으로 당긴다)과 (마지막 정수 토큰, 소수) 키
 target encoding: m-추정(평활 smooth, 기본 20). 바깥 fold의 학습 행은 안쪽 5-fold로, 검증·test 행은 학습 행 전체로 계산한다.
 
@@ -86,7 +88,7 @@ def logloss(y, p):
 class Data:
     """키 행렬(train+test), 키 빈도, 원본 보기, gen 무리를 한 번 만든다. 라벨은 쓰지 않는다."""
 
-    def __init__(self, extra_keys=()):
+    def __init__(self, extra_keys=(), feature_groups=()):
         from tokenizers import Tokenizer
 
         folds = load_folds()
@@ -177,6 +179,24 @@ class Data:
             v = pd.concat([fn(c) for c in mem], ignore_index=True)
             self.GROUPS.append(pd.factorize(v)[0].astype(np.int32).reshape(len(mem), -1).T.copy())
         self.MARKOV = [pd.factorize(lit(c) + "|" + dec(c))[0].astype(np.int32) for c in POOL2]
+        # config feature_groups: src/features.py의 피처 그룹(라벨을 보지 않는다)을 트리 입력(joint·raw 보기) 뒤에 붙인다.
+        # 범주 열은 코드(수치)로 넣는다. 행 순서는 load_features와 같다(folds.csv 순서 train, test id 순서)
+        self.FEAT, self.feat_cols = None, []
+        if feature_groups:
+            from data import load_features
+            from features import add_features
+
+            Xtr, _, _, Xte, cat_cols = load_features("train")
+            raw_cols = set(Xtr.columns)
+            Xtr, Xte, _ = add_features(Xtr, Xte, cat_cols, ["raw"] + list(feature_groups))
+            self.feat_cols = [c for c in Xtr.columns if c not in raw_cols]
+            F = pd.concat([Xtr[self.feat_cols], Xte[self.feat_cols]], ignore_index=True)
+            del Xtr, Xte
+            for c in F.columns:
+                if not pd.api.types.is_numeric_dtype(F[c]):
+                    F[c] = pd.factorize(F[c])[0]
+            self.FEAT = F.to_numpy(np.float32)
+            del F
 
     def joint_keep(self, rows, ratio=1.2):
         """조합 키 후보 중 rows(학습 행)에서 가산 예측과 G 통계가 ratio × 자유도를 넘는 것 (in-sample, 학습 행만)."""
@@ -277,12 +297,13 @@ def design(D, E, G, rows, with_cnt, logc):
 def boost_view(D, view, rows, E, jcols):
     """트리 입력. joint: 원본 30열 + TE(그 fold가 쓰는 키 jcols) + 그 키들의 값 빈도. raw: 원본 30열 + 수치 값 빈도 + 키 빈도.
     base: 원본 30열 + 기본 키 84개의 TE와 값 빈도(조합 키 없음 — 공개 쪽 lgb_te20, 시작 없는 트리에는 조합 키가 손해였다)"""
+    extra = [D.FEAT[rows]] if D.FEAT is not None and view in ("raw", "joint") else []
     if view == "raw":
-        return np.hstack([D.RAWV[rows], D.CNT[rows], D.KCNT[rows]])
+        return np.hstack([D.RAWV[rows], D.CNT[rows], D.KCNT[rows]] + extra)
     if view == "base":
         nb = len(D.base_names)
         return np.hstack([D.RAWV[rows], E[:, :nb], D.KCNT[rows][:, :nb]])
-    return np.hstack([D.RAWV[rows], E, D.KCNT[rows][:, jcols]])
+    return np.hstack([D.RAWV[rows], E, D.KCNT[rows][:, jcols]] + extra)
 
 
 def raw_margin(model, X, it):
@@ -441,12 +462,13 @@ def main(config_path):
     members = cfg["members"]
     smooth, C, hold = float(cfg.get("smooth", 20.0)), float(cfg.get("C", 0.3)), float(cfg["es_holdout"])
     t0 = time.time()
-    D = Data(extra_keys=tuple(cfg.get("extra_keys", [])))
+    D = Data(extra_keys=tuple(cfg.get("extra_keys", [])), feature_groups=tuple(cfg.get("feature_groups", [])))
     y, fold, ntr, nte = D.y, D.fold, D.ntr, D.nte
     K = int(fold.max()) + 1
     nb = len(D.base_names)
     logc = np.log1p(D.KCNT)
-    print(f"[{time.time() - t0:5.0f}s] 키 {nb}개 + 조합 후보 {len(D.joint_names)}개, 원본 보기 {len(D.raw_cols)}열", flush=True)
+    print(f"[{time.time() - t0:5.0f}s] 키 {nb}개 + 조합 후보 {len(D.joint_names)}개, 원본 보기 {len(D.raw_cols)}열, "
+          f"붙인 피처 {len(D.feat_cols)}열", flush=True)
     test = np.arange(ntr, ntr + nte)
     lp = dict(cfg.get("lgbm", {}))
     lgbm = dict(n_estimators=20000, learning_rate=0.02, num_leaves=4, min_child_samples=100, subsample=0.8,
@@ -592,7 +614,8 @@ def main(config_path):
         summary[m] = {k_: met[k_] for k_ in ("oof_auc", "fold_auc", "oof_logloss", "seeds")}
         print(f"{m}: OOF AUC {auc:.5f} · fold {fa} · seed별 {[x['oof_auc'] for x in met['seeds']]}", flush=True)
     (exp_dir / "metrics.json").write_text(json.dumps({"exp_id": cfg["exp_id"], "members": summary, "joint_keys": joint_log,
-                                                      "keys": D.base_names, "minutes": round((time.time() - t0) / 60, 1)},
+                                                      "keys": D.base_names, "feature_cols": D.feat_cols,
+                                                      "minutes": round((time.time() - t0) / 60, 1)},
                                                      ensure_ascii=False, indent=2), encoding="utf-8")
 
 

@@ -1,0 +1,15 @@
+exp_id: 283-stack-probe-glm-boost-fe
+pipeline: 01-gbdt
+# 진단: 274(262 + 공개 LM 넷, 75개)의 멤버 풀에서 GLM 시작 LightGBM에 기존 피처 그룹 14개를 붙인 판(282/boost)의 몫을 메타 하나로 잰다.
+# 더함(add)과, 같은 자리의 기존 판 261/boost(refit × seed 3개)를 바꿈(swap) 둘을 본다. 282는 seed 하나라 swap은 seed 수에서 불리하다.
+# base 두 줄은 276과 같은 계산이라 그 줄을 옮겨 쓴다
+base: 274-stack-own-publm
+meta: lr_pool_l1c
+n_jobs: 2
+runs:
+  - "base@l1c_rs0="
+  - "base@nr="
+  - "fe_add@l1c_rs0=+282-glm-boost-fe/boost"
+  - "fe_add@nr=+282-glm-boost-fe/boost"
+  - "fe_swap@l1c_rs0=-261-glm-boost-refit-seeds/boost,+282-glm-boost-fe/boost"
+  - "fe_swap@nr=-261-glm-boost-refit-seeds/boost,+282-glm-boost-fe/boost"
