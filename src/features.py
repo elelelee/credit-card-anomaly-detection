@@ -1011,6 +1011,63 @@ def _daew(df, cat_cols, width=1024, epochs=30, swap=0.15, n_pc=32, seed=0):
     return _cached("daew_v1", df, build), []
 
 
+def _snap_units(df):
+    """연속형 6개의 snap 값(최소 단위 정수): 원본에 같은 값이 있으면 그 값, 없으면 수치로 가장 가까운 원본 값.
+    같은 거리면 원본 행 순서에서 먼저 나온 값 — 공개 해법(cdeotte/kaggle-playground-solutions s6e3 `snap_features/build.py`)과
+    같은 규칙. 라벨을 보지 않는다. → {컬럼: snap 정수 배열}"""
+    o, _ = _load_orig(df)
+    out = {}
+    for c in CONT:
+        u = _units(df, c)
+        vals, first = np.unique(_units(o, c), return_index=True)   # 정렬된 원본 고유값, 원본에서 처음 나온 행
+        j = np.clip(np.searchsorted(vals, u), 1, len(vals) - 1)
+        d_lo, d_hi = u - vals[j - 1], vals[j] - u                  # 값이 원본 범위 밖이면 한쪽이 음수가 되어 안쪽 끝을 고른다
+        pick_hi = (d_hi < d_lo) | ((d_hi == d_lo) & (first[j] < first[j - 1]))
+        out[c] = np.where(pick_hi, vals[j], vals[j - 1])
+    return out
+
+
+def _snap(df, cat_cols):
+    """snap 피처 (공개 해법 s6e3 Churn 1위): 원본에 없는 합성 값을 가장 가까운 원본 값으로 옮긴 값 snap_<약칭>과
+    그 차이 snapd_<약칭> = snap − 값. 대회 값은 원본 값을 재사용한다(잔고 84.8%, 금액 97.4%가 원본 값과 일치, `EDA.md`).
+    원본에 있는 값이면 snap은 값 그대로, 차이는 0이다."""
+    sn = _snap_units(df)
+    f = {}
+    for c in CONT:
+        k = 100 if c in CENT2 else 10
+        f[f"snap_{S[c]}"] = sn[c] / k
+        f[f"snapd_{S[c]}"] = (sn[c] - _units(df, c)) / k
+    return _frame(f, df.index), []
+
+
+def _snaporig(df, cat_cols):
+    """원본 prior (공개 해법 s6e3): 원본에서 snap 값을 가진 행들의 사기율 — 원본의 groupby(값)[타깃].mean()을 snap 값에 붙인다.
+    평활하지 않는다(공개 해법과 같다). `orig` 그룹의 orig_te_x<약칭>은 정확히 같은 값만 찾아 원본에 없는 값을 NaN으로 두지만,
+    이것은 snap을 거쳐 모든 행이 값을 받는다."""
+    o, yo = _load_orig(df)
+    sn = _snap_units(df)
+    f = {}
+    for c in CONT:
+        rate = pd.DataFrame({"u": _units(o, c), "y": yo}).groupby("u")["y"].mean()
+        f[f"osnap_{S[c]}"] = pd.Series(sn[c]).map(rate).to_numpy()
+    return _frame(f, df.index), []
+
+
+def _radix(df, cat_cols):
+    """radix 키 (공개 해법 s6e3·s6e4·s6e5): snap 값과 범주 코드를 정수 하나로 묶은 수치 열 rdx_<연속형>_<범주> =
+    범주 코드 × (값 수준 수) + snap 값의 순위. 트리가 분기 한 번으로 '이 범주 안에서 값이 어디까지'를 가를 수 있다.
+    공개 해법은 round(100 × snap) + 100,000 × 범주 코드다. 잔고는 1,270만 센트까지라 그대로 곱하면 XGBoost의 float32에서
+    자리가 뭉개지므로, 값 대신 snap 값의 순위(train+test 고유값 기준, 순서가 같아 트리 분기는 같다)를 쓴다. 라벨을 보지 않는다."""
+    sn = _snap_units(df)
+    f = {}
+    for c in CONT:
+        r = np.unique(sn[c], return_inverse=True)[1]
+        n = int(r.max()) + 1
+        for k in CATS:
+            f[f"rdx_{S[c]}_{S[k]}"] = df[k].cat.codes.to_numpy(np.int64) * n + r
+    return _frame(f, df.index), []
+
+
 def _origx(df, cat_cols):
     """`orig` 그룹에서 원본 데이터의 라벨을 쓰지 않는 열만: 값이 원본에 있는가·원본에서의 등장 횟수·대회/원본 밀도 비·원본 행처럼 보이는 정도.
 
@@ -1068,7 +1125,7 @@ GROUPS = {"ratio": _ratio, "freq": _freq, "catcombo": _catcombo, "digit": _digit
           "count": _count, "orig": _orig, "grpstat": _grpstat, "resid": _resid, "unsup": _unsup,
           "rowstat": _rowstat, "noise": _noise, "fourier": _fourier, "emb": _emb,
           "pmi": _pmi, "gap": _gap, "latent": _latent, "resid2": _resid2, "origx": _origx, "daew": _daew,
-          "valcat": _valcat}
+          "valcat": _valcat, "snap": _snap, "snaporig": _snaporig, "radix": _radix}
 CAT_GROUPS = {"catcombo", "valcat"}  # 범주 열을 내는 그룹. 무한대 치환(replace)을 거치지 않는다
 
 
