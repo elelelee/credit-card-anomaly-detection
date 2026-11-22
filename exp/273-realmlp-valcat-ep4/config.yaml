@@ -1,0 +1,42 @@
+exp_id: 273-realmlp-valcat-ep4
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 192(yekenot 공개 RealMLP 구성의 nested 재현, 3 epoch, holdout으로 best epoch)에서 epoch를 3 → 4로 늘리고 마지막 epoch를 쓴다
+# (use_best_epoch: false — 검증 셋으로 아무것도 고르지 않는다). megayak 공개 판(`238`의 mlp4)이 같은 망을 일부러 길게 학습해
+# 단독은 낮아지고 블렌드 몫은 커졌다고 적었다. 271에서 그 공개 예측이 262 풀의 L1 메타에 +0.00012(4/5)를 더했다.
+# 바꾼 것이 둘(epoch 수, 마지막 epoch)이라 192와의 차이는 둘을 합친 것이다
+es_holdout: 0.1
+data: train
+features: [raw, valcat]
+seeds: [42]
+model:
+  type: realmlp
+  params:
+    n_ens: 16
+    n_epochs: 4
+    batch_size: 288
+    use_early_stopping: false
+    use_best_epoch: false
+    val_metric_name: 1-auc_ovr
+    lr: 0.073
+    wd: 0.038
+    sq_mom: 0.988
+    lr_sched: flat_anneal
+    wd_sched: cos_log_15
+    first_layer_lr_factor: 0.25
+    embedding_size: 5
+    max_one_hot_cat_size: 16
+    hidden_sizes: [512, 256, 128]
+    act: silu
+    p_drop: 0.05
+    p_drop_sched: pow5
+    plr_hidden_1: 16
+    plr_hidden_2: 8
+    plr_act_name: gelu
+    plr_lr_factor: 0.1151
+    plr_sigma: 0.75
+    ls_eps: 0.01
+    ls_eps_sched: sqrt_cos
+    add_front_scale: false
+    bias_init_mode: neg-uniform-dynamic-2
+    tfms: [one_hot, median_center, robust_scale, smooth_clip, embedding, l2_normalize]

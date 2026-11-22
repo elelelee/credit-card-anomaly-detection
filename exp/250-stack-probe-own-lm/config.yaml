@@ -1,0 +1,18 @@
+exp_id: 250-stack-probe-own-lm
+pipeline: 01-gbdt
+# 진단: 우리 멤버만의 풀(262, 71개)에 우리 LM(236)을 더한 몫을 메타 하나로 잰다 (268·270과 같은 방식, 외부 예측 없음).
+# 열별 로그 가능도비 24열을 메타 입력에 더한 판(_lmcol)도 함께 본다. base 두 줄은 270과 같은 계산이라 그 줄을 옮겨 쓴다
+# (처음엔 235 기준으로 만들었으나 LM이 끝나기 전에 기준이 262로 바뀌어 돌리기 전에 고쳤다)
+base: 262-stack-own-pervalue-refit
+meta: lr_pool_l1c
+n_jobs: 2
+lmcol: 236-lm-distilgpt2
+runs:
+  - "base@l1c_rs0="
+  - "base@nr="
+  - "lm@l1c_rs0=+236-lm-distilgpt2"
+  - "lm@nr=+236-lm-distilgpt2"
+  - "base@l1c_rs0_lmcol="
+  - "base@nr_lmcol="
+  - "lm@l1c_rs0_lmcol=+236-lm-distilgpt2"
+  - "lm@nr_lmcol=+236-lm-distilgpt2"

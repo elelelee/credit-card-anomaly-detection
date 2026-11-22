@@ -320,6 +320,15 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
             return X.set_axis([str(c) for c in X.columns], axis=1)
 
         params.setdefault("val_metric_name", "cross_entropy")
+        # use_best_epoch: false — 검증 셋으로 best epoch를 고르지 않고 마지막 epoch를 쓴다(공개 megayak RealMLP의 4 epoch판처럼).
+        # pytabkit 생성자는 이 키를 받지 않고 get_config()의 사전에서만 읽으므로, 그 사전에 더하는 하위 클래스로 넘긴다.
+        # 검증 셋은 epoch별 기록에만 쓰인다. es_holdout은 그대로 적는다(학습 행 90%, 점수를 매기는 fold는 넘기지 않는다)
+        cfg_extra = {k: params.pop(k) for k in ("use_best_epoch",) if k in params}
+        Cls = RealMLP_TD_Classifier
+        if cfg_extra:
+            class Cls(RealMLP_TD_Classifier):
+                def get_config(self):
+                    return {**super().get_config(), **cfg_extra}
         if cfg.get("glm") is not None:
             # glm: {C: ...} — pytabkit에는 출력 offset이 없어, GLM 시작 대신 학습 행 GLM logit을 입력 열(glm_logit) 하나로 더한다.
             # 학습 행 값은 in-sample이다(GLM 시작 부스팅의 시작점과 같은 값)
@@ -329,7 +338,7 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
             if out is not None:
                 out["glm_margin"] = (m_va, m_te)
         X_tr, X_va, X_te = _fill_num_nan([X_tr, X_va, X_te], cat_cols)
-        m = RealMLP_TD_Classifier(**params, random_state=seed, device="cuda", verbosity=0)
+        m = Cls(**params, random_state=seed, device="cuda", verbosity=0)
         m.fit(str_cols(X_tr), y_tr, X_val=str_cols(X_va), y_val=y_va, cat_col_names=[str(c) for c in cat_cols])
         stop = m.fit_params_["stop_epoch"][params["val_metric_name"]]
         return (m.predict_proba(str_cols(X_va))[:, 1], m.predict_proba(str_cols(X_te))[:, 1], int(stop), None)
