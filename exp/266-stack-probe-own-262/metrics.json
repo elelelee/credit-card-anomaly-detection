@@ -1,0 +1,60 @@
+{
+  "exp_id": "266-stack-probe-own-262",
+  "base": "262-stack-own-pervalue-refit",
+  "runs": {
+    "base@l1c_rs0": {
+      "oof_auc": 0.95133
+    },
+    "base@nr": {
+      "oof_auc": 0.95088
+    },
+    "cat@l1c_rs0": {
+      "oof_auc": 0.95133,
+      "vs_base": -0.0,
+      "vs_base_fold": [
+        -2e-05,
+        -1e-05,
+        0.0,
+        1e-05,
+        1e-05
+      ],
+      "vs_base_up": 3
+    },
+    "cat@nr": {
+      "oof_auc": 0.95084,
+      "vs_base": -4e-05,
+      "vs_base_fold": [
+        -0.00012,
+        6e-05,
+        -0.00015,
+        0.0,
+        -0.0
+      ],
+      "vs_base_up": 2
+    },
+    "mlpc@l1c_rs0": {
+      "oof_auc": 0.95133,
+      "vs_base": -0.0,
+      "vs_base_fold": [
+        1e-05,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "vs_base_up": 1
+    },
+    "mlpc@nr": {
+      "oof_auc": 0.95085,
+      "vs_base": -3e-05,
+      "vs_base_fold": [
+        -0.00014,
+        0.00012,
+        -0.00018,
+        -3e-05,
+        0.0001
+      ],
+      "vs_base_up": 2
+    }
+  }
+}
