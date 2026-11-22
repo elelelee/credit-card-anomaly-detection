@@ -1,0 +1,9 @@
+exp_id: 269-zone-risk-262
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 211(채택)과 같은 사기 0건 구간 후처리를 외부 예측 없는 스택 262의 출력에 붙인다(src/zone.py): merchant_risk_score가
+# train 사기 최솟값보다 작은 행을 맨 아래로. 경계는 바깥 fold마다 나머지 4개 fold의 사기로 정한다(nested). 외부 예측을 쓰지 않는다
+base: 262-stack-own-pervalue-refit
+zones:
+- col: merchant_risk_score
+  side: low
