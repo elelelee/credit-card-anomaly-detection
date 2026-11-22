@@ -11,7 +11,8 @@ data/raw/public/kernel__megayak__s6e11-per-value-digit-te-shallow-tree-stack/sou
   1.2 × 자유도를 넘는 것만 쓴다(nested — 공개 쪽은 train 전체로 골랐다)
 - config extra_keys: [digits]면 연속형 6개의 자릿수 하나씩(일·십의 자리, 소수 첫째·둘째 자리) 24개 키를 더한다
 - config feature_groups: [ratio, freq, ...]면 src/features.py의 그 피처 그룹(라벨 미사용)을 트리 입력(joint·raw 보기)에 붙인다.
-  GLM 설계 행렬·base 보기·MLP 입력에는 넣지 않는다
+  config feature_into(기본 [tree]): [glm]이면 시작점 GLM의 설계 행렬에만, [tree, glm]이면 둘 다에 넣는다(GLM 쪽은 결측을
+  열 중앙값으로 채우고 양 끝 0.1%를 자른다). base 보기·MLP 입력에는 넣지 않는다
 - gen: 소수 토큰의 사기율을 같은 무리의 열끼리 공유한 값(필드 사기율을 그 공유 사기율 쪽으로 당긴다)과 (마지막 정수 토큰, 소수) 키
 target encoding: m-추정(평활 smooth, 기본 20). 바깥 fold의 학습 행은 안쪽 5-fold로, 검증·test 행은 학습 행 전체로 계산한다.
 
@@ -88,7 +89,7 @@ def logloss(y, p):
 class Data:
     """키 행렬(train+test), 키 빈도, 원본 보기, gen 무리를 한 번 만든다. 라벨은 쓰지 않는다."""
 
-    def __init__(self, extra_keys=(), feature_groups=()):
+    def __init__(self, extra_keys=(), feature_groups=(), feature_into=("tree",)):
         from tokenizers import Tokenizer
 
         folds = load_folds()
@@ -197,6 +198,18 @@ class Data:
                     F[c] = pd.factorize(F[c])[0]
             self.FEAT = F.to_numpy(np.float32)
             del F
+        # feature_into에 glm이 있으면 같은 열을 GLM 설계 행렬에도 넣는다: 결측은 열 중앙값, 양 끝 0.1%는 잘라 LR 표준화가 극단값에
+        # 끌리지 않게 한다(train+test 전체로 정한다 — 라벨 미사용). tree가 없으면 트리 입력에는 붙이지 않는다
+        self.FEAT_GLM = None
+        if self.FEAT is not None and "glm" in feature_into:
+            G = self.FEAT.copy()
+            med = np.nanmedian(G, axis=0)
+            G = np.where(np.isnan(G), med, G)
+            lo, hi = np.nanquantile(G, 0.001, axis=0), np.nanquantile(G, 0.999, axis=0)
+            self.FEAT_GLM = np.nan_to_num(np.clip(G, lo, hi), nan=0.0).astype(np.float32)  # 전부 결측인 열은 0
+            del G
+        if self.FEAT is not None and "tree" not in feature_into:
+            self.FEAT = None
 
     def joint_keep(self, rows, ratio=1.2):
         """조합 키 후보 중 rows(학습 행)에서 가산 예측과 G 통계가 ratio × 자유도를 넘는 것 (in-sample, 학습 행만)."""
@@ -291,6 +304,8 @@ def design(D, E, G, rows, with_cnt, logc):
     parts = [lgt(E), lgt(G), D.BASE[rows]]
     if with_cnt:
         parts.append(logc[rows])
+    if D.FEAT_GLM is not None:
+        parts.append(D.FEAT_GLM[rows])
     return np.hstack(parts)
 
 
@@ -462,7 +477,8 @@ def main(config_path):
     members = cfg["members"]
     smooth, C, hold = float(cfg.get("smooth", 20.0)), float(cfg.get("C", 0.3)), float(cfg["es_holdout"])
     t0 = time.time()
-    D = Data(extra_keys=tuple(cfg.get("extra_keys", [])), feature_groups=tuple(cfg.get("feature_groups", [])))
+    D = Data(extra_keys=tuple(cfg.get("extra_keys", [])), feature_groups=tuple(cfg.get("feature_groups", [])),
+             feature_into=tuple(cfg.get("feature_into", ["tree"])))
     y, fold, ntr, nte = D.y, D.fold, D.ntr, D.nte
     K = int(fold.max()) + 1
     nb = len(D.base_names)

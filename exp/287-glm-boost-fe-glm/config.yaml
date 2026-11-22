@@ -1,0 +1,15 @@
+exp_id: 287-glm-boost-fe-glm
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 258(GLM 시작 LightGBM boost, refit, seed 하나)에서 이것만 변경: 기존 피처 그룹 14개(282와 같은 321열)를 트리가 아니라 시작점 GLM의
+# 설계 행렬에 넣는다(feature_into: [glm], 결측은 열 중앙값, 양 끝 0.1% 자름). 트리 입력은 258과 같다.
+# 282(트리에 넣음)가 단독·멤버 모두 오르지 않아, 넣는 자리를 바꾼다. GLM 멤버(glm)도 함께 내 시작점 자체의 변화를 본다. 대조: 258-glm-boost-refit/boost
+es_holdout: 0.1
+members: [glm, boost]
+refit: true
+smooth: 20
+C: 0.3
+n_jobs: 8
+early_stopping_rounds: 300
+feature_groups: [ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+feature_into: [glm]
