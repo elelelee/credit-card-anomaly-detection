@@ -1,8 +1,10 @@
 exp_id: 246-lm-gpt2
 pipeline: 03-nn
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
-# 236(distilgpt2, 6층)의 사전학습 모델을 GPT-2 small(12층, 124M)로. 행 형식·replica·학습률 일정·점수 방식은 236과 같다(src/lm.py).
-# 공개 target-first LM 넷과 같은 크기다. 학습이 행당 약 1.9배(배치 64에서 3.65 ms/행)라 epoch를 4 → 3으로, test 열 순서를 4 → 3으로 줄였다.
+# 236(distilgpt2, 6층)의 사전학습 모델을 GPT-2 small(12층, 124M)로. 행 형식·점수 방식은 236과 같다(src/lm.py).
+# 공개 target-first LM 넷과 같은 크기다. replica·배치·학습률은 공개 레시피(원본 60 epoch, 배치 32, lr 5e-5)에 맞췄다.
+# fold 학습은 시간 때문에 3 epoch(공개 8), test 열 순서는 fold 모델마다 3개(236은 4개). 236 fold 0의 기록용 곡선이 3~4 epoch에서 거의 멈췄다.
+# 한 번에 여러 개를 바꿨으므로(모델·replica·배치·학습률·epoch) 236과의 차이를 한 요인의 몫으로 읽지 않는다.
 # epoch 수는 고정이라 멈춤 시점을 고르지 않는다(nested 규칙에서 고를 것이 없다)
 data: train
 seeds: [42]
@@ -10,13 +12,14 @@ model:
   type: lm
   params:
     base: gpt2
-    replica_epochs: 20
+    replica_epochs: 60
     epochs: 3
-    lr: 1.0e-4
-    batch_size: 64
+    lr: 5.0e-5
+    batch_size: 32
     warmup: 0.02
     weight_decay: 0.0
     grad_clip: 1.0
     orders_valid: 6
     orders_test: 3
     score_batch: 512
+    ckpt_every: 4000
