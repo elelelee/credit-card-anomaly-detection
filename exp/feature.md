@@ -609,3 +609,19 @@
   - `l1c`에서 가장 큰 `emb`·`daew`는 `lg4`와의 Spearman이 0.996~0.997로 다른 판과 비슷하다. 예측의 다름(`teglmm` 0.9924가 가장 다르다)과 스택 몫이 같은 순서는 아니다.
   - 판정을 가르는 데 부족한 것: 같은 판의 seed 반복(판당 4~8분) — 몫이 +0.00003 이하라 seed 잡음 안일 수 있다
   → 보류(중립) (2026-11-21): 사용자 결정. 같은 모델의 판으로는 지금의 525열(`lg4`)을 쓴다. 13가지 중 `lg4`보다 나은 입력이 없고, 줄인 판(`lean` −0.00041 1/5, `rawcount` −0.00024 1/5)은 낮다. 사실: 221 풀(`219`)에서 `nr`은 넷(`rawcount`·`emb`·`orig`·`daew`)에 +0.00008~+0.00009를 주고, `l1c_rs0`은 그 넷에 −0.00001~+0.00003을 준다.
+
+## `192-realmlp-valcat-pub` — 068의 RealMLP 구성을 공개 yekenot RealMLP 구성(값을 범주로 넣는 입력 `valcat` + 모델 설정)으로 바꿈, nested · 진행중(멤버)
+
+- 파이프라인: `03-nn`
+- 대조: `165-nested-es/068-realmlp-nols` (OOF AUC 0.94863, nested). 다음 스태킹 실험(`276`)에서 정리한다
+- 바꾼 것: 공개 노트북 "PS|S6|E11: RealMLP · PyTabKit"(yekenot)의 구성 — 입력을 원본 24 + `valcat` 26열(수치의 정수부·소수부를 범주로, 분위수 구간, 조합 키 2개, `src/features.py` `_valcat`)로, target encoding 없음, 모델 설정(n_ens 16, 3 epoch, 배치 288, 학습률·스케줄·임베딩 등) 전부. 바꾼 것이 여럿이라 기여도 분석에서 제외한다. 노트북과 다른 점은 config 주석(멈춤 시점은 학습 행 10% holdout, 조합 키·hours의 target encoding 뺌, 범주 코드는 train+test 합집합)
+- 조건: folds.csv v1 · seed 42 · es_holdout 0.1 · GPU · 15.7분(fold당 5~16분, `274` 스택과 RAM을 다퉈 뒤 fold가 느렸다) · 학습 곡선 없음(pytabkit이 내지 않는다) · exp/192-realmlp-valcat-pub/config.yaml
+- 결과: OOF AUC 0.94935 · fold별 [0.94783, 0.95084, 0.95519, 0.94966, 0.94488] · fold std 0.00341 · OOF logloss 0.044659 · holdout으로 고른 epoch [1, 3, 3, 3, 3]
+  - 068(nested) 대비 +0.00072, fold별 [+0.00052, +0.00125, +0.00090, +0.00078, +0.00147] (5/5) · Spearman 0.9625
+  - `180-realmlp-seedavg`(068 seed 평균판, 채택) 대비 +0.00035, fold별 [−0.00003, +0.00052, +0.00093, +0.00030, +0.00107] (4/5) · Spearman 0.9653
+  - 공개 megayak 2 epoch판(`209-public-wide/megrmlp-mlp`, 같은 yekenot 입력, 마지막 epoch, seed 8개) 대비 −0.00082 (2/5), fold 0만 −0.00225 · Spearman 0.9818
+  - `274` 스택과 Spearman 0.9635
+- 가설: 값마다 임베딩을 배우는 입력(정수부·센트를 범주로)이 이 대회의 값 단위 신호를 직접 잡아, 파생 피처·target encoding 입력의 068보다 낫다(공개 노트북 수치는 채점 fold로 epoch를 골라 비교에 쓰지 않았다).
+- 해석: 단독으로는 우리 RealMLP 중 가장 높다. 068 대비 다섯 fold 모두 오르고, seed 평균판 180보다도 4/5 높다. 입력 표현(값을 범주로)과 모델 설정 중 어느 쪽 몫인지는 가르지 않았다(`191`이 입력만 바꾼 판이고 돌리지 않았다).
+  - fold 0만 holdout이 epoch 1을 골랐고, 그 fold에서 공개 2 epoch판보다 −0.00225 낮다. 나머지 fold는 공개판과 ±0.0007 안이다. epoch 1에서 멈춘 것이 fold 0을 깎았다고 본다(추론). 공개판은 seed 8개 평균이기도 하다
+  - 멤버로서의 쓸모는 `276`에서 274 풀에 더해 잰다
