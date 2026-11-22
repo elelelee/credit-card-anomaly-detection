@@ -1,0 +1,12 @@
+exp_id: 265-glm-boost-cat
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 252의 GLM에서 시작하는 CatBoost (src/glm_boost.py 멤버 boost_cat, GPU): 대칭 트리 깊이 4·lr 0.05·l2 3(227에서 가장 나은 설정),
+# Pool baseline = glm logit, 입력은 253 boost와 같다(원본 30열 + TE 전부 + 키 빈도). 공개 gpjbank gbc_bag3(GLM 시작 CatBoost) 0.95126.
+# 잎 순 성장 LightGBM(253)과 다르게 틀리는 판을 얻으려는 것이다. 멈춤은 학습 행 10% holdout Logloss(nested), refit은 하지 않는다(대조 253과 같게)
+es_holdout: 0.1
+members: [boost_cat]
+smooth: 20
+C: 0.3
+n_jobs: 8
+early_stopping_rounds: 300

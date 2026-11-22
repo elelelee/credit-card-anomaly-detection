@@ -21,6 +21,7 @@ target encoding: m-추정(평활 smooth, 기본 20). 바깥 fold의 학습 행�
 - boost_raw: glm_cnt에서 시작, 입력은 원본 30열 + 원본 수치 13개의 값 빈도 + 키 빈도
 - boost_xgb: glm에서 시작하는 깊이 2 XGBoost(CPU, base_margin), 입력은 boost와 같다
 - lgb_te: 시작 없는 잎 4개 LightGBM(lr 0.03), 입력은 원본 30열 + 기본 키 84개의 TE와 값 빈도
+- boost_cat: glm에서 시작하는 CatBoost(GPU, 깊이 4, lr 0.05, l2 3 — 227에서 가장 나은 설정, Pool baseline), 입력은 boost와 같다
 - mlp / mlp_c: glm / glm_cnt의 logit에서 시작하는 MLP(GPU, 출력 = GLM logit + MLP(x), 마지막 층 0으로 시작). 입력은 logit(TE) +
   키 값 빈도 log + bool·범주 원-핫 + 원본 수치 13개, 학습 행으로 표준화. epoch는 holdout logloss로 고른다(config mlp: width·dropout·lr 등)
 config refit: true면 트리 멤버를 holdout으로 정한 트리 수 ÷(1 − es_holdout)개로 학습 행 전체에 다시 학습하고(시작점 GLM도 학습 행
@@ -277,9 +278,13 @@ def boost_view(D, view, rows, E, jcols):
 
 
 def raw_margin(model, X, it):
-    """트리 몫의 logit(시작점 제외). LightGBM은 멈춘 best iteration, XGBoost는 0..it 범위로 예측한다."""
+    """트리 몫의 logit(시작점 제외). LightGBM은 멈춘 best iteration, XGBoost는 0..it 범위, CatBoost는 best model로 예측한다."""
     if hasattr(model, "booster_"):  # LightGBM
         return model.predict(X, raw_score=True)
+    if type(model).__name__ == "CatBoostClassifier":  # baseline 없는 Pool이라 트리 몫만 (boost_from_average 끔)
+        from catboost import Pool
+
+        return model.predict(Pool(X), prediction_type="RawFormulaVal")
     import xgboost as xgb
 
     # base_margin 0을 줘야 base_score가 더해지지 않는다(학습 때 base_margin을 줬으므로 base_score는 쓰이지 않았다).
@@ -287,8 +292,28 @@ def raw_margin(model, X, it):
     return model.get_booster().predict(xgb.DMatrix(X, base_margin=np.zeros(len(X))), output_margin=True, iteration_range=(0, it))
 
 
+CAT = dict(learning_rate=0.05, depth=4, l2_leaf_reg=3.0, boost_from_average=False, task_type="GPU")  # 227에서 가장 나은 설정
+
+
+def fit_booster_cat(p, Xf, yf, zf, Xh, yh, zh, seed):
+    """GLM 시작 CatBoost(GPU, Pool baseline = 시작점 logit). 멈춤은 holdout Logloss(매 iteration)."""
+    from catboost import CatBoostClassifier, Pool
+
+    m = CatBoostClassifier(iterations=20000, **CAT, random_seed=seed, eval_metric="Logloss", custom_metric=["AUC"],
+                           metric_period=1, od_type="Iter", od_wait=p.get("early_stopping_rounds", 300),
+                           use_best_model=True, verbose=0)
+    m.fit(Pool(Xf, yf, baseline=zf), eval_set=Pool(Xh, yh, baseline=zh))
+    ev = m.get_evals_result()["validation"]
+    return m, int(m.best_iteration_) + 1, {"valid_0": {"binary_logloss": ev["Logloss"], "auc": ev.get("AUC", ev["Logloss"])}}
+
+
 def refit_booster(p, lib, X, y, z, n_trees, seed):
-    """멈춤 없이 n_trees개로 학습 (refit). 설정은 fit_booster(_xgb)와 같다."""
+    """멈춤 없이 n_trees개로 학습 (refit). 설정은 fit_booster(_xgb·_cat)와 같다."""
+    if lib == "cat":
+        from catboost import CatBoostClassifier, Pool
+
+        m = CatBoostClassifier(iterations=n_trees, **CAT, random_seed=seed, verbose=0)
+        return m.fit(Pool(X, y, baseline=z))
     if lib == "lgb":
         import lightgbm as lgb
 
@@ -427,13 +452,13 @@ def main(config_path):
     oof_seed = {m: np.zeros((S, ntr)) for m in members}
     pred = {m: np.zeros(nte) for m in members}
     info = {m: {"fold_auc": [], "iters": [], "glm_start_auc": []} for m in members}
-    fold_curves = {m: [] for m in members if m in ("boost", "boost_c", "boost_raw", "boost_xgb", "lgb_te", "mlp", "mlp_c")}
+    fold_curves = {m: [] for m in members if m in ("boost", "boost_c", "boost_raw", "boost_xgb", "lgb_te", "mlp", "mlp_c", "boost_cat")}
     joint_log = []
     sig = lambda z: 1 / (1 + np.exp(-z))  # noqa: E731
     # 트리 멤버: 이름 → (시작점 GLM 또는 None, 입력 보기, 라이브러리)
     SPEC = {"boost": ("glm", "joint", "lgb"), "boost_c": ("glm_cnt", "joint", "lgb"), "boost_raw": ("glm_cnt", "raw", "lgb"),
             "boost_xgb": ("glm", "joint", "xgb"), "lgb_te": (None, "base", "lgb"),
-            "mlp": ("glm", "nn", "mlp"), "mlp_c": ("glm_cnt", "nn", "mlp")}
+            "mlp": ("glm", "nn", "mlp"), "mlp_c": ("glm_cnt", "nn", "mlp"), "boost_cat": ("glm", "joint", "cat")}
     boosters = [m for m in members if m in SPEC]
     starts = {m: SPEC[m][0] for m in boosters}
     for k in range(K):
@@ -506,7 +531,7 @@ def main(config_path):
                               f"{competition_metric(y[b], zb):.5f} → {competition_metric(y[b], ob):.5f} (epoch {it})", flush=True)
                         continue
                     Xa = boost_view(D, view, a, Ea, jcols)
-                    fit = fit_booster if lib == "lgb" else fit_booster_xgb
+                    fit = {"lgb": fit_booster, "xgb": fit_booster_xgb, "cat": fit_booster_cat}[lib]
                     pm = dict(bp, lgbm=dict(bp["lgbm"], learning_rate=0.03)) if gname is None else bp  # 공개 쪽: 시작 없는 트리는 lr 0.03
                     model, it, rec = fit(pm, Xa[pos_f], y[a][pos_f], zf, Xa[pos_h], y[a][pos_h], zh, seed=42 + k + 1000 * si)
                     del Xa
