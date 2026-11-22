@@ -1,0 +1,9 @@
+exp_id: 275-zone-risk-274
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 211·269(채택)과 같은 사기 0건 구간 후처리를 274(262 + 공개 LM 넷)의 출력에 붙인다(src/zone.py): merchant_risk_score가
+# train 사기 최솟값보다 작은 행을 맨 아래로. 경계는 바깥 fold마다 나머지 4개 fold의 사기로 정한다(nested)
+base: 274-stack-own-publm
+zones:
+- col: merchant_risk_score
+  side: low
