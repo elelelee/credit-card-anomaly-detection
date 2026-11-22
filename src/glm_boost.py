@@ -9,6 +9,7 @@ data/raw/public/kernel__megayak__s6e11-per-value-digit-te-shallow-tree-stack/sou
   l1·l2(정수부 길이 + 앞 1·2자리) / GPT-2 토큰 키 t1·t2·tl·tn(CSV에 쓰인 문자열을 " " + 값으로 자른 첫·둘째·마지막 토큰과 개수)
 - 비가산 조합 키(GLM·부스팅 전용): 공개 노트북이 열 쌍 276개에서 고른 후보 13개 중, 바깥 fold의 학습 행으로 잰 G 통계가
   1.2 × 자유도를 넘는 것만 쓴다(nested — 공개 쪽은 train 전체로 골랐다)
+- config extra_keys: [digits]면 연속형 6개의 자릿수 하나씩(일·십의 자리, 소수 첫째·둘째 자리) 24개 키를 더한다
 - gen: 소수 토큰의 사기율을 같은 무리의 열끼리 공유한 값(필드 사기율을 그 공유 사기율 쪽으로 당긴다)과 (마지막 정수 토큰, 소수) 키
 target encoding: m-추정(평활 smooth, 기본 20). 바깥 fold의 학습 행은 안쪽 5-fold로, 검증·test 행은 학습 행 전체로 계산한다.
 
@@ -85,7 +86,7 @@ def logloss(y, p):
 class Data:
     """키 행렬(train+test), 키 빈도, 원본 보기, gen 무리를 한 번 만든다. 라벨은 쓰지 않는다."""
 
-    def __init__(self):
+    def __init__(self, extra_keys=()):
         from tokenizers import Tokenizer
 
         folds = load_folds()
@@ -121,6 +122,13 @@ class Data:
             i = pd.Series(np.floor(full[c].values).astype(np.int64)).astype(str)
             K[f"l1_{c}"] = (i.str.len() * 10 + i.str[0].astype(int)).values
             K[f"l2_{c}"] = (i.str.len() * 100 + i.str[:2].astype(int)).values
+        if "digits" in extra_keys:  # 자릿수 하나씩(일·십의 자리, 소수 첫째·둘째 자리). 기존 키는 자릿수를 묶어서만 본다
+            for c in FLOATS:
+                x = full[c].values
+                K[f"d1_{c}"] = (np.floor(x) % 10).astype(np.int64)
+                K[f"d10_{c}"] = (np.floor(x / 10) % 10).astype(np.int64)
+                K[f"dd1_{c}"] = (np.floor(x * 10 + 1e-6) % 10).astype(np.int64)
+                K[f"dd2_{c}"] = (np.round(x * 100) % 10).astype(np.int64)
         gpt2 = Tokenizer.from_file(str(RAW / "pretrained" / "gpt2" / "tokenizer.json"))
         TOK = {}
         for c in FLOATS:
@@ -433,7 +441,7 @@ def main(config_path):
     members = cfg["members"]
     smooth, C, hold = float(cfg.get("smooth", 20.0)), float(cfg.get("C", 0.3)), float(cfg["es_holdout"])
     t0 = time.time()
-    D = Data()
+    D = Data(extra_keys=tuple(cfg.get("extra_keys", [])))
     y, fold, ntr, nte = D.y, D.fold, D.ntr, D.nte
     K = int(fold.max()) + 1
     nb = len(D.base_names)

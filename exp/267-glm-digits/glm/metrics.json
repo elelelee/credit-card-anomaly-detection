@@ -1,0 +1,20 @@
+{
+  "exp_id": "267-glm-digits/glm",
+  "oof_auc": 0.95037,
+  "fold_auc": [
+    0.94927,
+    0.9507,
+    0.9554,
+    0.95138,
+    0.94527
+  ],
+  "fold_std": 0.00328,
+  "oof_logloss": 0.044315,
+  "minutes": 5.8,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95037
+    }
+  ]
+}

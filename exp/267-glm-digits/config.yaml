@@ -1,0 +1,10 @@
+exp_id: 267-glm-digits
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 252의 GLM 두 판에 자릿수 하나씩의 키 24개(연속형 6개 × 일·십의 자리, 소수 첫째·둘째 자리)를 더한다(src/glm_boost.py extra_keys: [digits]).
+# 252의 키는 자릿수를 묶어서(센트·정수부·소수 한 자리까지·앞자리·토큰)만 본다. EDA `소수 자릿수`는 자릿수 하나에도 신호가 있다고 적었다
+es_holdout: 0.1
+members: [glm, glm_cnt]
+extra_keys: [digits]
+smooth: 20
+C: 0.3
