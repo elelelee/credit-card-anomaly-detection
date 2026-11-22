@@ -1,0 +1,1063 @@
+{
+  "exp_id": "293-glm-boost-pairscan",
+  "members": {
+    "glm": {
+      "oof_auc": 0.95039,
+      "fold_auc": [
+        0.94941,
+        0.95061,
+        0.95533,
+        0.95126,
+        0.94551
+      ],
+      "oof_logloss": 0.044319,
+      "seeds": [
+        {
+          "seed": 0,
+          "oof_auc": 0.95039
+        }
+      ]
+    },
+    "boost": {
+      "oof_auc": 0.95117,
+      "fold_auc": [
+        0.95032,
+        0.95145,
+        0.95579,
+        0.95204,
+        0.94644
+      ],
+      "oof_logloss": 0.044021,
+      "seeds": [
+        {
+          "seed": 0,
+          "oof_auc": 0.95117
+        }
+      ]
+    }
+  },
+  "joint_keys": [
+    {
+      "fold": 0,
+      "kept": [
+        "j_category_risk",
+        "j_foreign_ip",
+        "j_category_amount",
+        "j_txn_velocity",
+        "j_amount_risk",
+        "j_hours_velocity",
+        "s_billing_shipping_mismatch__channel",
+        "s_billing_shipping_mismatch__auth_method",
+        "s_is_foreign_transaction__card_type",
+        "s_day_of_week__prior_disputes",
+        "s_hours_since_last_txn__auth_method",
+        "s_is_ai_generated_scam_attempt__channel",
+        "s_auth_method__channel",
+        "s_merchant_risk_score__ip_country_mismatch",
+        "s_card_type__auth_method",
+        "s_is_new_merchant__billing_shipping_mismatch",
+        "s_is_ai_generated_scam_attempt__auth_method",
+        "s_ip_country_mismatch__auth_method",
+        "s_merchant_risk_score__billing_shipping_mismatch",
+        "s_distance_from_home_km__billing_shipping_mismatch",
+        "s_cvv_retry_count__channel",
+        "s_txn_count_last_24h__is_foreign_transaction",
+        "s_used_vpn__auth_method",
+        "s_hours_since_last_txn__billing_shipping_mismatch",
+        "s_velocity_score__billing_shipping_mismatch",
+        "s_billing_shipping_mismatch__card_type"
+      ],
+      "G_df": {
+        "j_category_risk": [
+          10670.8,
+          5702
+        ],
+        "j_foreign_ip": [
+          1802.9,
+          1
+        ],
+        "j_category_amount": [
+          805.0,
+          98
+        ],
+        "j_txn_velocity": [
+          2062.9,
+          70
+        ],
+        "j_category_age": [
+          814.7,
+          693
+        ],
+        "j_amount_risk": [
+          728.0,
+          81
+        ],
+        "j_hours_velocity": [
+          1871.0,
+          81
+        ],
+        "j_age_risk": [
+          671.2,
+          567
+        ],
+        "j_newmerchant_weekday": [
+          5.4,
+          6
+        ],
+        "j_scam_velocity": [
+          4.3,
+          9
+        ],
+        "j_age_cardage": [
+          2134.7,
+          2531
+        ],
+        "j_hour_weekday": [
+          137.1,
+          138
+        ],
+        "j_txn_age": [
+          530.2,
+          605
+        ],
+        "s_billing_shipping_mismatch__channel": [
+          72.6,
+          4,
+          24.2
+        ],
+        "s_billing_shipping_mismatch__auth_method": [
+          14.2,
+          4,
+          3.6
+        ],
+        "s_is_foreign_transaction__card_type": [
+          11.3,
+          4,
+          2.6
+        ],
+        "s_day_of_week__prior_disputes": [
+          34.9,
+          19,
+          2.6
+        ],
+        "s_hours_since_last_txn__auth_method": [
+          55.7,
+          36,
+          2.3
+        ],
+        "s_is_ai_generated_scam_attempt__channel": [
+          10.3,
+          4,
+          2.2
+        ],
+        "s_auth_method__channel": [
+          28.4,
+          16,
+          2.2
+        ],
+        "s_merchant_risk_score__ip_country_mismatch": [
+          17.7,
+          9,
+          2.0
+        ],
+        "s_card_type__auth_method": [
+          27.2,
+          16,
+          2.0
+        ],
+        "s_is_new_merchant__billing_shipping_mismatch": [
+          3.8,
+          1,
+          2.0
+        ],
+        "s_is_ai_generated_scam_attempt__auth_method": [
+          9.5,
+          4,
+          1.9
+        ],
+        "s_ip_country_mismatch__auth_method": [
+          8.7,
+          4,
+          1.7
+        ],
+        "s_merchant_risk_score__billing_shipping_mismatch": [
+          15.4,
+          9,
+          1.5
+        ],
+        "s_distance_from_home_km__billing_shipping_mismatch": [
+          15.4,
+          9,
+          1.5
+        ],
+        "s_cvv_retry_count__channel": [
+          17.9,
+          11,
+          1.5
+        ],
+        "s_txn_count_last_24h__is_foreign_transaction": [
+          16.0,
+          10,
+          1.3
+        ],
+        "s_used_vpn__auth_method": [
+          7.7,
+          4,
+          1.3
+        ],
+        "s_hours_since_last_txn__billing_shipping_mismatch": [
+          14.5,
+          9,
+          1.3
+        ],
+        "s_velocity_score__billing_shipping_mismatch": [
+          14.4,
+          9,
+          1.3
+        ],
+        "s_billing_shipping_mismatch__card_type": [
+          7.4,
+          4,
+          1.2
+        ],
+        "_scan_passed": 30
+      }
+    },
+    {
+      "fold": 1,
+      "kept": [
+        "j_category_risk",
+        "j_foreign_ip",
+        "j_category_amount",
+        "j_txn_velocity",
+        "j_category_age",
+        "j_amount_risk",
+        "j_hours_velocity",
+        "j_age_risk",
+        "s_billing_shipping_mismatch__channel",
+        "s_is_foreign_transaction__billing_shipping_mismatch",
+        "s_txn_count_last_24h__used_vpn",
+        "s_txn_count_last_24h__card_type",
+        "s_customer_age__is_ai_generated_scam_attempt",
+        "s_billing_shipping_mismatch__auth_method",
+        "s_is_foreign_transaction__merchant_category",
+        "s_prior_disputes__billing_shipping_mismatch",
+        "s_is_new_merchant__is_ai_generated_scam_attempt",
+        "s_is_ai_generated_scam_attempt__auth_method",
+        "s_is_ai_generated_scam_attempt__channel",
+        "s_cvv_retry_count__channel",
+        "s_account_balance_usd__cvv_retry_count",
+        "s_ip_country_mismatch__billing_shipping_mismatch",
+        "s_cvv_retry_count__is_new_merchant",
+        "s_amount_usd__is_foreign_transaction",
+        "s_distance_from_home_km__cvv_retry_count",
+        "s_day_of_week__prior_disputes",
+        "s_used_vpn__auth_method",
+        "s_is_new_merchant__billing_shipping_mismatch"
+      ],
+      "G_df": {
+        "j_category_risk": [
+          10622.4,
+          5712
+        ],
+        "j_foreign_ip": [
+          1757.5,
+          1
+        ],
+        "j_category_amount": [
+          783.1,
+          99
+        ],
+        "j_txn_velocity": [
+          2083.6,
+          71
+        ],
+        "j_category_age": [
+          869.8,
+          693
+        ],
+        "j_amount_risk": [
+          732.2,
+          81
+        ],
+        "j_hours_velocity": [
+          1861.1,
+          81
+        ],
+        "j_age_risk": [
+          709.4,
+          567
+        ],
+        "j_newmerchant_weekday": [
+          2.9,
+          6
+        ],
+        "j_scam_velocity": [
+          3.3,
+          9
+        ],
+        "j_age_cardage": [
+          2147.3,
+          2539
+        ],
+        "j_hour_weekday": [
+          122.0,
+          138
+        ],
+        "j_txn_age": [
+          540.2,
+          606
+        ],
+        "s_billing_shipping_mismatch__channel": [
+          72.3,
+          4,
+          24.2
+        ],
+        "s_is_foreign_transaction__billing_shipping_mismatch": [
+          6.7,
+          1,
+          4.0
+        ],
+        "s_txn_count_last_24h__used_vpn": [
+          26.1,
+          11,
+          3.2
+        ],
+        "s_txn_count_last_24h__card_type": [
+          68.6,
+          40,
+          3.2
+        ],
+        "s_customer_age__is_ai_generated_scam_attempt": [
+          98.3,
+          63,
+          3.1
+        ],
+        "s_billing_shipping_mismatch__auth_method": [
+          12.7,
+          4,
+          3.1
+        ],
+        "s_is_foreign_transaction__merchant_category": [
+          25.0,
+          11,
+          3.0
+        ],
+        "s_prior_disputes__billing_shipping_mismatch": [
+          10.1,
+          3,
+          2.9
+        ],
+        "s_is_new_merchant__is_ai_generated_scam_attempt": [
+          4.5,
+          1,
+          2.5
+        ],
+        "s_is_ai_generated_scam_attempt__auth_method": [
+          10.5,
+          4,
+          2.3
+        ],
+        "s_is_ai_generated_scam_attempt__channel": [
+          10.5,
+          4,
+          2.3
+        ],
+        "s_cvv_retry_count__channel": [
+          21.4,
+          11,
+          2.2
+        ],
+        "s_account_balance_usd__cvv_retry_count": [
+          41.9,
+          26,
+          2.2
+        ],
+        "s_ip_country_mismatch__billing_shipping_mismatch": [
+          4.0,
+          1,
+          2.2
+        ],
+        "s_cvv_retry_count__is_new_merchant": [
+          8.2,
+          3,
+          2.1
+        ],
+        "s_amount_usd__is_foreign_transaction": [
+          17.9,
+          9,
+          2.1
+        ],
+        "s_distance_from_home_km__cvv_retry_count": [
+          37.1,
+          23,
+          2.1
+        ],
+        "s_day_of_week__prior_disputes": [
+          30.2,
+          18,
+          2.0
+        ],
+        "s_used_vpn__auth_method": [
+          9.6,
+          4,
+          2.0
+        ],
+        "s_is_new_merchant__billing_shipping_mismatch": [
+          3.8,
+          1,
+          2.0
+        ],
+        "_scan_passed": 32
+      }
+    },
+    {
+      "fold": 2,
+      "kept": [
+        "j_category_risk",
+        "j_foreign_ip",
+        "j_category_amount",
+        "j_txn_velocity",
+        "j_category_age",
+        "j_amount_risk",
+        "j_hours_velocity",
+        "s_billing_shipping_mismatch__channel",
+        "s_prior_disputes__billing_shipping_mismatch",
+        "s_day_of_week__prior_disputes",
+        "s_billing_shipping_mismatch__auth_method",
+        "s_velocity_score__billing_shipping_mismatch",
+        "s_amount_usd__billing_shipping_mismatch",
+        "s_merchant_risk_score__used_vpn",
+        "s_account_balance_usd__card_type",
+        "s_auth_method__channel",
+        "s_used_vpn__auth_method",
+        "s_day_of_week__billing_shipping_mismatch",
+        "s_used_vpn__channel",
+        "s_cvv_retry_count__day_of_week",
+        "s_is_foreign_transaction__merchant_category",
+        "s_billing_shipping_mismatch__device_type",
+        "s_ip_country_mismatch__auth_method",
+        "s_txn_count_last_24h__used_vpn",
+        "s_is_ai_generated_scam_attempt__auth_method",
+        "s_is_new_merchant__merchant_category",
+        "s_txn_count_last_24h__billing_shipping_mismatch"
+      ],
+      "G_df": {
+        "j_category_risk": [
+          10709.5,
+          5705
+        ],
+        "j_foreign_ip": [
+          1738.2,
+          1
+        ],
+        "j_category_amount": [
+          780.3,
+          99
+        ],
+        "j_txn_velocity": [
+          2031.5,
+          71
+        ],
+        "j_category_age": [
+          834.3,
+          693
+        ],
+        "j_amount_risk": [
+          716.6,
+          81
+        ],
+        "j_hours_velocity": [
+          1809.5,
+          81
+        ],
+        "j_age_risk": [
+          668.1,
+          567
+        ],
+        "j_newmerchant_weekday": [
+          0.7,
+          6
+        ],
+        "j_scam_velocity": [
+          3.4,
+          9
+        ],
+        "j_age_cardage": [
+          2159.6,
+          2534
+        ],
+        "j_hour_weekday": [
+          114.0,
+          138
+        ],
+        "j_txn_age": [
+          513.3,
+          605
+        ],
+        "s_billing_shipping_mismatch__channel": [
+          77.1,
+          4,
+          25.8
+        ],
+        "s_prior_disputes__billing_shipping_mismatch": [
+          12.5,
+          3,
+          3.9
+        ],
+        "s_day_of_week__prior_disputes": [
+          39.8,
+          19,
+          3.4
+        ],
+        "s_billing_shipping_mismatch__auth_method": [
+          13.4,
+          4,
+          3.3
+        ],
+        "s_velocity_score__billing_shipping_mismatch": [
+          20.7,
+          9,
+          2.8
+        ],
+        "s_amount_usd__billing_shipping_mismatch": [
+          20.1,
+          9,
+          2.6
+        ],
+        "s_merchant_risk_score__used_vpn": [
+          19.1,
+          9,
+          2.4
+        ],
+        "s_account_balance_usd__card_type": [
+          55.0,
+          36,
+          2.2
+        ],
+        "s_auth_method__channel": [
+          28.3,
+          16,
+          2.2
+        ],
+        "s_used_vpn__auth_method": [
+          10.0,
+          4,
+          2.1
+        ],
+        "s_day_of_week__billing_shipping_mismatch": [
+          13.0,
+          6,
+          2.0
+        ],
+        "s_used_vpn__channel": [
+          9.7,
+          4,
+          2.0
+        ],
+        "s_cvv_retry_count__day_of_week": [
+          28.3,
+          17,
+          1.9
+        ],
+        "s_is_foreign_transaction__merchant_category": [
+          19.9,
+          11,
+          1.9
+        ],
+        "s_billing_shipping_mismatch__device_type": [
+          13.3,
+          7,
+          1.7
+        ],
+        "s_ip_country_mismatch__auth_method": [
+          8.4,
+          4,
+          1.6
+        ],
+        "s_txn_count_last_24h__used_vpn": [
+          17.9,
+          11,
+          1.5
+        ],
+        "s_is_ai_generated_scam_attempt__auth_method": [
+          8.1,
+          4,
+          1.5
+        ],
+        "s_is_new_merchant__merchant_category": [
+          17.7,
+          11,
+          1.4
+        ],
+        "s_txn_count_last_24h__billing_shipping_mismatch": [
+          15.0,
+          9,
+          1.4
+        ],
+        "_scan_passed": 32
+      }
+    },
+    {
+      "fold": 3,
+      "kept": [
+        "j_category_risk",
+        "j_foreign_ip",
+        "j_category_amount",
+        "j_txn_velocity",
+        "j_amount_risk",
+        "j_hours_velocity",
+        "s_billing_shipping_mismatch__channel",
+        "s_card_age_months__cvv_retry_count",
+        "s_prior_disputes__billing_shipping_mismatch",
+        "s_velocity_score__is_new_merchant",
+        "s_billing_shipping_mismatch__auth_method",
+        "s_day_of_week__billing_shipping_mismatch",
+        "s_is_ai_generated_scam_attempt__channel",
+        "s_velocity_score__billing_shipping_mismatch",
+        "s_is_ai_generated_scam_attempt__auth_method",
+        "s_distance_from_home_km__channel",
+        "s_txn_count_last_24h__billing_shipping_mismatch",
+        "s_used_vpn__auth_method",
+        "s_txn_count_last_24h__is_new_merchant",
+        "s_day_of_week__prior_disputes",
+        "s_account_balance_usd__cvv_retry_count",
+        "s_card_type__auth_method",
+        "s_txn_count_last_24h__prior_disputes",
+        "s_billing_shipping_mismatch__card_type",
+        "s_account_balance_usd__billing_shipping_mismatch",
+        "s_billing_shipping_mismatch__device_type"
+      ],
+      "G_df": {
+        "j_category_risk": [
+          10518.4,
+          5709
+        ],
+        "j_foreign_ip": [
+          1772.2,
+          1
+        ],
+        "j_category_amount": [
+          798.1,
+          99
+        ],
+        "j_txn_velocity": [
+          2137.0,
+          70
+        ],
+        "j_category_age": [
+          808.8,
+          693
+        ],
+        "j_amount_risk": [
+          723.4,
+          81
+        ],
+        "j_hours_velocity": [
+          1883.7,
+          81
+        ],
+        "j_age_risk": [
+          658.0,
+          567
+        ],
+        "j_newmerchant_weekday": [
+          3.8,
+          6
+        ],
+        "j_scam_velocity": [
+          5.7,
+          9
+        ],
+        "j_age_cardage": [
+          2202.8,
+          2549
+        ],
+        "j_hour_weekday": [
+          126.3,
+          138
+        ],
+        "j_txn_age": [
+          529.3,
+          609
+        ],
+        "s_billing_shipping_mismatch__channel": [
+          73.9,
+          4,
+          24.7
+        ],
+        "s_card_age_months__cvv_retry_count": [
+          139.5,
+          92,
+          3.5
+        ],
+        "s_prior_disputes__billing_shipping_mismatch": [
+          11.3,
+          3,
+          3.4
+        ],
+        "s_velocity_score__is_new_merchant": [
+          21.6,
+          9,
+          3.0
+        ],
+        "s_billing_shipping_mismatch__auth_method": [
+          12.3,
+          4,
+          2.9
+        ],
+        "s_day_of_week__billing_shipping_mismatch": [
+          15.7,
+          6,
+          2.8
+        ],
+        "s_is_ai_generated_scam_attempt__channel": [
+          11.8,
+          4,
+          2.8
+        ],
+        "s_velocity_score__billing_shipping_mismatch": [
+          20.3,
+          9,
+          2.7
+        ],
+        "s_is_ai_generated_scam_attempt__auth_method": [
+          11.4,
+          4,
+          2.6
+        ],
+        "s_distance_from_home_km__channel": [
+          58.2,
+          36,
+          2.6
+        ],
+        "s_txn_count_last_24h__billing_shipping_mismatch": [
+          19.8,
+          9,
+          2.5
+        ],
+        "s_used_vpn__auth_method": [
+          11.1,
+          4,
+          2.5
+        ],
+        "s_txn_count_last_24h__is_new_merchant": [
+          21.1,
+          11,
+          2.2
+        ],
+        "s_day_of_week__prior_disputes": [
+          30.5,
+          18,
+          2.1
+        ],
+        "s_account_balance_usd__cvv_retry_count": [
+          39.1,
+          25,
+          2.0
+        ],
+        "s_card_type__auth_method": [
+          27.1,
+          16,
+          2.0
+        ],
+        "s_txn_count_last_24h__prior_disputes": [
+          39.9,
+          26,
+          1.9
+        ],
+        "s_billing_shipping_mismatch__card_type": [
+          9.4,
+          4,
+          1.9
+        ],
+        "s_account_balance_usd__billing_shipping_mismatch": [
+          16.4,
+          9,
+          1.7
+        ],
+        "s_billing_shipping_mismatch__device_type": [
+          13.0,
+          7,
+          1.6
+        ],
+        "_scan_passed": 30
+      }
+    },
+    {
+      "fold": 4,
+      "kept": [
+        "j_category_risk",
+        "j_foreign_ip",
+        "j_category_amount",
+        "j_txn_velocity",
+        "j_amount_risk",
+        "j_hours_velocity",
+        "j_age_risk",
+        "s_billing_shipping_mismatch__channel",
+        "s_is_new_merchant__billing_shipping_mismatch",
+        "s_distance_from_home_km__channel",
+        "s_billing_shipping_mismatch__auth_method",
+        "s_day_of_week__prior_disputes",
+        "s_is_ai_generated_scam_attempt__channel",
+        "s_prior_disputes__billing_shipping_mismatch",
+        "s_billing_shipping_mismatch__card_type",
+        "s_is_foreign_transaction__merchant_category",
+        "s_is_new_merchant__merchant_category",
+        "s_merchant_risk_score__ip_country_mismatch",
+        "s_is_ai_generated_scam_attempt__auth_method",
+        "s_amount_usd__is_foreign_transaction",
+        "s_txn_count_last_24h__used_vpn",
+        "s_cvv_retry_count__is_ai_generated_scam_attempt",
+        "s_ip_country_mismatch__merchant_category",
+        "s_account_balance_usd__billing_shipping_mismatch",
+        "s_distance_from_home_km__billing_shipping_mismatch",
+        "s_cvv_retry_count__auth_method",
+        "s_velocity_score__billing_shipping_mismatch"
+      ],
+      "G_df": {
+        "j_category_risk": [
+          10772.7,
+          5720
+        ],
+        "j_foreign_ip": [
+          1728.3,
+          1
+        ],
+        "j_category_amount": [
+          833.4,
+          98
+        ],
+        "j_txn_velocity": [
+          2056.1,
+          70
+        ],
+        "j_category_age": [
+          787.9,
+          693
+        ],
+        "j_amount_risk": [
+          742.6,
+          81
+        ],
+        "j_hours_velocity": [
+          1814.7,
+          81
+        ],
+        "j_age_risk": [
+          699.8,
+          567
+        ],
+        "j_newmerchant_weekday": [
+          2.2,
+          6
+        ],
+        "j_scam_velocity": [
+          1.4,
+          9
+        ],
+        "j_age_cardage": [
+          2102.0,
+          2525
+        ],
+        "j_hour_weekday": [
+          113.0,
+          138
+        ],
+        "j_txn_age": [
+          524.7,
+          604
+        ],
+        "s_billing_shipping_mismatch__channel": [
+          80.7,
+          4,
+          27.1
+        ],
+        "s_is_new_merchant__billing_shipping_mismatch": [
+          7.2,
+          1,
+          4.4
+        ],
+        "s_distance_from_home_km__channel": [
+          70.4,
+          36,
+          4.0
+        ],
+        "s_billing_shipping_mismatch__auth_method": [
+          15.4,
+          4,
+          4.0
+        ],
+        "s_day_of_week__prior_disputes": [
+          40.7,
+          19,
+          3.5
+        ],
+        "s_is_ai_generated_scam_attempt__channel": [
+          12.3,
+          4,
+          2.9
+        ],
+        "s_prior_disputes__billing_shipping_mismatch": [
+          9.1,
+          3,
+          2.5
+        ],
+        "s_billing_shipping_mismatch__card_type": [
+          10.7,
+          4,
+          2.4
+        ],
+        "s_is_foreign_transaction__merchant_category": [
+          20.1,
+          11,
+          1.9
+        ],
+        "s_is_new_merchant__merchant_category": [
+          20.0,
+          11,
+          1.9
+        ],
+        "s_merchant_risk_score__ip_country_mismatch": [
+          16.6,
+          9,
+          1.8
+        ],
+        "s_is_ai_generated_scam_attempt__auth_method": [
+          8.6,
+          4,
+          1.6
+        ],
+        "s_amount_usd__is_foreign_transaction": [
+          15.7,
+          9,
+          1.6
+        ],
+        "s_txn_count_last_24h__used_vpn": [
+          18.3,
+          11,
+          1.6
+        ],
+        "s_cvv_retry_count__is_ai_generated_scam_attempt": [
+          5.0,
+          2,
+          1.5
+        ],
+        "s_ip_country_mismatch__merchant_category": [
+          18.0,
+          11,
+          1.5
+        ],
+        "s_account_balance_usd__billing_shipping_mismatch": [
+          14.6,
+          9,
+          1.3
+        ],
+        "s_distance_from_home_km__billing_shipping_mismatch": [
+          14.5,
+          9,
+          1.3
+        ],
+        "s_cvv_retry_count__auth_method": [
+          18.2,
+          12,
+          1.3
+        ],
+        "s_velocity_score__billing_shipping_mismatch": [
+          14.0,
+          9,
+          1.2
+        ],
+        "_scan_passed": 28
+      }
+    }
+  ],
+  "keys": [
+    "v_amount_usd",
+    "v_hours_since_last_txn",
+    "v_txn_count_last_24h",
+    "v_distance_from_home_km",
+    "v_card_age_months",
+    "v_customer_age",
+    "v_account_balance_usd",
+    "v_cvv_retry_count",
+    "v_velocity_score",
+    "v_time_of_day_hour",
+    "v_day_of_week",
+    "v_merchant_risk_score",
+    "v_prior_disputes",
+    "v_is_foreign_transaction",
+    "v_is_new_merchant",
+    "v_used_vpn",
+    "v_ip_country_mismatch",
+    "v_billing_shipping_mismatch",
+    "v_is_ai_generated_scam_attempt",
+    "v_merchant_category",
+    "v_card_type",
+    "v_auth_method",
+    "v_channel",
+    "v_device_type",
+    "cents_amount_usd",
+    "int_amount_usd",
+    "ten_amount_usd",
+    "dec_amount_usd",
+    "cents_hours_since_last_txn",
+    "int_hours_since_last_txn",
+    "ten_hours_since_last_txn",
+    "dec_hours_since_last_txn",
+    "cents_distance_from_home_km",
+    "int_distance_from_home_km",
+    "ten_distance_from_home_km",
+    "dec_distance_from_home_km",
+    "cents_account_balance_usd",
+    "int_account_balance_usd",
+    "ten_account_balance_usd",
+    "dec_account_balance_usd",
+    "cents_velocity_score",
+    "int_velocity_score",
+    "ten_velocity_score",
+    "dec_velocity_score",
+    "cents_merchant_risk_score",
+    "int_merchant_risk_score",
+    "ten_merchant_risk_score",
+    "dec_merchant_risk_score",
+    "l1_amount_usd",
+    "l2_amount_usd",
+    "l1_hours_since_last_txn",
+    "l2_hours_since_last_txn",
+    "l1_distance_from_home_km",
+    "l2_distance_from_home_km",
+    "l1_account_balance_usd",
+    "l2_account_balance_usd",
+    "l1_velocity_score",
+    "l2_velocity_score",
+    "l1_merchant_risk_score",
+    "l2_merchant_risk_score",
+    "t1_amount_usd",
+    "t2_amount_usd",
+    "tl_amount_usd",
+    "tn_amount_usd",
+    "t1_hours_since_last_txn",
+    "t2_hours_since_last_txn",
+    "tl_hours_since_last_txn",
+    "tn_hours_since_last_txn",
+    "t1_distance_from_home_km",
+    "t2_distance_from_home_km",
+    "tl_distance_from_home_km",
+    "tn_distance_from_home_km",
+    "t1_account_balance_usd",
+    "t2_account_balance_usd",
+    "tl_account_balance_usd",
+    "tn_account_balance_usd",
+    "t1_velocity_score",
+    "t2_velocity_score",
+    "tl_velocity_score",
+    "tn_velocity_score",
+    "t1_merchant_risk_score",
+    "t2_merchant_risk_score",
+    "tl_merchant_risk_score",
+    "tn_merchant_risk_score"
+  ],
+  "feature_cols": [],
+  "minutes": 16.2
+}

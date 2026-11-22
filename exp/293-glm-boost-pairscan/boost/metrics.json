@@ -1,0 +1,38 @@
+{
+  "exp_id": "293-glm-boost-pairscan/boost",
+  "oof_auc": 0.95117,
+  "fold_auc": [
+    0.95032,
+    0.95145,
+    0.95579,
+    0.95204,
+    0.94644
+  ],
+  "fold_std": 0.00301,
+  "oof_logloss": 0.044021,
+  "minutes": 16.1,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95117
+    }
+  ],
+  "iters": [
+    2836,
+    1929,
+    1737,
+    2216,
+    3217
+  ],
+  "glm_start_auc": [
+    0.94941,
+    0.95061,
+    0.95533,
+    0.95126,
+    0.94551
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "metric": "logloss"
+  }
+}

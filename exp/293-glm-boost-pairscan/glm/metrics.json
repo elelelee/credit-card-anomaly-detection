@@ -1,0 +1,20 @@
+{
+  "exp_id": "293-glm-boost-pairscan/glm",
+  "oof_auc": 0.95039,
+  "fold_auc": [
+    0.94941,
+    0.95061,
+    0.95533,
+    0.95126,
+    0.94551
+  ],
+  "fold_std": 0.00316,
+  "oof_logloss": 0.044319,
+  "minutes": 16.1,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95039
+    }
+  ]
+}

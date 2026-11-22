@@ -725,3 +725,18 @@
 - 해석: GLM은 올랐다. 다섯 fold 모두 logloss가 내리고 AUC는 3/5 오르며(fold 3·4는 −0.0002·−0.0004), 기존 GLM과 순위 상관이 0.989로 이번 세션의 GLM 판 중 가장 멀다. 우리 FE가 이번 레시피에서 처음으로 몫을 낸 자리다.
   - 그 위의 부스팅은 오히려 내렸다. 트리가 더하는 몫이 fold 0·1·4에서 크게 줄었다 — GLM이 FE로 가져간 몫이 트리가 잡던 몫과 겹치고, 시작점이 바뀌면서 트리의 멈춤 위치도 바뀌었다(fold 2·3 −0.0005~−0.0006). 시작점이 좋아진 만큼 부스팅이 더 오르지는 않는다
   - 같은 모델의 어느 판이 나은가: GLM은 FE를 넣은 판이 낫다(logloss 5/5, AUC +0.00025). 부스팅은 258이 낫다(1/5). 멤버로서는 GLM 쪽이 기존 것과 다르게 틀려 몫이 있을 수 있어 `292`에서 잰다
+
+## `293-glm-boost-pairscan` — 258의 GLM·GLM 시작 LightGBM에서 조합 키 후보를 공개 노트북의 13쌍 → 원본 24열의 모든 쌍(263개 추가)으로 넓혀 fold마다 고름 · 진행중(멤버)
+
+- 파이프라인: `01-gbdt`
+- 대조: GLM은 `252-glm-pervalue/glm` (OOF AUC 0.95043), 부스팅은 `258-glm-boost-refit/boost` (0.95122)
+- 바꾼 것: config `joint_scan: {top: 20, ratio: 1.5}` — `src/glm_boost.py`에 새로 넣은 옵션. 원본 24열의 모든 쌍 중 기존 13쌍과 겹치지 않는 263쌍을 후보로 더한다(소수 열과 수준 64개 초과 열은 십분위, 나머지는 값 그대로). 바깥 fold마다 학습 행에서 두 열의 가산 예측 대비 G 통계가 1.5 × 자유도를 넘는 쌍을 z = (G − 자유도) / √(2 자유도) 순으로 20개까지 더한다(nested). 기존 13쌍은 원래 규칙(1.2 × 자유도) 그대로. 고른 쌍은 GLM 설계 행렬(TE logit)과 트리 입력(TE·키 빈도) 둘 다에 들어간다. glm_cnt의 빈도 열은 바꾸지 않았다
+- 조건: folds.csv v1 · seed 0 · es_holdout 0.1 · refit · CPU 8 스레드 · 16.2분 · exp/293-glm-boost-pairscan/config.yaml · 곡선 exp/293-glm-boost-pairscan/boost/curves.png
+- 결과:
+  - 기준을 넘은 새 쌍: fold별 [30, 32, 32, 30, 28]개 → 20개씩 썼다. 다섯 fold 모두 뽑힌 쌍: `billing_shipping_mismatch`×`channel`, `billing_shipping_mismatch`×`auth_method`, `day_of_week`×`prior_disputes`, `is_ai_generated_scam_attempt`×`auth_method`. 넷 fold: `is_ai_generated_scam_attempt`×`channel`, `used_vpn`×`auth_method`, `velocity_score`(십분위)×`billing_shipping_mismatch`, `prior_disputes`×`billing_shipping_mismatch`. 뽑힌 쌍 대부분이 표시 열 × 범주 열이다(전체 목록은 metrics.json `joint_keys`)
+  - glm: OOF AUC 0.95039 · fold별 [0.94941, 0.95061, 0.95533, 0.95126, 0.94551] · OOF logloss 0.044319 · 252/glm 대비 −0.00003, fold별 [+0.00004, −0.00004, −0.00012, −0.00018, +0.00014] (2/5) · logloss 2/5 하락 · Spearman 0.9993
+  - boost: OOF AUC 0.95117 · fold별 [0.95032, 0.95145, 0.95579, 0.95204, 0.94644] · OOF logloss 0.044021 · 258/boost 대비 −0.00005, fold별 [+0.00008, −0.00008, −0.00011, −0.00006, +0.00002] (2/5) · logloss 1/5 하락 · Spearman 0.9981
+- 가설: 공개 노트북은 13쌍을 train 전체로 한 번 골랐다. 남은 263쌍 중에도 비가산 효과가 있는 쌍이 있고, fold마다 다시 고르면 그 몫이 GLM·부스팅에 더해진다.
+- 해석: 오르지 않았다. 새 쌍을 20개 넣어도 GLM·부스팅 모두 대조와 예측 순위가 거의 같고(0.9993·0.9981), AUC·logloss는 조금 내린다.
+  - 기준을 넘은 쌍이 fold마다 30개 안팎뿐이고, 뽑힌 쌍의 G는 기준을 조금 넘는 크기다. 강한 비가산 효과는 공개 노트북의 13쌍(`j_category_risk`·`j_foreign_ip` 등)이 이미 다 가져갔고, 나머지 쌍은 효과가 작아 TE 키가 늘어나는 만큼 잡음이 더 크다고 본다(추론 — 쌍 개수 top·기준 ratio는 바꿔 보지 않았다).
+  - 같은 모델의 어느 판이 나은가로는 대조(252·258)가 낫다. 예측이 대조와 거의 같아 274 풀 측정은 하지 않았다

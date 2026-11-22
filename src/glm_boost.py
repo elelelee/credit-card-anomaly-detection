@@ -9,6 +9,8 @@ data/raw/public/kernel__megayak__s6e11-per-value-digit-te-shallow-tree-stack/sou
   l1·l2(정수부 길이 + 앞 1·2자리) / GPT-2 토큰 키 t1·t2·tl·tn(CSV에 쓰인 문자열을 " " + 값으로 자른 첫·둘째·마지막 토큰과 개수)
 - 비가산 조합 키(GLM·부스팅 전용): 공개 노트북이 열 쌍 276개에서 고른 후보 13개 중, 바깥 fold의 학습 행으로 잰 G 통계가
   1.2 × 자유도를 넘는 것만 쓴다(nested — 공개 쪽은 train 전체로 골랐다)
+- config joint_scan: {top: K, ratio: r}면 원본 24열의 모든 쌍(위 13개와 겹치는 쌍 제외, 소수 열과 수준 64개 초과 열은 십분위)을
+  후보로 더하고, 바깥 fold마다 학습 행에서 G > r × 자유도인 쌍을 z = (G − 자유도) / √(2 자유도) 순으로 K개까지 쓴다(nested)
 - config extra_keys: [digits]면 연속형 6개의 자릿수 하나씩(일·십의 자리, 소수 첫째·둘째 자리) 24개 키를 더한다
 - config feature_groups: [ratio, freq, ...]면 src/features.py의 그 피처 그룹(라벨 미사용)을 트리 입력(joint·raw 보기)에 붙인다.
   config feature_into(기본 [tree]): [glm]이면 시작점 GLM의 설계 행렬에만, [tree, glm]이면 둘 다에 넣는다(GLM 쪽은 결측을
@@ -89,7 +91,7 @@ def logloss(y, p):
 class Data:
     """키 행렬(train+test), 키 빈도, 원본 보기, gen 무리를 한 번 만든다. 라벨은 쓰지 않는다."""
 
-    def __init__(self, extra_keys=(), feature_groups=(), feature_into=("tree",)):
+    def __init__(self, extra_keys=(), feature_groups=(), feature_into=("tree",), joint_scan=None):
         from tokenizers import Tokenizer
 
         folds = load_folds()
@@ -146,7 +148,21 @@ class Data:
         # 조합 키 후보 13개 (사용 여부는 fold마다 G 검정으로)
         self.joint_names = [n for n, _ in JOINT]
         self.joint_parts = {}
-        for name, cols in JOINT:
+        # config joint_scan: 원본 24열의 모든 쌍(JOINT에 있는 쌍은 빼고)을 후보로 더한다. 소수 열과 수준이 64개를 넘는 열은
+        # 십분위로, 나머지는 값 그대로 쪼갠다. 어느 쌍을 쓸지는 fold마다 학습 행의 G 검정으로 고른다(joint_keep, nested)
+        self.scan_names = []
+        cand = list(JOINT)
+        if joint_scan:
+            used = {frozenset(c.removeprefix("q:") for c in cols) for _, cols in JOINT}
+            part = {c: (f"q:{c}" if c in FLOATS or full[c].nunique() > 64 else c) for c in FEATS}
+            for i, c1 in enumerate(FEATS):
+                for c2 in FEATS[i + 1:]:
+                    if frozenset((c1, c2)) in used:
+                        continue
+                    name = f"s_{c1}__{c2}"
+                    self.scan_names.append(name)
+                    cand.append((name, (part[c1], part[c2])))
+        for name, cols in cand:
             parts = [pd.factorize(pd.qcut(full[c[2:]], 10, labels=False, duplicates="drop") if c.startswith("q:")
                                   else full[c])[0] for c in cols]
             k = np.zeros(len(full), np.int64)
@@ -154,7 +170,7 @@ class Data:
                 k = k * (u.max() + 1) + u
             codes.append(pd.factorize(k)[0].astype(np.int32))
             self.joint_parts[name] = [u.astype(np.int32) for u in parts]
-        self.names = self.base_names + self.joint_names
+        self.names = self.base_names + self.joint_names + self.scan_names
         self.KMAT = np.column_stack(codes)
         self.NCAT = np.array([c.max() + 1 for c in codes])
         del codes
@@ -211,28 +227,43 @@ class Data:
         if self.FEAT is not None and "tree" not in feature_into:
             self.FEAT = None
 
-    def joint_keep(self, rows, ratio=1.2):
-        """조합 키 후보 중 rows(학습 행)에서 가산 예측과 G 통계가 ratio × 자유도를 넘는 것 (in-sample, 학습 행만)."""
+    def _joint_g(self, name, rows, y, prior_l):
+        """조합 키 하나의 G 통계(두 열의 가산 예측 대비)와 자유도. rows(학습 행)만 본다."""
+        parts = self.joint_parts[name]
+        k = self.KMAT[rows, self.names.index(name)]
+        add = np.full(len(rows), -(len(parts) - 1) * prior_l)
+        dof = 0
+        for u in parts:
+            ur = u[rows]
+            add += lgt(np.bincount(ur, weights=y) / np.maximum(np.bincount(ur), 1))[ur]
+            dof += ur.max()
+        s, n = np.bincount(k, weights=y), np.bincount(k)
+        r = np.bincount(k, weights=1 / (1 + np.exp(-add))) / np.maximum(n, 1)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            g = (np.where(s > 0, s * np.log(s / (n * r)), 0) + np.where(n > s, (n - s) * np.log((n - s) / (n * (1 - r))), 0))
+        return 2 * float(np.nansum(g)), int((n > 0).sum() - 1 - dof)
+
+    def joint_keep(self, rows, ratio=1.2, scan=None):
+        """조합 키 후보 중 rows(학습 행)에서 가산 예측과 G 통계가 ratio × 자유도를 넘는 것 (in-sample, 학습 행만).
+        scan({top, ratio}): 모든 쌍 후보(scan_names) 중 G > ratio × 자유도인 것을 z = (G − 자유도) / √(2 자유도) 순으로 top개까지 더한다"""
         y = self.y[rows].astype(np.float64)
         prior_l = lgt(np.array([y.mean()]))[0]
         keep, stats = [], {}
-        for j, name in enumerate(self.joint_names):
-            parts = self.joint_parts[name]
-            k = self.KMAT[rows, len(self.base_names) + j]
-            add = np.full(len(rows), -(len(parts) - 1) * prior_l)
-            dof = 0
-            for u in parts:
-                ur = u[rows]
-                add += lgt(np.bincount(ur, weights=y) / np.maximum(np.bincount(ur), 1))[ur]
-                dof += ur.max()
-            s, n = np.bincount(k, weights=y), np.bincount(k)
-            r = np.bincount(k, weights=1 / (1 + np.exp(-add))) / np.maximum(n, 1)
-            with np.errstate(divide="ignore", invalid="ignore"):
-                g = (np.where(s > 0, s * np.log(s / (n * r)), 0) + np.where(n > s, (n - s) * np.log((n - s) / (n * (1 - r))), 0))
-            G, df = 2 * np.nansum(g), (n > 0).sum() - 1 - dof
-            stats[name] = (round(float(G), 1), int(df))
+        for name in self.joint_names:
+            G, df = self._joint_g(name, rows, y, prior_l)
+            stats[name] = (round(G, 1), df)
             if G > ratio * df:
                 keep.append(name)
+        if scan and self.scan_names:
+            z = {}
+            for name in self.scan_names:
+                G, df = self._joint_g(name, rows, y, prior_l)
+                if df > 0 and G > float(scan.get("ratio", 1.5)) * df:
+                    z[name] = ((G - df) / np.sqrt(2 * df), round(G, 1), df)
+            top = sorted(z, key=lambda n: -z[n][0])[: int(scan.get("top", 20))]
+            keep += top
+            stats.update({n: (z[n][1], z[n][2], round(float(z[n][0]), 1)) for n in top})
+            stats["_scan_passed"] = len(z)
         return keep, stats
 
 
@@ -477,14 +508,17 @@ def main(config_path):
     members = cfg["members"]
     smooth, C, hold = float(cfg.get("smooth", 20.0)), float(cfg.get("C", 0.3)), float(cfg["es_holdout"])
     t0 = time.time()
+    scan = cfg.get("joint_scan")
     D = Data(extra_keys=tuple(cfg.get("extra_keys", [])), feature_groups=tuple(cfg.get("feature_groups", [])),
-             feature_into=tuple(cfg.get("feature_into", ["tree"])))
+             feature_into=tuple(cfg.get("feature_into", ["tree"])), joint_scan=scan)
     y, fold, ntr, nte = D.y, D.fold, D.ntr, D.nte
     K = int(fold.max()) + 1
     nb = len(D.base_names)
     logc = np.log1p(D.KCNT)
-    print(f"[{time.time() - t0:5.0f}s] 키 {nb}개 + 조합 후보 {len(D.joint_names)}개, 원본 보기 {len(D.raw_cols)}열, "
-          f"붙인 피처 {len(D.feat_cols)}열", flush=True)
+    # glm_cnt의 빈도 열은 기본 키 + 조합 후보 13개만(쌍 탐색 후보는 넣지 않는다 — 쌍 탐색 전과 같은 설계 행렬). MLP는 jcols로 고른다
+    logc_glm = logc[:, :nb + len(D.joint_names)]
+    print(f"[{time.time() - t0:5.0f}s] 키 {nb}개 + 조합 후보 {len(D.joint_names)}개 + 쌍 탐색 후보 {len(D.scan_names)}개, "
+          f"원본 보기 {len(D.raw_cols)}열, 붙인 피처 {len(D.feat_cols)}열", flush=True)
     test = np.arange(ntr, ntr + nte)
     lp = dict(cfg.get("lgbm", {}))
     lgbm = dict(n_estimators=20000, learning_rate=0.02, num_leaves=4, min_child_samples=100, subsample=0.8,
@@ -509,8 +543,8 @@ def main(config_path):
     starts = {m: SPEC[m][0] for m in boosters}
     for k in range(K):
         a, b = np.where(fold != k)[0], np.where(fold == k)[0]
-        keep, stats = D.joint_keep(a)
-        jcols = list(range(nb)) + [nb + D.joint_names.index(n) for n in keep]
+        keep, stats = D.joint_keep(a, scan=scan)
+        jcols = list(range(nb)) + [D.names.index(n) for n in keep]
         joint_log.append({"fold": k, "kept": keep, "G_df": stats})
         for si in range(S):
             Ea, (Eb, Et) = te_fold(D, a, [b, test], jcols, smooth, seed=si)
@@ -521,8 +555,8 @@ def main(config_path):
             for gname, with_cnt in (("glm", False), ("glm_cnt", True)):
                 if gname not in need_full:
                     continue
-                Xa = design(D, Ea, Ga, a, with_cnt, logc)
-                za, (zb, zt) = glm_fit(Xa, y[a], [design(D, Eb, Gb, b, with_cnt, logc), design(D, Et, Gt, test, with_cnt, logc)], C)
+                Xa = design(D, Ea, Ga, a, with_cnt, logc_glm)
+                za, (zb, zt) = glm_fit(Xa, y[a], [design(D, Eb, Gb, b, with_cnt, logc_glm), design(D, Et, Gt, test, with_cnt, logc_glm)], C)
                 del Xa
                 full_z[gname] = (za, zb, zt)
                 if gname not in members:
@@ -539,9 +573,9 @@ def main(config_path):
                 for gname, with_cnt in (("glm", False), ("glm_cnt", True)):
                     if gname not in starts.values():
                         continue
-                    Xa = design(D, Ea, Ga, a, with_cnt, logc)
-                    zf, (zh, zb, zt) = glm_fit(Xa[pos_f], y[a][pos_f], [Xa[pos_h], design(D, Eb, Gb, b, with_cnt, logc),
-                                                                           design(D, Et, Gt, test, with_cnt, logc)], C)
+                    Xa = design(D, Ea, Ga, a, with_cnt, logc_glm)
+                    zf, (zh, zb, zt) = glm_fit(Xa[pos_f], y[a][pos_f], [Xa[pos_h], design(D, Eb, Gb, b, with_cnt, logc_glm),
+                                                                           design(D, Et, Gt, test, with_cnt, logc_glm)], C)
                     fz[gname] = (zf, zh, zb, zt)
                     del Xa
                 for m in boosters:

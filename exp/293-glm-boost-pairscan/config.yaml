@@ -1,0 +1,17 @@
+exp_id: 293-glm-boost-pairscan
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 258(GLM 시작 LightGBM boost, refit, seed 하나)에서 이것만 변경: 조합 키 후보를 공개 노트북이 고른 13쌍에서 원본 24열의 모든 쌍으로 넓힌다
+# (joint_scan, src/glm_boost.py). 13쌍은 원래 규칙(G > 1.2 × 자유도)대로, 나머지 쌍은 바깥 fold마다 학습 행에서 G > 1.5 × 자유도인 것을
+# z 순으로 20개까지 더한다(nested — 공개 쪽은 train 전체로 13쌍을 골랐다). 고른 쌍은 GLM과 트리 입력(TE·빈도) 둘 다에 들어간다.
+# GLM 멤버(glm)도 함께 낸다. 대조: 252-glm-pervalue/glm, 258-glm-boost-refit/boost
+es_holdout: 0.1
+members: [glm, boost]
+refit: true
+smooth: 20
+C: 0.3
+n_jobs: 8
+early_stopping_rounds: 300
+joint_scan:
+  top: 20
+  ratio: 1.5
