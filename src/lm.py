@@ -298,9 +298,11 @@ def data_vocab():
 
 
 @torch.no_grad()
-def score(model, data, rows, K, p, seed, per_col=False):
+def score(model, data, rows, K, p, seed, per_col=False, partial=None):
     """행마다 열 순서 K개 × 라벨 2개의 로그 가능도 [len(rows), K, 2] (float32).
-    per_col이면 열별 로그 가능도 [len(rows), K, 2, 열]도 함께 돌려준다 (행 합 = 열별 합)."""
+    per_col이면 열별 로그 가능도 [len(rows), K, 2, 열]도 함께 돌려준다 (행 합 = 열별 합).
+    partial(경로)를 주면 약 score_ckpt_rows 행마다 그때까지의 결과와 난수 상태를 저장하고, 그 파일이 있으면 이어서 매긴다
+    (점수 단계에서 CUDA 오류로 멈추면 처음부터 다시 매기지 않게. 끝나면 지운다)."""
     model.eval()
     dev = data.tok.device
     gen = torch.Generator(device=dev).manual_seed(seed)
@@ -311,7 +313,21 @@ def score(model, data, rows, K, p, seed, per_col=False):
     cols_out = torch.zeros((len(rows), K, 2, C), device=dev, dtype=torch.float32) if per_col else None
     rows_t = torch.as_tensor(np.asarray(rows, np.int64), device=dev)
     vocab = data_vocab()
-    for s in range(0, len(rows), R):
+    s0 = 0
+    if partial is not None and Path(partial).exists():
+        ck = torch.load(partial, map_location="cpu", weights_only=False)
+        s0 = ck["s"]
+        out[:s0] = ck["out"].to(dev)
+        if per_col:
+            cols_out[:s0] = ck["cols"].to(dev)
+        gen.set_state(ck["gen"])
+        print(f"점수 이어 매김: {s0}/{len(rows)}행", flush=True)
+    every = max(R, int(p.get("score_ckpt_rows", 40000)) // R * R)
+    for s in range(s0, len(rows), R):
+        if partial is not None and s > s0 and s % every == 0:
+            torch.save({"s": s, "out": out[:s].cpu(), "cols": cols_out[:s].cpu() if per_col else None,
+                        "gen": gen.get_state()}, str(partial) + ".tmp")
+            Path(str(partial) + ".tmp").replace(partial)
         sel = rows_t[s:s + R]
         tok, tgt, seglen = data.tok[sel].long(), data.tgt[sel], data.seglen[sel]
         n = len(sel)
@@ -338,6 +354,8 @@ def score(model, data, rows, K, p, seed, per_col=False):
         if per_col:
             cols_out[s:s + n] = torch.stack(resc, 2)
     out = out.cpu().numpy()
+    if partial is not None and Path(partial).exists():
+        Path(partial).unlink()
     return (out, cols_out.cpu().numpy()) if per_col else out
 
 
@@ -470,8 +488,10 @@ def main(config_path, bench=False):
                         resume=exp_dir / "ckpt" / f"resume_f{k}.pt", extra=hist)
             torch.save(model.state_dict(), fold_ck)  # 다시 학습하지 않고 점수를 다시 매길 수 있게
             hist_path.write_text(json.dumps(hist), encoding="utf-8")
-        lp_v, lc_v = score(model, data, val, p["orders_valid"], p, 100 + k, per_col=True)
-        lp_t, lc_t = score(model, data, rows_te, p["orders_test"], p, 200 + k, per_col=True)
+        lp_v, lc_v = score(model, data, val, p["orders_valid"], p, 100 + k, per_col=True,
+                           partial=exp_dir / "ckpt" / f"score_valid_f{k}.pt")
+        lp_t, lc_t = score(model, data, rows_te, p["orders_test"], p, 200 + k, per_col=True,
+                           partial=exp_dir / "ckpt" / f"score_test_f{k}.pt")
         np.save(exp_dir / f"lpcol_valid_f{k}.npy", lc_v)  # [행, 순서, 라벨, 열] 열별 로그 가능도 (열 순서는 config 아닌 train.csv 열 순서)
         np.save(exp_dir / f"lpcol_test_f{k}.npy", lc_t)
         np.save(fv, lp_v)
