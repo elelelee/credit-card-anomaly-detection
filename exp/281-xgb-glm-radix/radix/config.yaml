@@ -1,0 +1,27 @@
+exp_id: 281-xgb-glm-radix/radix
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 212-xgb-glm-leaves/lg4에서 이것만 변경: 피처 그룹 radix 추가 — snap 값 순위 × 범주 5개를 정수 하나로 묶은 30열(공개 해법 cdeotte/kaggle-playground-solutions(사용자가 가져온 Kaggle 토론 756276) s6e3 Churn 1위·s6e4·s6e5의 radix 키). max_bin은 기본(256)
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise, radix]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 0
+    grow_policy: lossguide
+    max_leaves: 4
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+  glm:
+    C: 0.5

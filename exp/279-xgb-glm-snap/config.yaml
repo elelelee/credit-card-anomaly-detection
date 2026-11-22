@@ -1,0 +1,27 @@
+exp_id: 279-xgb-glm-snap
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 212-xgb-glm-leaves/lg4에서 이것만 변경: 피처 그룹 snap 추가 — 연속형 6개를 가장 가까운 원본 값으로 옮긴 값과 그 차이 12열(공개 해법 cdeotte/kaggle-playground-solutions(사용자가 가져온 Kaggle 토론 756276) s6e3 Churn 1위의 snap)
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise, snap]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 0
+    grow_policy: lossguide
+    max_leaves: 4
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+  glm:
+    C: 0.5

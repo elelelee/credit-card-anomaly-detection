@@ -1,0 +1,86 @@
+{
+  "exp_id": "280-xgb-glm-snaporig",
+  "oof_auc": 0.95015,
+  "fold_auc": [
+    0.94949,
+    0.95081,
+    0.95484,
+    0.95009,
+    0.94578
+  ],
+  "fold_std": 0.0029,
+  "minutes": 3.91,
+  "iters": [
+    756,
+    316,
+    844,
+    1110,
+    253
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.95015,
+      "minutes": 3.91
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.95007,
+      0.95389,
+      0.95432,
+      0.94684,
+      0.94603
+    ]
+  },
+  "glm_start": {
+    "oof_auc": 0.94959,
+    "fold_auc": [
+      0.94861,
+      0.95007,
+      0.95476,
+      0.94998,
+      0.94476
+    ]
+  },
+  "n_features": 531,
+  "group_gain_share": {
+    "te": 0.44329,
+    "count": 0.10777,
+    "arith": 0.07282,
+    "rowstat": 0.07019,
+    "raw": 0.05346,
+    "grpstat": 0.05177,
+    "resid": 0.04346,
+    "unsup": 0.03956,
+    "digitx": 0.03392,
+    "freq": 0.0286,
+    "noise": 0.01616,
+    "ratio": 0.01259,
+    "digit_all": 0.01157,
+    "cyc": 0.00827,
+    "snaporig": 0.00459,
+    "digit": 0.00135,
+    "flag": 0.00061
+  },
+  "group_n_features": {
+    "arith": 51,
+    "count": 55,
+    "cyc": 9,
+    "digit": 4,
+    "digit_all": 26,
+    "digitx": 37,
+    "flag": 13,
+    "freq": 6,
+    "grpstat": 32,
+    "noise": 5,
+    "ratio": 7,
+    "raw": 24,
+    "resid": 12,
+    "rowstat": 42,
+    "snaporig": 6,
+    "te": 180,
+    "unsup": 22
+  }
+}
