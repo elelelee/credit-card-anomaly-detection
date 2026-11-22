@@ -280,7 +280,9 @@ def raw_margin(model, X, it):
         return model.predict(X, raw_score=True)
     import xgboost as xgb
 
-    return model.get_booster().predict(xgb.DMatrix(X), output_margin=True, iteration_range=(0, it))
+    # base_margin 0을 줘야 base_score가 더해지지 않는다(학습 때 base_margin을 줬으므로 base_score는 쓰이지 않았다).
+    # 2026-11-22 첫 257 실행은 이것 없이 예측해 모든 행에 base_score(약 −4.07)가 한 번 더 더해졌다(AUC 같음, logloss 0.087)
+    return model.get_booster().predict(xgb.DMatrix(X, base_margin=np.zeros(len(X))), output_margin=True, iteration_range=(0, it))
 
 
 def refit_booster(p, lib, X, y, z, n_trees, seed):
