@@ -14,6 +14,9 @@ data/raw/public/kernel__megayak__s6e11-per-value-digit-te-shallow-tree-stack/sou
 - config extra_keys: [digits]면 연속형 6개의 자릿수 하나씩(일·십의 자리, 소수 첫째·둘째 자리) 24개 키를 더한다
 - config te_keys: [] 또는 [numparts]면 예전 target encoding 멤버의 키(src/features.py te_keys — 범주 2·3중 조합, bool 패턴, 자릿수 조합,
   분위 구간 2차원 지도 등 기본 141개 + 그 묶음)를 o_<이름>으로 기본 키에 더한다. 위 키와 행을 똑같이 나누는 키는 뺀다
+- config te_keys_select: {top: K, lam: λ}면 예전 키를 전부 쓰지 않고, 바깥 fold마다 학습 행 안에서 예전 키를 뺀 GLM의 잔차에
+  대한 안쪽 5-fold 밖 logloss 감소(src/key_screen.py와 같은 2차 근사)가 0보다 큰 키를 K개까지 고른다(nested, select_old_keys).
+  고른 키만 GLM 설계 행렬과 트리 입력에 들어간다. glm·boost·boost_xgb·boost_cat·mlp 멤버와만 쓴다
 - config feature_groups: [ratio, freq, ...]면 src/features.py의 그 피처 그룹(라벨 미사용)을 트리 입력(joint·raw 보기)에 붙인다.
   config feature_into(기본 [tree]): [glm]이면 시작점 GLM의 설계 행렬에만, [tree, glm]이면 둘 다에 넣는다(GLM 쪽은 결측을
   열 중앙값으로 채우고 양 끝 0.1%를 자른다). base 보기·MLP 입력에는 넣지 않는다
@@ -366,6 +369,31 @@ def design(D, E, G, rows, with_cnt, logc):
     return np.hstack(parts)
 
 
+def select_old_keys(D, a, Ea, Ga, jcols, C, sel, seed, logc):
+    """config te_keys_select: 예전 키(o_*)를 바깥 fold의 학습 행 a 안에서만 고른다 (nested).
+
+    예전 키를 뺀 GLM을 a에 맞춰 행마다 잔차 g = y − p, 곡률 h = p(1 − p)를 구하고, 키마다 안쪽 5-fold(te_fold와 같은 분할)로
+    '다른 안쪽 fold에서 구한 보정을 남은 fold에 적용했을 때 줄어드는 logloss의 2차 근사'를 잰다(src/key_screen.py _score, λ = lam).
+    점수가 0보다 큰 키를 점수 순으로 top개까지 쓴다. 반환: (jcols 안에서 남길 위치, {고른 키: 점수}, 0을 넘은 키 수)
+    """
+    from key_screen import _score
+
+    y = D.y[a]
+    is_old = np.array([D.names[j].startswith("o_") for j in jcols])
+    base = np.where(~is_old)[0]
+    za, _ = glm_fit(design(D, Ea[:, base], Ga, a, False, logc), y, [], C)
+    p = 1 / (1 + np.exp(-za))
+    g, h = y - p, p * (1 - p)
+    inner = np.zeros(len(a), np.int64)
+    for i, (_, o) in enumerate(StratifiedKFold(5, shuffle=True, random_state=seed).split(np.zeros(len(a)), y)):
+        inner[o] = i
+    scores = {c: _score(D.KMAT[a, jcols[c]].astype(np.int64), int(D.NCAT[jcols[c]]), g, h, inner, 5,
+                        float(sel.get("lam", 1.0)))[0] for c in np.where(is_old)[0]}
+    passed = [c for c in scores if scores[c] > 0]
+    ranked = sorted(passed, key=lambda c: -scores[c])[:int(sel.get("top", 30))]
+    return sorted(list(base) + ranked), {D.names[jcols[c]]: round(float(scores[c]), 2) for c in ranked}, len(passed)
+
+
 def boost_view(D, view, rows, E, jcols):
     """트리 입력. joint: 원본 30열 + TE(그 fold가 쓰는 키 jcols) + 그 키들의 값 빈도. raw: 원본 30열 + 수치 값 빈도 + 키 빈도.
     base: 원본 30열 + 기본 키 84개의 TE와 값 빈도(조합 키 없음 — 공개 쪽 lgb_te20, 시작 없는 트리에는 조합 키가 손해였다)"""
@@ -569,14 +597,29 @@ def main(config_path):
             "mlp": ("glm", "nn", "mlp"), "mlp_c": ("glm_cnt", "nn", "mlp"), "boost_cat": ("glm", "joint", "cat")}
     boosters = [m for m in members if m in SPEC]
     starts = {m: SPEC[m][0] for m in boosters}
+    sel_cfg = cfg.get("te_keys_select")
+    if sel_cfg:
+        if not D.base_names or not any(n.startswith("o_") for n in D.base_names):
+            raise ValueError("te_keys_select에는 te_keys가 필요하다")
+        bad = set(members) & {"glm_cnt", "boost_c", "boost_raw", "lgb_te", "mlp_c"}
+        if bad:  # 이 멤버들은 키 빈도 전부나 기본 키 위치(:nb)를 쓴다 — 고른 키와 어긋난다
+            raise ValueError(f"te_keys_select와 함께 쓸 수 없는 멤버: {sorted(bad)}")
     for k in range(K):
         a, b = np.where(fold != k)[0], np.where(fold == k)[0]
         keep, stats = D.joint_keep(a, scan=scan)
-        jcols = list(range(nb)) + [D.names.index(n) for n in keep]
+        jcols_all = list(range(nb)) + [D.names.index(n) for n in keep]
         joint_log.append({"fold": k, "kept": keep, "G_df": stats})
         for si in range(S):
+            jcols = jcols_all
             Ea, (Eb, Et) = te_fold(D, a, [b, test], jcols, smooth, seed=si)
             Ga, (Gb, Gt) = gen_fold(D, a, [b, test], seed=si)
+            if sel_cfg:  # 예전 키를 학습 행 안에서 골라 남긴다 (select_old_keys)
+                pos, picked, n_pass = select_old_keys(D, a, Ea, Ga, jcols, C, sel_cfg, si, logc_glm)
+                jcols = [jcols[c] for c in pos]
+                Ea, Eb, Et = Ea[:, pos], Eb[:, pos], Et[:, pos]
+                joint_log[-1].setdefault("old_keys", []).append({"seed": si, "passed": n_pass, "picked": picked})
+                print(f"[{time.time() - t0:5.0f}s] fold {k} seed {si} 예전 키: 0 초과 {n_pass}개 중 {len(picked)}개 "
+                      f"{list(picked)[:10]}", flush=True)
             refit = bool(cfg.get("refit", False))
             full_z = {}  # 학습 행 전체로 맞춘 GLM의 (학습 행, 검증, test) logit — GLM 멤버와 refit 부스팅의 시작점
             need_full = {g for g in ("glm", "glm_cnt") if g in members or (refit and g in starts.values())}

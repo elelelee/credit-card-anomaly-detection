@@ -1,0 +1,20 @@
+{
+  "exp_id": "296-glm-boost-tekeys-select/glm",
+  "oof_auc": 0.95043,
+  "fold_auc": [
+    0.94928,
+    0.95058,
+    0.95546,
+    0.9515,
+    0.94549
+  ],
+  "fold_std": 0.00323,
+  "oof_logloss": 0.044292,
+  "minutes": 15.0,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95043
+    }
+  ]
+}

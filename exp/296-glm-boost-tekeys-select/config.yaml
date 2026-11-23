@@ -1,0 +1,17 @@
+exp_id: 296-glm-boost-tekeys-select
+pipeline: 01-gbdt
+# 294(예전 target encoding 키 135개를 GLM 시작 레시피의 기본 키에 전부 더함)에서 이것만 변경: 예전 키를 전부 넣지 않고 바깥 fold마다
+# 학습 행 안에서 고른다(te_keys_select, src/glm_boost.py select_old_keys — nested). 예전 키를 뺀 GLM(252와 같은 설계)의 잔차에 대해
+# 키마다 안쪽 5-fold 밖 logloss 감소의 2차 근사(src/key_screen.py와 같은 식, λ 1)를 재고, 0보다 큰 키를 점수 순으로 30개까지 쓴다.
+# 294는 고르지 않은 135개가 GLM(−0.00021)과 부스팅(−0.00062)을 내렸다. 대조: 252-glm-pervalue/glm, 258-glm-boost-refit/boost(그리고 294)
+es_holdout: 0.1
+members: [glm, boost]
+refit: true
+smooth: 20
+C: 0.3
+n_jobs: 8
+early_stopping_rounds: 300
+te_keys: [numparts]
+te_keys_select:
+  top: 30
+  lam: 1.0
