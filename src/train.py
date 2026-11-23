@@ -407,7 +407,6 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         # 주기 임베딩 PLR을 단 MLP). 검증 fold logloss로 멈추고 best epoch 가중치로 되돌린다(val_metric_name cross_entropy).
         # 라이브러리가 epoch별 AUC를 기록하지 않으므로 검증 AUC 콜백을 끼워 곡선을 남긴다(학습에는 영향 없음).
         # 체크포인트는 기본값이 작업 디렉토리(./rtdl_checkpoints)라 임시 폴더로 돌리고 지운다
-        import shutil
         import tempfile
 
         import pytabkit
