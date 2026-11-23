@@ -1,0 +1,12 @@
+exp_id: 298-stack-probe-tabr
+pipeline: 01-gbdt
+# 진단: 274(262 + 공개 LM 넷, 75개)의 멤버 풀에 TabR(297, 이웃 검색 신경망. 이 대회에서 처음 쓰는 계열)을 더한 몫을 메타 하나로 잰다.
+# 297은 226(RealMLP + GLM logit 열)과 입력이 같고 모델만 RealTabR_D다. base 두 줄은 292·295와 같은 계산이다
+base: 274-stack-own-publm
+meta: lr_pool_l1c
+n_jobs: 2
+runs:
+  - "base@l1c_rs0="
+  - "base@nr="
+  - "tabr@l1c_rs0=+297-tabr-glm-numparts"
+  - "tabr@nr=+297-tabr-glm-numparts"
