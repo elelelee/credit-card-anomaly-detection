@@ -9,6 +9,8 @@ seeds가 여러 개면 첫 seed의 결과가 대표값(oof.npy, pred.npy, OOF AU
 seed_avg: true면 대표값이 모든 seed의 확률 평균이다 (예측 잡음을 줄인 스태킹 멤버용).
 save_seeds: true면 seed마다의 OOF·test 예측을 exp/<exp_id>/seed<s>/{oof.npy, pred.npy}에 따로 남긴다
 (seed 몇 개를 평균해야 하는지 같은 질문을 재학습 없이 재기 위한 것. 하위 디렉토리는 멤버로도 쓸 수 있다).
+fold_cache: true면 끝난 fold의 예측·곡선을 exp/<exp_id>/fold_cache/seed<s>_fold<k>.pkl에 남겨, 중단 뒤 다시 돌리면
+남은 fold만 학습한다. 결과(oof·pred·metrics)는 끊지 않고 돌린 것과 같다. config가 바뀌었으면 멈추고, 실험이 끝나면 지운다.
 
 피처 관련 config 키:
 - features: 타깃을 보지 않는 피처 그룹 목록 (src/features.py GROUPS)
@@ -40,8 +42,11 @@ GBDT는 fold 평균 피처 중요도(gain)를 importance.csv로 남기고, 그�
   곡선·반복 수·holdout AUC는 holdout 학습의 것이다
 """
 import contextlib
+import hashlib
 import json
 import os
+import pickle
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -73,7 +78,7 @@ def _fill_num_nan(frames, cat_cols):
 
 # 검증 셋(X_va)으로 멈춤 시점·best epoch를 고르는 모델 종류. 이 모델들은 config에 es_holdout을 반드시 적는다(main).
 # ae는 라벨 없이 재구성 오차로 멈춰 검증 라벨을 보지 않으므로 넣지 않는다
-VALID_SELECT = {"lgbm", "xgb", "xgb_rank", "cat", "nn", "realmlp", "pytabkit", "hgb", "xrfm", "gnn"}
+VALID_SELECT = {"lgbm", "xgb", "xgb_rank", "cat", "nn", "realmlp", "tabr", "pytabkit", "hgb", "xrfm", "gnn"}
 
 
 def glm_start(gcfg, X_tr, y_tr, others):
@@ -343,6 +348,60 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         stop = m.fit_params_["stop_epoch"][params["val_metric_name"]]
         return (m.predict_proba(str_cols(X_va))[:, 1], m.predict_proba(str_cols(X_te))[:, 1], int(stop), None)
 
+    if kind == "tabr":
+        # TabR (pytabkit, Gorishniy et al. 2024): 행을 부호화한 뒤 학습 행 중 가까운 context_size개 이웃의 표현·라벨을 주의로 섞어
+        # 예측하는 검색형 신경망. cls: RealTabR_D_Classifier(RealMLP식 전처리·PBLD 임베딩) | TabR_S_D_Classifier.
+        # 이웃 검색은 faiss 대신 torch 정확 L2(src/faiss_torch.py — Windows에 GPU faiss가 없다). 학습 행 전체가 후보이고, 검증·test
+        # 행의 이웃도 학습 행에서만 찾는다. 검증 셋(holdout) logloss로 멈추고 best epoch 체크포인트로 되돌린다(val_metric_name
+        # cross_entropy). epoch별 곡선은 라이브러리가 기록하지 않아 남기지 않는다
+        import functools
+        import tempfile
+
+        import faiss_torch
+        faiss_torch.install()
+        import pytabkit
+        from pytabkit.models.alg_interfaces import tabr_interface
+        from sklearn.impute import SimpleImputer
+
+        # pytabkit은 범주 열의 결측 표시(0)를 SimpleImputer(fill_value=nan)로 NaN으로 되돌린다. 지금 sklearn은 통계값이 NaN인 열을
+        # 빈 열로 보고 전부 지워 OrdinalEncoder가 0열을 받는다 — 열을 남기게 한다(값은 같다: 0 → NaN, 나머지 그대로)
+        tabr_interface.SimpleImputer = functools.partial(SimpleImputer, keep_empty_features=True)
+        # 이웃 고정판(freeze_contexts_after_n_epochs)만 DataLoader worker를 띄우는데, Windows spawn은 함수 안에서 정의한 Dataset을
+        # pickle하지 못한다. 고정하지 않는 판처럼 worker 0으로 (항목이 행 번호뿐이라 속도 차이가 없고, 순서는 main의 sampler가 정한다)
+        from pytabkit.models.nn_models import tabr_context_freeze
+        from torch.utils.data import DataLoader
+        tcf = tabr_context_freeze.TabrLightningContextFreeze
+        tcf.train_dataloader = lambda self: DataLoader(self.dataset, batch_size=self.C["batch_size"], shuffle=True,
+                                                       num_workers=0)
+        tcf.val_dataloader = lambda self: DataLoader(self.val_dataset, batch_size=self.C["eval_batch_size"],
+                                                     shuffle=False, num_workers=0)
+
+        def str_cols(X):
+            return X.set_axis([str(c) for c in X.columns], axis=1)
+
+        params.setdefault("val_metric_name", "cross_entropy")
+        if params["val_metric_name"] != "cross_entropy":
+            raise ValueError("tabr은 val_metric_name cross_entropy만 쓴다 (GBDT의 logloss 멈춤과 같은 기준)")
+        if cfg.get("glm") is not None:  # realmlp와 같은 방식: 학습 행 GLM logit을 입력 열 glm_logit으로
+            m_tr, (m_va, m_te) = glm_start(cfg["glm"], X_tr, y_tr, [X_va, X_te])
+            X_tr, X_va, X_te = (X.assign(glm_logit=m.astype(np.float32))
+                                for X, m in zip((X_tr, X_va, X_te), (m_tr, m_va, m_te)))
+            if out is not None:
+                out["glm_margin"] = (m_va, m_te)
+        X_tr, X_va, X_te = _fill_num_nan([X_tr, X_va, X_te], cat_cols)
+        ckpt = tempfile.mkdtemp(prefix="tabr_")
+        try:
+            m = getattr(pytabkit, cfg.get("cls", "RealTabR_D_Classifier"))(**params, random_state=seed, device="cuda",
+                                                                            verbosity=0, tmp_folder=ckpt)
+            m.fit(str_cols(X_tr), y_tr, X_val=str_cols(X_va), y_val=y_va, cat_col_names=[str(c) for c in cat_cols])
+            sub = m.alg_interface_.sub_split_interfaces[0]
+            best = Path(sub.trainer.checkpoint_callback.best_model_path).name  # epoch=<k>-step=<s>.ckpt
+            stop = int(best.split("epoch=")[1].split("-")[0]) + 1 if "epoch=" in best else 0
+            p_va, p_te = m.predict_proba(str_cols(X_va))[:, 1], m.predict_proba(str_cols(X_te))[:, 1]
+        finally:
+            shutil.rmtree(ckpt, ignore_errors=True)
+        return p_va, p_te, stop, None
+
     if kind == "pytabkit":
         # pytabkit의 skorch 기반 신경망 (cls: Resnet_RTDL_D_Classifier | MLP_PLR_D_Classifier — Gorishniy et al.의 ResNet,
         # 주기 임베딩 PLR을 단 MLP). 검증 fold logloss로 멈추고 best epoch 가중치로 되돌린다(val_metric_name cross_entropy).
@@ -599,7 +658,7 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
     if refit and cfg["model"]["type"] not in ("xgb", "lgbm"):
         raise ValueError(f"refit은 xgb·lgbm만 지원한다: {cfg['model']['type']}")
     glm_oof = glm_pred = glm_auc = None
-    t0 = time.time()
+    t0, cached_sec = time.time(), 0.0
     for k in range(n_folds):
         tr_idx, va_idx = np.where(fold != k)[0], np.where(fold == k)[0]
         X_tr, X_va, X_te_k = X.iloc[tr_idx], X.iloc[va_idx], X_te
@@ -616,7 +675,20 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
             sel_va = band[va_idx]
             X_va, va_idx = X_va.iloc[np.flatnonzero(sel_va)], va_idx[sel_va]
         out = {}
-        if hold > 0:  # nested: 멈춤 시점(early stopping·best epoch)은 학습 행에서 뗀 holdout으로만 정하고, fold k는 예측에만 쓴다
+        t_k = time.time()
+        cache_f = Path(cfg["_fold_cache"]) / f"seed{seed}_fold{k}.pkl" if cfg.get("_fold_cache") else None
+        if cache_f is not None and cache_f.exists():  # fold_cache: 중단 뒤 다시 돌릴 때 끝난 fold는 저장된 예측을 쓴다
+            with open(cache_f, "rb") as fh:
+                c = pickle.load(fh)
+            if c["cfg_hash"] != cfg["_cfg_hash"]:
+                raise ValueError(f"{cache_f}는 다른 config로 만든 fold 결과다. fold_cache 디렉토리를 지우고 다시 돌린다")
+            p_va, p_te, it, cv, out = c["p_va"], c["p_te"], c["it"], c["cv"], c["out"]
+            n_va, cached_sec = len(p_va), cached_sec + c["sec"]
+            if hold > 0:
+                hold_auc.append(c["hold_auc"])
+            del X_tr, X_va, X_te_k
+            print(f"  seed {seed} fold {k}: {cache_f.name}에서 읽음", flush=True)
+        elif hold > 0:  # nested: 멈춤 시점(early stopping·best epoch)은 학습 행에서 뗀 holdout으로만 정하고, fold k는 예측에만 쓴다
             rng = np.random.default_rng(seed * 100 + k)
             y_tr_all = y[tr_idx]
             h = np.zeros(len(tr_idx), bool)
@@ -648,6 +720,12 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
             p_va, p_te, it, cv = fit_predict(cfg["model"], seed, X_tr, y[tr_idx], X_va, y[va_idx], X_te_k, cat_cols,
                                              out=out)
             del X_tr, X_va, X_te_k
+        if cache_f is not None and not cache_f.exists():
+            cache_f.parent.mkdir(exist_ok=True)
+            with open(cache_f.with_suffix(".tmp"), "wb") as fh:  # 쓰는 도중 멈춰도 반쪽 파일이 남지 않게 이름을 나중에 바꾼다
+                pickle.dump(dict(cfg_hash=cfg["_cfg_hash"], p_va=p_va, p_te=p_te, it=it, cv=cv, out=out,
+                                 hold_auc=hold_auc[-1] if hold > 0 else None, sec=time.time() - t_k), fh)
+            os.replace(cache_f.with_suffix(".tmp"), cache_f)
         oof[va_idx] = p_va
         pred += p_te / n_folds
         if "glm_margin" in out:  # GLM 시작 부스팅: 시작점(GLM 단독)의 OOF도 모아 부스팅이 더한 몫을 본다
@@ -695,7 +773,7 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
         info["glm_start"] = dict(oof_auc=round(competition_metric(y[:len(glm_oof)][fold >= 0], glm_oof[fold >= 0]), 5),
                                  fold_auc=[round(a, 5) for a in glm_auc])
         info["_glm_arrays"] = (glm_oof, glm_pred)
-    return oof, pred, fold_auc, iters, fold_curves, time.time() - t0, gains
+    return oof, pred, fold_auc, iters, fold_curves, time.time() - t0 + cached_sec, gains
 
 
 def importance_table(gains, col_group):
@@ -712,6 +790,11 @@ def main(config_path):
     config_path = Path(config_path).resolve()
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     exp_dir = config_path.parent
+    # fold_cache: true — 끝난 fold의 예측을 exp/<exp_id>/fold_cache/에 남겨, 중단 뒤 다시 돌리면 남은 fold만 학습한다.
+    # config가 바뀌면 남은 파일을 쓰지 않고 멈춘다. 실험이 끝나면 지운다 (fold 하나가 긴 모델용, 결과는 같다)
+    if cfg.get("fold_cache"):
+        cfg["_cfg_hash"] = hashlib.sha1(json.dumps(cfg, sort_keys=True, default=str).encode()).hexdigest()
+        cfg["_fold_cache"] = str(exp_dir / "fold_cache")
     exp_id = cfg["exp_id"]
     # 한 실험 아래 멤버 여러 개를 두는 경우(exp/<exp_id>/<멤버>/config.yaml) exp_id는 'exp/' 아래 경로 전체다
     rel = exp_dir.relative_to(ROOT / "exp").as_posix() if exp_dir.is_relative_to(ROOT / "exp") else exp_dir.name
@@ -876,6 +959,8 @@ def main(config_path):
         metrics["seed_std"] = round(float(np.std([r["oof_auc"] for r in runs], ddof=1)), 5)
     (exp_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(metrics, ensure_ascii=False))
+    if cfg.get("_fold_cache"):
+        shutil.rmtree(cfg["_fold_cache"], ignore_errors=True)
 
 
 if __name__ == "__main__":
