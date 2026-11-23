@@ -12,6 +12,8 @@ data/raw/public/kernel__megayak__s6e11-per-value-digit-te-shallow-tree-stack/sou
 - config joint_scan: {top: K, ratio: r}면 원본 24열의 모든 쌍(위 13개와 겹치는 쌍 제외, 소수 열과 수준 64개 초과 열은 십분위)을
   후보로 더하고, 바깥 fold마다 학습 행에서 G > r × 자유도인 쌍을 z = (G − 자유도) / √(2 자유도) 순으로 K개까지 쓴다(nested)
 - config extra_keys: [digits]면 연속형 6개의 자릿수 하나씩(일·십의 자리, 소수 첫째·둘째 자리) 24개 키를 더한다
+- config te_keys: [] 또는 [numparts]면 예전 target encoding 멤버의 키(src/features.py te_keys — 범주 2·3중 조합, bool 패턴, 자릿수 조합,
+  분위 구간 2차원 지도 등 기본 141개 + 그 묶음)를 o_<이름>으로 기본 키에 더한다. 위 키와 행을 똑같이 나누는 키는 뺀다
 - config feature_groups: [ratio, freq, ...]면 src/features.py의 그 피처 그룹(라벨 미사용)을 트리 입력(joint·raw 보기)에 붙인다.
   config feature_into(기본 [tree]): [glm]이면 시작점 GLM의 설계 행렬에만, [tree, glm]이면 둘 다에 넣는다(GLM 쪽은 결측을
   열 중앙값으로 채우고 양 끝 0.1%를 자른다). base 보기·MLP 입력에는 넣지 않는다
@@ -91,7 +93,7 @@ def logloss(y, p):
 class Data:
     """키 행렬(train+test), 키 빈도, 원본 보기, gen 무리를 한 번 만든다. 라벨은 쓰지 않는다."""
 
-    def __init__(self, extra_keys=(), feature_groups=(), feature_into=("tree",), joint_scan=None):
+    def __init__(self, extra_keys=(), feature_groups=(), feature_into=("tree",), joint_scan=None, te_key_groups=None):
         from tokenizers import Tokenizer
 
         folds = load_folds()
@@ -145,6 +147,30 @@ class Data:
         self.base_names = list(K)
         codes = [pd.factorize(pd.Series(K[n]))[0].astype(np.int32) for n in self.base_names]
         del K
+        # config te_keys: 예전 target encoding 멤버의 키(src/features.py te_keys — 기본 141개 + 묶음)를 기본 키로 더한다.
+        # 행을 나누는 방식이 위 키와 같은 것(범주·정수 단독, 값 그대로, cents 등)은 뺀다: 같은 행 순서에서 factorize 코드가 같으면
+        # 같은 분할이다. 행 순서는 load_features와 같다(folds.csv 순서 train, test id 순서)
+        self.dup_te_keys = []
+        if te_key_groups is not None:
+            import hashlib
+
+            from data import load_features
+            from features import te_keys
+
+            Xtr, _, _, Xte, _ = load_features("train")
+            both = pd.concat([Xtr, Xte], ignore_index=True)
+            del Xtr, Xte
+            seen = {hashlib.sha1(c.tobytes()).digest() for c in codes}
+            for name, code in te_keys(both, tuple(te_key_groups)):
+                c = pd.factorize(code)[0].astype(np.int32)
+                h = hashlib.sha1(c.tobytes()).digest()
+                if h in seen:
+                    self.dup_te_keys.append(name)
+                    continue
+                seen.add(h)
+                codes.append(c)
+                self.base_names.append(f"o_{name}")
+            del both
         # 조합 키 후보 13개 (사용 여부는 fold마다 G 검정으로)
         self.joint_names = [n for n, _ in JOINT]
         self.joint_parts = {}
@@ -510,7 +536,7 @@ def main(config_path):
     t0 = time.time()
     scan = cfg.get("joint_scan")
     D = Data(extra_keys=tuple(cfg.get("extra_keys", [])), feature_groups=tuple(cfg.get("feature_groups", [])),
-             feature_into=tuple(cfg.get("feature_into", ["tree"])), joint_scan=scan)
+             feature_into=tuple(cfg.get("feature_into", ["tree"])), joint_scan=scan, te_key_groups=cfg.get("te_keys"))
     y, fold, ntr, nte = D.y, D.fold, D.ntr, D.nte
     K = int(fold.max()) + 1
     nb = len(D.base_names)
@@ -519,6 +545,8 @@ def main(config_path):
     logc_glm = logc[:, :nb + len(D.joint_names)]
     print(f"[{time.time() - t0:5.0f}s] 키 {nb}개 + 조합 후보 {len(D.joint_names)}개 + 쌍 탐색 후보 {len(D.scan_names)}개, "
           f"원본 보기 {len(D.raw_cols)}열, 붙인 피처 {len(D.feat_cols)}열", flush=True)
+    if D.dup_te_keys:
+        print(f"te_keys 중 기존 키와 같은 분할이라 뺀 것 {len(D.dup_te_keys)}개: {D.dup_te_keys}", flush=True)
     test = np.arange(ntr, ntr + nte)
     lp = dict(cfg.get("lgbm", {}))
     lgbm = dict(n_estimators=20000, learning_rate=0.02, num_leaves=4, min_child_samples=100, subsample=0.8,
@@ -664,7 +692,7 @@ def main(config_path):
         summary[m] = {k_: met[k_] for k_ in ("oof_auc", "fold_auc", "oof_logloss", "seeds")}
         print(f"{m}: OOF AUC {auc:.5f} · fold {fa} · seed별 {[x['oof_auc'] for x in met['seeds']]}", flush=True)
     (exp_dir / "metrics.json").write_text(json.dumps({"exp_id": cfg["exp_id"], "members": summary, "joint_keys": joint_log,
-                                                      "keys": D.base_names, "feature_cols": D.feat_cols,
+                                                      "keys": D.base_names, "feature_cols": D.feat_cols, "dup_te_keys": D.dup_te_keys,
                                                       "minutes": round((time.time() - t0) / 60, 1)},
                                                      ensure_ascii=False, indent=2), encoding="utf-8")
 

@@ -1,0 +1,38 @@
+{
+  "exp_id": "294-glm-boost-tekeys/boost",
+  "oof_auc": 0.9506,
+  "fold_auc": [
+    0.94964,
+    0.95087,
+    0.95575,
+    0.95084,
+    0.9462
+  ],
+  "fold_std": 0.00306,
+  "oof_logloss": 0.044171,
+  "minutes": 22.3,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.9506
+    }
+  ],
+  "iters": [
+    3609,
+    648,
+    969,
+    2420,
+    2502
+  ],
+  "glm_start_auc": [
+    0.94919,
+    0.95043,
+    0.95535,
+    0.95081,
+    0.9455
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "metric": "logloss"
+  }
+}

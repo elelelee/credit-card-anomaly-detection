@@ -1,0 +1,15 @@
+exp_id: 294-glm-boost-tekeys
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 258(GLM 시작 LightGBM boost, refit, seed 하나)에서 이것만 변경: 예전 target encoding 멤버(target_enc, key_groups [numparts])의 키를
+# 기본 키로 더한다(te_keys, src/glm_boost.py). 범주 2·3중 조합, 범주 × cvv·bool 패턴, 자릿수 4개 조합, 분위 20구간 2차원 지도 15개,
+# 구간 × cvv·txn·mcat, 50구간, numparts 조각 등이다. 기존 84개 키와 행을 똑같이 나누는 키(범주·정수 단독, 값 그대로, cents 등)는 뺀다.
+# 더한 키는 GLM 설계 행렬과 트리 입력(TE·빈도) 둘 다에 들어간다. GLM 멤버(glm)도 함께 낸다. 대조: 252-glm-pervalue/glm, 258-glm-boost-refit/boost
+es_holdout: 0.1
+members: [glm, boost]
+refit: true
+smooth: 20
+C: 0.3
+n_jobs: 8
+early_stopping_rounds: 300
+te_keys: [numparts]

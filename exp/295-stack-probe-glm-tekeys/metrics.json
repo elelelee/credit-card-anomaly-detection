@@ -1,0 +1,60 @@
+{
+  "exp_id": "295-stack-probe-glm-tekeys",
+  "base": "274-stack-own-publm",
+  "runs": {
+    "base@l1c_rs0": {
+      "oof_auc": 0.95182
+    },
+    "base@nr": {
+      "oof_auc": 0.95143
+    },
+    "glmte@l1c_rs0": {
+      "oof_auc": 0.95182,
+      "vs_base": 0.0,
+      "vs_base_fold": [
+        0.0,
+        -2e-05,
+        1e-05,
+        -0.0,
+        2e-05
+      ],
+      "vs_base_up": 3
+    },
+    "glmte@nr": {
+      "oof_auc": 0.95145,
+      "vs_base": 2e-05,
+      "vs_base_fold": [
+        8e-05,
+        4e-05,
+        0.0,
+        4e-05,
+        -5e-05
+      ],
+      "vs_base_up": 4
+    },
+    "boostte@l1c_rs0": {
+      "oof_auc": 0.95182,
+      "vs_base": 0.0,
+      "vs_base_fold": [
+        1e-05,
+        -3e-05,
+        1e-05,
+        -0.0,
+        2e-05
+      ],
+      "vs_base_up": 3
+    },
+    "boostte@nr": {
+      "oof_auc": 0.95144,
+      "vs_base": 1e-05,
+      "vs_base_fold": [
+        5e-05,
+        -0.0,
+        -1e-05,
+        0.0,
+        3e-05
+      ],
+      "vs_base_up": 3
+    }
+  }
+}
