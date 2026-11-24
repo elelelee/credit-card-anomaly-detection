@@ -1,7 +1,7 @@
 """03-nn: 범주 임베딩 신경망. train.py의 fit_predict(kind="nn")가 부른다.
 
-구조는 config params의 arch로 고른다: mlp(기본) | tabm | ftt(FT-Transformer) | dcn(DCN-v2) | deepfm | node | tabnet.
-학습 루프·전처리는 공통이다.
+구조는 config params의 arch로 고른다: mlp(기본) | tabm | ftt(FT-Transformer) | dcn(DCN-v2) | deepfm | node | tabnet | grownet | mnca.
+학습 루프·전처리는 공통이다. grownet은 단계별 부스팅 루프(fit_predict_grownet), mnca는 학습 행을 후보로 쓰는 루프(fit_predict_mnca)를 따로 쓴다.
 
 입력 전처리는 학습 fold에서만 맞춘다:
 - 고유값이 많은 수치 열 → QuantileTransformer(정규분포), 나머지 수치·bool → 표준화
@@ -310,6 +310,287 @@ class TabNet(torch.nn.Module):
         return self.head(out).squeeze(1)
 
 
+class _GrowLearner(torch.nn.Module):
+    """GrowNet의 약한 학습기: 얕은 MLP. 둘째 단계부터는 앞 단계 학습기의 마지막 은닉 출력(d_prev차원)을 입력에 이어 받는다.
+    범주 임베딩은 학습기마다 따로 둔다 — 나눠 쓰면 새 단계를 학습할 때 고정해 둔 앞 단계의 출력이 함께 바뀐다."""
+
+    def __init__(self, n_num, cards, emb_dim_max, hidden, dropout, d_prev):
+        super().__init__()
+        self.embs = torch.nn.ModuleList(
+            [torch.nn.Embedding(n, min(emb_dim_max, (n + 1) // 2)) for n in cards])
+        d = n_num + sum(e.embedding_dim for e in self.embs) + d_prev
+        self.bn = torch.nn.BatchNorm1d(d)  # 앞 단계 은닉 출력은 눈금이 정해져 있지 않아 입력에서 맞춘다
+        layers = []
+        for h in hidden:
+            layers += [torch.nn.Linear(d, h), torch.nn.ReLU(), torch.nn.Dropout(dropout)]
+            d = h
+        self.body = torch.nn.Sequential(*layers)
+        self.out = torch.nn.Linear(d, 1)
+
+    def forward(self, xn, xc, prev=None):
+        parts = [xn] + [emb(xc[:, i]) for i, emb in enumerate(self.embs)] + ([] if prev is None else [prev])
+        h = self.body(self.bn(torch.cat(parts, dim=1)))
+        return h, self.out(h).squeeze(1)
+
+
+class GrowNet(torch.nn.Module):
+    """GrowNet (Badirli et al. 2020): 얕은 MLP를 약한 학습기로 쌓는 부스팅. 출력 = boost_rate × Σ 학습기 출력.
+    시작 점수(상수 또는 GLM logit)는 밖에서 더한다. boost_rate는 보정 단계에서 함께 학습한다."""
+
+    def __init__(self, boost_rate):
+        super().__init__()
+        self.learners = torch.nn.ModuleList()
+        self.boost_rate = torch.nn.Parameter(torch.tensor(float(boost_rate)))
+
+    def forward(self, xn, xc):
+        """(마지막 학습기의 은닉 출력, 앙상블 출력). 학습기가 없으면 (None, 0)."""
+        prev, total = None, torch.zeros(len(xn), device=xn.device)
+        for m in self.learners:
+            prev, o = m(xn, xc, prev)
+            total = total + o
+        return prev, self.boost_rate * total
+
+
+def _boost_target(F, y, mode="newton"):
+    """단계 학습기가 맞출 (목표, 행 가중치). F: 지금까지의 앙상블 logit, y: 0/1 라벨. 손실은 mean(가중치 × (출력 − 목표)²).
+
+    newton(논문의 2차 방식): logloss의 기울기 g = p − y, 곡률 h = p(1 − p)로 목표 −g/h, 가중치 h.
+    가중 제곱 오차의 최소점이 Newton 한 걸음과 같다. 사기 행인데 p가 작으면 목표가 1/p로 커진다(p 0.001 → 1,000).
+    """
+    p = torch.sigmoid(F)
+    if mode == "newton":
+        h = torch.clamp(p * (1 - p), min=1e-6)
+        return (y - p) / h, h
+    if mode == "custom":
+        # TODO(사용자): 사기 1.7% 데이터에 맞는 목표·가중치를 여기에 정의한다 (5~10줄).
+        # 반환: (target, weight) — 둘 다 F와 같은 모양의 텐서. 아래 중 하나를 고르거나 섞는다.
+        #   - 1차 방식: target = y − p, weight = 1 (고전 gradient boosting. 목표가 [−1, 1]에 묶인다)
+        #   - 잘린 Newton: newton의 target을 ±c로 자른다 (c를 얼마로 둘지가 결정 사항)
+        #   - 가중치 바닥: h에 하한을 둬 확신 있는 정상 행이 손실에서 사라지지 않게 한다
+        raise NotImplementedError("_boost_target의 custom 방식은 아직 정의되지 않았다")
+    raise ValueError(f"알 수 없는 stage_loss: {mode}")
+
+
+def fit_predict_grownet(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=None):
+    """arch grownet. 단계마다 ① 지금까지의 앙상블 출력으로 목표를 만들어 새 학습기 하나를 맞추고(앞 단계는 고정)
+    ② 둘째 단계부터 모든 학습기와 boost_rate를 logloss로 함께 다시 맞춘다(보정 단계).
+    멈춤은 검증 셋 기준 단계 단위이고, 가장 좋았던 단계까지의 학습기·가중치로 예측한다. 곡선의 가로축은 단계 수다.
+    margins를 주면 시작 점수가 GLM logit이고(GLM 시작), 없으면 학습 행 사기율의 logit 상수다."""
+    p = dict(cfg.get("params", {}))
+    es = cfg.get("early_stopping_rounds", 5)
+    es_metric = cfg.get("early_stopping_metric", "logloss")
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+    (tn, tc), (vn, vc), (sn, sc), n_num, cards = _prep(X_tr, X_va, X_te, cat_cols, p.get("onehot_max_unique", 30), seed)
+    to = lambda a: torch.from_numpy(a).to(dev)  # noqa: E731
+    tn_t, tc_t, ty_t = to(tn), to(tc), to(y_tr.astype(np.float32))
+    rng = np.random.default_rng(seed)
+    sub = rng.choice(len(tn), size=min(100_000, len(tn)), replace=False)  # 학습셋 곡선용 표본
+
+    rate = float(np.clip(y_tr.mean(), 1e-6, 1 - 1e-6))
+    c0 = float(np.log(rate / (1 - rate)))
+    m_tr, m_va, m_te = margins if margins is not None else (None, None, None)
+    base = lambda m, n: np.full(n, c0, np.float32) if m is None else np.asarray(m, np.float32)  # noqa: E731
+    b_tr, b_va, b_te = base(m_tr, len(tn)), base(m_va, len(vn)), base(m_te, len(sn))
+    btr_t = to(b_tr)
+
+    hidden, dropout = p.get("hidden", [64, 64]), p.get("dropout", 0.0)
+    lr, wd, bs = p.get("lr", 1e-3), p.get("weight_decay", 1e-5), p.get("batch_size", 2048)
+    correct_lr = p.get("correct_lr", lr)
+    pred_bs = p.get("predict_batch_size", 65536)
+    mode = p.get("stage_loss", "newton")
+    model = GrowNet(p.get("boost_rate", 1.0)).to(dev)
+    bce = torch.nn.BCEWithLogitsLoss()
+
+    @torch.no_grad()
+    def ensemble(xn_t, xc_t):  # 전체 행의 (은닉 출력, 앙상블 출력)을 장치에 둔 채로 돌려준다
+        model.eval()
+        prevs, outs = [], []
+        for i in range(0, len(xn_t), pred_bs):
+            prev, out = model(xn_t[i:i + pred_bs], xc_t[i:i + pred_bs])
+            prevs.append(prev)
+            outs.append(out)
+        return (None if prevs[0] is None else torch.cat(prevs)), torch.cat(outs)
+
+    @torch.no_grad()
+    def predict(xn, xc, b):
+        model.eval()
+        out = []
+        for i in range(0, len(xn), pred_bs):
+            logit = model(to(xn[i:i + pred_bs]), to(xc[i:i + pred_bs]))[1] + to(b[i:i + pred_bs])
+            out.append(torch.sigmoid(logit).cpu().numpy())
+        return np.concatenate(out).astype(np.float64)
+
+    hist = {k: [] for k in ["train_auc", "train_logloss", "valid_auc", "valid_logloss"]}
+    best_score, best_stage, best_state, wait = None, 0, None, 0
+    for stage in range(1, p.get("n_stages", 30) + 1):
+        # ① 새 학습기: 앞 단계는 고정이라 그 출력을 한 번만 계산해 두고 쓴다
+        prev_tr, out_tr = ensemble(tn_t, tc_t)
+        target, weight = _boost_target(btr_t + out_tr, ty_t, mode)
+        learner = _GrowLearner(n_num, cards, p.get("emb_dim_max", 8), hidden, dropout,
+                               0 if prev_tr is None else prev_tr.shape[1]).to(dev)
+        opt = torch.optim.AdamW(learner.parameters(), lr=lr, weight_decay=wd)
+        rate_now = model.boost_rate.detach()
+        for _ in range(p.get("epochs_per_stage", 1)):
+            learner.train()
+            perm = torch.randperm(len(tn_t), device=dev)
+            for i in range(0, len(perm), bs):
+                idx = perm[i:i + bs]
+                opt.zero_grad()
+                _, o = learner(tn_t[idx], tc_t[idx], None if prev_tr is None else prev_tr[idx])
+                (weight[idx] * (rate_now * o - target[idx]) ** 2).mean().backward()
+                opt.step()
+        model.learners.append(learner)
+        del prev_tr, out_tr, target, weight
+
+        # ② 보정 단계: 학습기 전부와 boost_rate를 logloss로 함께 맞춘다 (논문과 같이 둘째 단계부터)
+        if stage > 1:
+            opt_c = torch.optim.AdamW(model.parameters(), lr=correct_lr, weight_decay=wd)
+            for _ in range(p.get("correct_epochs", 1)):
+                model.train()
+                perm = torch.randperm(len(tn_t), device=dev)
+                for i in range(0, len(perm), bs):
+                    idx = perm[i:i + bs]
+                    opt_c.zero_grad()
+                    bce(btr_t[idx] + model(tn_t[idx], tc_t[idx])[1], ty_t[idx]).backward()
+                    opt_c.step()
+
+        p_tr, p_va = predict(tn[sub], tc[sub], b_tr[sub]), predict(vn, vc, b_va)
+        hist["train_auc"].append(competition_metric(y_tr[sub], p_tr))
+        hist["train_logloss"].append(log_loss(y_tr[sub], p_tr))
+        hist["valid_auc"].append(competition_metric(y_va, p_va))
+        hist["valid_logloss"].append(log_loss(y_va, p_va))
+        score = hist["valid_logloss"][-1] if es_metric == "logloss" else -hist["valid_auc"][-1]
+        if best_score is None or score < best_score:
+            best_score, best_stage, best_state, wait = score, stage, copy.deepcopy(model.state_dict()), 0
+        else:
+            wait += 1
+            if wait >= es:
+                break
+    del model.learners[best_stage:]  # 보정 단계가 앞 학습기도 바꾸므로 가장 좋았던 단계의 가중치로 되돌린다
+    model.load_state_dict(best_state)
+    curves = {k: (np.arange(1, len(v) + 1), np.asarray(v)) for k, v in hist.items()}
+    return predict(vn, vc, b_va), predict(sn, sc, b_te), best_stage, curves
+
+
+class MNCA(torch.nn.Module):
+    """ModernNCA(Ye et al. 2024)의 인코더: 선형 사영 뒤 잔차 블록(BatchNorm → 선형 → ReLU → dropout → 선형).
+    예측 머리가 없다 — 이 공간의 거리로 고른 학습 행 라벨의 가중 평균이 곧 예측이다(_nca_lse).
+    원 논문은 수치 열에 주기 임베딩(PLR)을 쓰지만 여기서는 _prep이 변환한 값을 그대로 넣는다."""
+
+    def __init__(self, n_num, cards, emb_dim_max, dim, n_blocks, d_block, dropout):
+        super().__init__()
+        self.embs = torch.nn.ModuleList(
+            [torch.nn.Embedding(n, min(emb_dim_max, (n + 1) // 2)) for n in cards])
+        self.proj = torch.nn.Linear(n_num + sum(e.embedding_dim for e in self.embs), dim)
+        self.blocks = torch.nn.ModuleList([
+            torch.nn.Sequential(torch.nn.BatchNorm1d(dim), torch.nn.Linear(dim, d_block), torch.nn.ReLU(),
+                                torch.nn.Dropout(dropout), torch.nn.Linear(d_block, dim)) for _ in range(n_blocks)])
+        self.post = torch.nn.BatchNorm1d(dim) if n_blocks else torch.nn.Identity()
+
+    def forward(self, xn, xc):
+        x = self.proj(torch.cat([xn] + [emb(xc[:, i]) for i, emb in enumerate(self.embs)], dim=1))
+        for block in self.blocks:
+            x = x + block(x)
+        return self.post(x)
+
+
+def _nca_lse(q, cand, cand_y, temp, same=None):
+    """질의 q(B, d)와 후보 cand(M, d)의 유클리드 거리 d로 (logsumexp(−d/T | 사기 후보), logsumexp(−d/T | 정상 후보)).
+    둘의 차가 soft 최근접 이웃 확률(이웃 가중치 softmax(−d/T)로 평균한 라벨)의 logit이다. 후보를 조각내 부를 때는
+    조각별 값을 logaddexp로 합친다. same: 자기 자신인 (질의, 후보) 쌍(B, M) — 학습 행을 질의로 쓸 때 뺀다."""
+    d2 = (q * q).sum(1, keepdim=True) - 2 * q @ cand.T + (cand * cand).sum(1)[None, :]
+    s = -torch.sqrt(d2.clamp_min(1e-12)) / temp  # 0에서 sqrt의 기울기가 발산하지 않게 바닥을 둔다
+    if same is not None:
+        s = s.masked_fill(same, -torch.inf)
+    pos = (cand_y > 0.5)[None, :]
+    return (torch.logsumexp(s.masked_fill(~pos, -torch.inf), dim=1),
+            torch.logsumexp(s.masked_fill(pos, -torch.inf), dim=1))
+
+
+def fit_predict_mnca(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
+    """arch mnca. 배치마다 학습 행에서 후보 n_candidates개를 무작위로 뽑아(복원 추출, 자기 자신은 마스크) 배치 행의 라벨을
+    후보 라벨의 거리 가중 평균으로 맞히게 인코더를 학습한다. 예측 때는 학습 행 전부가 후보다.
+    후보 라벨은 학습 행의 것만 쓴다 — 검증·test 행은 질의로만 들어간다. 멈춤·곡선은 공통 루프와 같다(epoch 단위)."""
+    p = dict(cfg.get("params", {}))
+    es = cfg.get("early_stopping_rounds", 5)
+    es_metric = cfg.get("early_stopping_metric", "logloss")
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+    (tn, tc), (vn, vc), (sn, sc), n_num, cards = _prep(X_tr, X_va, X_te, cat_cols, p.get("onehot_max_unique", 30), seed)
+    to = lambda a: torch.from_numpy(a).to(dev)  # noqa: E731
+    tn_t, tc_t, ty_t = to(tn), to(tc), to(y_tr.astype(np.float32))
+    n = len(tn_t)
+    rng = np.random.default_rng(seed)
+    sub = np.sort(rng.choice(n, size=min(50_000, n), replace=False))  # 학습셋 곡선용 표본 (자기 자신은 후보에서 뺀다)
+
+    model = MNCA(n_num, cards, p.get("emb_dim_max", 8), p.get("dim", 256), p.get("n_blocks", 1),
+                 p.get("d_block", 512), p.get("dropout", 0.1)).to(dev)
+    opt = torch.optim.AdamW(model.parameters(), lr=p.get("lr", 1e-3), weight_decay=p.get("weight_decay", 1e-5))
+    sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, mode="min", factor=0.5, patience=2)
+    bce = torch.nn.BCEWithLogitsLoss()
+    bs, n_cand, temp = p.get("batch_size", 2048), min(p.get("n_candidates", 50_000), n), p.get("temperature", 1.0)
+    q_bs, c_bs = p.get("predict_batch_size", 2048), p.get("candidate_chunk", 65536)
+
+    @torch.no_grad()
+    def encode_train():
+        model.eval()
+        return torch.cat([model(tn_t[i:i + 65536], tc_t[i:i + 65536]) for i in range(0, n, 65536)])
+
+    @torch.no_grad()
+    def predict(xn, xc, cand, rows=None):  # rows: 질의가 학습 행일 때 그 행 번호
+        model.eval()
+        out = []
+        for i in range(0, len(xn), q_bs):
+            q = model(to(xn[i:i + q_bs]), to(xc[i:i + q_bs]))
+            qi = None if rows is None else to(rows[i:i + q_bs])[:, None]
+            lp = ln = None
+            for j in range(0, n, c_bs):
+                same = None if qi is None else qi == torch.arange(j, min(j + c_bs, n), device=dev)[None, :]
+                a, b = _nca_lse(q, cand[j:j + c_bs], ty_t[j:j + c_bs], temp, same)
+                lp, ln = (a, b) if lp is None else (torch.logaddexp(lp, a), torch.logaddexp(ln, b))
+            out.append(torch.sigmoid(lp - ln).cpu().numpy())
+        return np.concatenate(out).astype(np.float64)
+
+    hist = {k: [] for k in ["train_auc", "train_logloss", "valid_auc", "valid_logloss"]}
+    best_score, best_epoch, best_state, wait = None, 0, None, 0
+    for epoch in range(1, p.get("max_epochs", 40) + 1):
+        model.train()
+        perm = torch.randperm(n, device=dev)
+        for i in range(0, n, bs):
+            idx = perm[i:i + bs]
+            cidx = torch.randint(0, n, (n_cand,), device=dev)
+            both = torch.cat([idx, cidx])  # 질의와 후보를 한 번에 인코딩해 BatchNorm 통계를 같이 쓴다
+            emb = model(tn_t[both], tc_t[both])
+            lp, ln = _nca_lse(emb[:len(idx)], emb[len(idx):], ty_t[cidx], temp, idx[:, None] == cidx[None, :])
+            opt.zero_grad()
+            bce(lp - ln, ty_t[idx]).backward()
+            opt.step()
+        cand = encode_train()
+        p_tr, p_va = predict(tn[sub], tc[sub], cand, rows=sub), predict(vn, vc, cand)
+        del cand
+        hist["train_auc"].append(competition_metric(y_tr[sub], p_tr))
+        hist["train_logloss"].append(log_loss(y_tr[sub], p_tr))
+        hist["valid_auc"].append(competition_metric(y_va, p_va))
+        hist["valid_logloss"].append(log_loss(y_va, p_va))
+        sched.step(hist["valid_logloss"][-1])
+        score = hist["valid_logloss"][-1] if es_metric == "logloss" else -hist["valid_auc"][-1]
+        if best_score is None or score < best_score:
+            best_score, best_epoch, best_state, wait = score, epoch, copy.deepcopy(model.state_dict()), 0
+        else:
+            wait += 1
+            if wait >= es:
+                break
+    model.load_state_dict(best_state)
+    cand = encode_train()
+    curves = {k: (np.arange(1, len(v) + 1), np.asarray(v)) for k, v in hist.items()}
+    return predict(vn, vc, cand), predict(sn, sc, cand), best_epoch, curves
+
+
 def build_model(p, n_num, cards, tn, seed):
     """config params의 arch(기본 mlp)로 모델을 만든다. tn: 학습 fold의 수치 입력(구간 경계를 정할 때만 쓴다)."""
     arch = p.get("arch", "mlp")
@@ -380,6 +661,12 @@ def _zero_head(model):
 def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=None):
     """margins: (학습, 검증, test) 행의 GLM logit (train.py glm_start). 주면 출력 logit에 더해 학습·예측한다(GLM 시작)."""
     p = dict(cfg.get("params", {}))
+    if p.get("arch") == "grownet":  # 단계별 부스팅이라 학습 루프가 다르다
+        return fit_predict_grownet(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=margins)
+    if p.get("arch") == "mnca":  # 예측이 학습 행 라벨의 거리 가중 평균이라 학습·예측 루프가 다르다
+        if margins is not None:
+            raise ValueError("mnca에는 출력 offset(GLM 시작) 자리가 없다. train.py가 GLM logit을 입력 열로 넣는다")
+        return fit_predict_mnca(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols)
     es = cfg.get("early_stopping_rounds", 5)
     es_metric = cfg.get("early_stopping_metric", "logloss")
     torch.manual_seed(seed)

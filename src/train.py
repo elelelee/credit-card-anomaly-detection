@@ -272,6 +272,12 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
             margins = (m_tr, m_va, m_te)
             if out is not None:
                 out["glm_margin"] = (m_va, m_te)
+            if cfg.get("params", {}).get("arch") == "mnca":
+                # mnca의 예측은 이웃 라벨의 가중 평균이라 logit offset 자리가 없다. pytabkit 모델(realmlp·tabr)과 같이
+                # 학습 행 GLM logit을 입력 열 glm_logit 하나로 더한다 (학습 행 값은 in-sample)
+                X_tr, X_va, X_te = (X.assign(glm_logit=m.astype(np.float32))
+                                    for X, m in zip((X_tr, X_va, X_te), margins))
+                margins = None
         return fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=margins)
 
     if kind == "gnn":  # 그래프 신경망(src/gnn.py). 노드가 train+test 전체 행이라 run_seed가 행 번호를 out["rows"]로 넘긴다

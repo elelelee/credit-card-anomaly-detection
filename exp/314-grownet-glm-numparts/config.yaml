@@ -1,0 +1,35 @@
+exp_id: 314-grownet-glm-numparts
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 225-mlp-glm-numparts에서 이것만 변경: 구조 MLP 한 개 → GrowNet (src/nn.py arch grownet, fit_predict_grownet).
+# 얕은 MLP(은닉 64·64)를 약한 학습기로 단계마다 하나씩 더하는 부스팅이다. 시작 점수는 225와 같은 GLM logit(model.glm),
+# 학습기는 논문의 2차 방식(목표 −g/h, 가중치 h의 제곱 오차)으로 맞추고, 둘째 단계부터 전체를 logloss로 다시 맞춘다(보정 단계).
+# 둘째 단계부터의 학습기는 앞 학습기의 마지막 은닉 출력을 입력에 이어 받는다. 멈춤은 holdout logloss, 단계 단위(인내 5)
+# 입력·GLM 시작점·학습률·weight decay·배치는 225와 같다. 은닉 크기·dropout은 구조에 딸린 값이라 함께 달라진다(225: [256, 128]·0.3)
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, orig, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42]
+model:
+  type: nn               # src/nn.py. 결측(orig_te_x* 6열)은 변환 뒤 0
+  early_stopping_rounds: 5          # 단계 수 기준
+  early_stopping_metric: logloss
+  params:
+    arch: grownet
+    hidden: [64, 64]
+    dropout: 0.0
+    n_stages: 30
+    epochs_per_stage: 1
+    correct_epochs: 1
+    boost_rate: 1.0
+    stage_loss: newton
+    emb_dim_max: 8
+    lr: 0.002
+    weight_decay: 0.00001
+    batch_size: 4096
+    onehot_max_unique: 30
+  glm:
+    C: 0.5
