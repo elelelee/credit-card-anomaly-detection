@@ -1,0 +1,20 @@
+{
+  "exp_id": "306-glm-smooth-c/c1/glm",
+  "oof_auc": 0.95043,
+  "fold_auc": [
+    0.94938,
+    0.95065,
+    0.95546,
+    0.95143,
+    0.94538
+  ],
+  "fold_std": 0.00325,
+  "oof_logloss": 0.044301,
+  "minutes": 2.8,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95043
+    }
+  ]
+}

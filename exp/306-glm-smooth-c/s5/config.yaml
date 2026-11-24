@@ -1,0 +1,9 @@
+exp_id: 306-glm-smooth-c/s5
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 252-glm-pervalue의 GLM 두 판(glm, glm_cnt)에서 이것만 변경: target encoding 평활 20 → 5. 나머지(키 84개·조합 키·gen 평활 50/2000·newton-cholesky)는 252와 같다
+# 305에서 GLM 시작 LightGBM의 트리 설정은 평평했다. 이 멤버 계열에서 공개 노트북 값 그대로 남은 손잡이가 시작점 GLM의 평활(20)과 C(0.3)다
+es_holdout: 0.1
+members: [glm, glm_cnt]
+smooth: 5
+C: 0.3
