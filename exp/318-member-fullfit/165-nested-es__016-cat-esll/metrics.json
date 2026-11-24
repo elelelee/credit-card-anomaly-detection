@@ -1,0 +1,51 @@
+{
+  "exp_id": "318-member-fullfit/165-nested-es__016-cat-esll",
+  "full_fit_ref": "165-nested-es/016-cat-esll",
+  "oof_copied_from": "165-nested-es/016-cat-esll",
+  "oof_auc": 0.94509,
+  "mode": "iters",
+  "iters": 701,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 3.06,
+  "test_spearman_vs_ref": 0.99827,
+  "test_logit_quantiles": {
+    "full": [
+      -10.8,
+      -8.823,
+      -6.397,
+      -3.702,
+      -0.624,
+      2.949
+    ],
+    "ref_fold_avg": [
+      -10.615,
+      -8.742,
+      -6.367,
+      -3.69,
+      -0.626,
+      2.918
+    ],
+    "oof": [
+      -10.687,
+      -8.767,
+      -6.377,
+      -3.683,
+      -0.643,
+      3.024
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

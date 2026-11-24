@@ -1,0 +1,51 @@
+{
+  "exp_id": "318-member-fullfit/174-xgb-fe-colgroup__cust",
+  "full_fit_ref": "174-xgb-fe-colgroup/cust",
+  "oof_copied_from": "174-xgb-fe-colgroup/cust",
+  "oof_auc": 0.6483,
+  "mode": "iters",
+  "iters": 175,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 0.18,
+  "test_spearman_vs_ref": 0.99254,
+  "test_logit_quantiles": {
+    "full": [
+      -6.46,
+      -5.246,
+      -4.145,
+      -3.561,
+      -3.02,
+      -2.618
+    ],
+    "ref_fold_avg": [
+      -6.327,
+      -5.189,
+      -4.138,
+      -3.575,
+      -3.023,
+      -2.631
+    ],
+    "oof": [
+      -6.415,
+      -5.23,
+      -4.138,
+      -3.571,
+      -3.005,
+      -2.578
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

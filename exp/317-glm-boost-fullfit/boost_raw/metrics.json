@@ -1,0 +1,47 @@
+{
+  "exp_id": "317-glm-boost-fullfit/boost_raw",
+  "full_fit_ref": "261-glm-boost-refit-seeds/boost_raw",
+  "oof_auc": 0.95109,
+  "oof_copied_from": "261-glm-boost-refit-seeds/boost_raw",
+  "trees": [
+    1195,
+    945,
+    568
+  ],
+  "test_spearman_vs_ref": 0.9993,
+  "test_logit_quantiles": {
+    "full": [
+      -12.571,
+      -9.559,
+      -6.578,
+      -3.769,
+      -0.477,
+      3.364
+    ],
+    "ref_fold_avg": [
+      -12.373,
+      -9.488,
+      -6.56,
+      -3.764,
+      -0.474,
+      3.331
+    ],
+    "oof": [
+      -12.417,
+      -9.514,
+      -6.572,
+      -3.746,
+      -0.483,
+      3.298
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  },
+  "minutes": 32.5
+}

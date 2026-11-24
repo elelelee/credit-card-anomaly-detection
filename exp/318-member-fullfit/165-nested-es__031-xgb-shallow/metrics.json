@@ -1,0 +1,51 @@
+{
+  "exp_id": "318-member-fullfit/165-nested-es__031-xgb-shallow",
+  "full_fit_ref": "165-nested-es/031-xgb-shallow",
+  "oof_copied_from": "165-nested-es/031-xgb-shallow",
+  "oof_auc": 0.94721,
+  "mode": "iters",
+  "iters": 1346,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 0.67,
+  "test_spearman_vs_ref": 0.99758,
+  "test_logit_quantiles": {
+    "full": [
+      -11.346,
+      -8.97,
+      -6.389,
+      -3.75,
+      -0.553,
+      2.985
+    ],
+    "ref_fold_avg": [
+      -10.956,
+      -8.764,
+      -6.328,
+      -3.738,
+      -0.573,
+      2.842
+    ],
+    "oof": [
+      -11.004,
+      -8.799,
+      -6.34,
+      -3.728,
+      -0.583,
+      2.968
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

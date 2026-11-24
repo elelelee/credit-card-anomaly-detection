@@ -1,0 +1,51 @@
+{
+  "exp_id": "318-member-fullfit/174-xgb-fe-colgroup__auth",
+  "full_fit_ref": "174-xgb-fe-colgroup/auth",
+  "oof_copied_from": "174-xgb-fe-colgroup/auth",
+  "oof_auc": 0.88585,
+  "mode": "iters",
+  "iters": 456,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 0.26,
+  "test_spearman_vs_ref": 0.99961,
+  "test_logit_quantiles": {
+    "full": [
+      -6.963,
+      -6.339,
+      -5.779,
+      -3.502,
+      -1.142,
+      1.728
+    ],
+    "ref_fold_avg": [
+      -6.874,
+      -6.319,
+      -5.759,
+      -3.498,
+      -1.191,
+      1.59
+    ],
+    "oof": [
+      -6.949,
+      -6.378,
+      -5.754,
+      -3.514,
+      -1.175,
+      1.639
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

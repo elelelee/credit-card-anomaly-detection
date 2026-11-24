@@ -1,0 +1,54 @@
+{
+  "exp_id": "318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg",
+  "full_fit_ref": "198-numparts-members/179-xgb-fe-seedavg",
+  "oof_copied_from": "198-numparts-members/179-xgb-fe-seedavg",
+  "oof_auc": 0.94982,
+  "mode": "iters",
+  "iters": 1211,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49
+  ],
+  "minutes": 4.55,
+  "test_spearman_vs_ref": 0.99506,
+  "test_logit_quantiles": {
+    "full": [
+      -10.813,
+      -9.228,
+      -6.604,
+      -3.842,
+      -0.47,
+      2.861
+    ],
+    "ref_fold_avg": [
+      -10.308,
+      -8.968,
+      -6.517,
+      -3.819,
+      -0.454,
+      2.72
+    ],
+    "oof": [
+      -10.39,
+      -9.006,
+      -6.54,
+      -3.81,
+      -0.467,
+      2.698
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "exp_id": "317-glm-boost-fullfit/glm_cnt",
+  "full_fit_ref": "256-glm-boost-seeds/glm_cnt",
+  "oof_auc": 0.95085,
+  "oof_copied_from": "256-glm-boost-seeds/glm_cnt",
+  "trees": null,
+  "test_spearman_vs_ref": 0.99947,
+  "test_logit_quantiles": {
+    "full": [
+      -12.487,
+      -9.511,
+      -6.574,
+      -3.766,
+      -0.463,
+      3.335
+    ],
+    "ref_fold_avg": [
+      -12.304,
+      -9.452,
+      -6.557,
+      -3.761,
+      -0.473,
+      3.299
+    ],
+    "oof": [
+      -12.34,
+      -9.472,
+      -6.566,
+      -3.746,
+      -0.487,
+      3.28
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  },
+  "minutes": 32.4
+}

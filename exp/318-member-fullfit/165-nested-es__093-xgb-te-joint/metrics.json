@@ -1,0 +1,51 @@
+{
+  "exp_id": "318-member-fullfit/165-nested-es__093-xgb-te-joint",
+  "full_fit_ref": "165-nested-es/093-xgb-te-joint",
+  "oof_copied_from": "165-nested-es/093-xgb-te-joint",
+  "oof_auc": 0.9487,
+  "mode": "iters",
+  "iters": 839,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 2.2,
+  "test_spearman_vs_ref": 0.99433,
+  "test_logit_quantiles": {
+    "full": [
+      -9.878,
+      -8.981,
+      -6.622,
+      -3.758,
+      -0.472,
+      2.519
+    ],
+    "ref_fold_avg": [
+      -9.695,
+      -8.856,
+      -6.583,
+      -3.721,
+      -0.49,
+      2.583
+    ],
+    "oof": [
+      -9.971,
+      -8.926,
+      -6.629,
+      -3.714,
+      -0.487,
+      2.658
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

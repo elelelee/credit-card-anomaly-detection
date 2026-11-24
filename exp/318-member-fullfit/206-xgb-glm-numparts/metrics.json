@@ -1,0 +1,51 @@
+{
+  "exp_id": "318-member-fullfit/206-xgb-glm-numparts",
+  "full_fit_ref": "206-xgb-glm-numparts",
+  "oof_copied_from": "206-xgb-glm-numparts",
+  "oof_auc": 0.94978,
+  "mode": "iters",
+  "iters": 886,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 4.08,
+  "test_spearman_vs_ref": 0.99588,
+  "test_logit_quantiles": {
+    "full": [
+      -12.404,
+      -9.611,
+      -6.668,
+      -3.788,
+      -0.492,
+      3.38
+    ],
+    "ref_fold_avg": [
+      -12.306,
+      -9.546,
+      -6.618,
+      -3.766,
+      -0.501,
+      3.327
+    ],
+    "oof": [
+      -12.515,
+      -9.652,
+      -6.655,
+      -3.754,
+      -0.498,
+      3.316
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

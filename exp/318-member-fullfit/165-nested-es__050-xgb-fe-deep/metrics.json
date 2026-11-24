@@ -1,0 +1,51 @@
+{
+  "exp_id": "318-member-fullfit/165-nested-es__050-xgb-fe-deep",
+  "full_fit_ref": "165-nested-es/050-xgb-fe-deep",
+  "oof_copied_from": "165-nested-es/050-xgb-fe-deep",
+  "oof_auc": 0.94716,
+  "mode": "iters",
+  "iters": 535,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 3.36,
+  "test_spearman_vs_ref": 0.98968,
+  "test_logit_quantiles": {
+    "full": [
+      -10.523,
+      -9.228,
+      -6.677,
+      -3.825,
+      -0.489,
+      2.656
+    ],
+    "ref_fold_avg": [
+      -9.826,
+      -8.877,
+      -6.578,
+      -3.807,
+      -0.455,
+      2.498
+    ],
+    "oof": [
+      -10.241,
+      -8.976,
+      -6.634,
+      -3.809,
+      -0.49,
+      2.549
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

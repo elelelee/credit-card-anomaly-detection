@@ -1,0 +1,51 @@
+{
+  "exp_id": "318-member-fullfit/165-nested-es__014-lgbm-esll",
+  "full_fit_ref": "165-nested-es/014-lgbm-esll",
+  "oof_copied_from": "165-nested-es/014-lgbm-esll",
+  "oof_auc": 0.94552,
+  "mode": "iters",
+  "iters": 401,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 1.89,
+  "test_spearman_vs_ref": 0.99426,
+  "test_logit_quantiles": {
+    "full": [
+      -10.045,
+      -8.522,
+      -6.401,
+      -3.817,
+      -0.536,
+      2.38
+    ],
+    "ref_fold_avg": [
+      -9.555,
+      -8.237,
+      -6.328,
+      -3.812,
+      -0.565,
+      2.253
+    ],
+    "oof": [
+      -9.629,
+      -8.286,
+      -6.35,
+      -3.813,
+      -0.561,
+      2.356
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

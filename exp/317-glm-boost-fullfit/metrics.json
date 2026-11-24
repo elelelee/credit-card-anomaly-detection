@@ -1,0 +1,53 @@
+{
+  "exp_id": "317-glm-boost-fullfit",
+  "full_fit": {
+    "glm": {
+      "oof_auc": 0.95047,
+      "trees": null,
+      "test_spearman_vs_ref": 0.99941
+    },
+    "glm_cnt": {
+      "oof_auc": 0.95085,
+      "trees": null,
+      "test_spearman_vs_ref": 0.99947
+    },
+    "boost": {
+      "oof_auc": 0.95131,
+      "trees": [
+        2089,
+        3078,
+        2518
+      ],
+      "test_spearman_vs_ref": 0.99777
+    },
+    "boost_c": {
+      "oof_auc": 0.95122,
+      "trees": [
+        2530,
+        3410,
+        1654
+      ],
+      "test_spearman_vs_ref": 0.99784
+    },
+    "boost_raw": {
+      "oof_auc": 0.95109,
+      "trees": [
+        1195,
+        945,
+        568
+      ],
+      "test_spearman_vs_ref": 0.9993
+    }
+  },
+  "joint_keys_kept": [
+    "j_category_risk",
+    "j_foreign_ip",
+    "j_category_amount",
+    "j_txn_velocity",
+    "j_category_age",
+    "j_amount_risk",
+    "j_hours_velocity",
+    "j_age_risk"
+  ],
+  "minutes": 32.5
+}

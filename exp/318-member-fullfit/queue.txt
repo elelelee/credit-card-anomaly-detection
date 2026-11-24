@@ -1,0 +1,83 @@
+[q7] exp/319-fullfit-pseudotest/206-f0-avg/train.log start 00:59 winpid 32276
+[q7] exp/319-fullfit-pseudotest/206-f0-avg/train.log end 01:04 rc=0
+[q7] exp/319-fullfit-pseudotest/206-f0-full4/train.log start 01:06 winpid 29172
+[q7] exp/319-fullfit-pseudotest/206-f0-full4/train.log end 01:10 rc=0
+[q7] exp/319-fullfit-pseudotest/093n-f0-avg/train.log start 01:12 winpid 35328
+[q7] exp/319-fullfit-pseudotest/093n-f0-avg/train.log end 01:17 rc=0
+[q7] exp/319-fullfit-pseudotest/093n-f0-full4/train.log start 01:19 winpid 11076
+[q7] exp/319-fullfit-pseudotest/093n-f0-full4/train.log end 01:25 rc=0
+[q7] exp/317-glm-boost-fullfit/run.log start 01:27 winpid 6772
+[q7] stop 127MB other=0 at 01:32 - exp/317-glm-boost-fullfit/run.log
+성공: PID 30004인 프로세스(PID 6772인 자식 프로세스)가 종료되었습니다.
+성공: PID 6772인 프로세스(PID 6364인 자식 프로세스)가 종료되었습니다.
+[q7] exp/317-glm-boost-fullfit/run.log end 01:32 rc=1
+[q7] exp/317-glm-boost-fullfit/run.log start 01:46 winpid 6048
+[q7] exp/317-glm-boost-fullfit/run.log start 02:13 winpid 38328
+[q7] exp/317-glm-boost-fullfit/run.log end 02:46 rc=0
+[q7] exp/318-member-fullfit/206-xgb-glm-numparts/train.log start 02:48 winpid 24440
+[q7] stop 181MB other=0 at 02:49 - exp/318-member-fullfit/206-xgb-glm-numparts/train.log
+성공: PID 16732인 프로세스(PID 24440인 자식 프로세스)가 종료되었습니다.
+성공: PID 24440인 프로세스(PID 26104인 자식 프로세스)가 종료되었습니다.
+[q7] exp/318-member-fullfit/206-xgb-glm-numparts/train.log end 02:49 rc=1
+[q7] exp/318-member-fullfit/206-xgb-glm-numparts/train.log start 02:51 winpid 15040
+[q7] exp/318-member-fullfit/206-xgb-glm-numparts/train.log end 02:56 rc=0
+[q7] exp/318-member-fullfit/215-xgb-glm-seeds/train.log start 02:58 winpid 13240
+[q7] exp/318-member-fullfit/215-xgb-glm-seeds/train.log end 03:03 rc=0
+[q7] exp/318-member-fullfit/198-numparts-members__093-xgb-te-joint/train.log start 03:05 winpid 26376
+[q7] exp/318-member-fullfit/198-numparts-members__093-xgb-te-joint/train.log end 03:09 rc=0
+[q7] exp/318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg/train.log start 03:11 winpid 34152
+[q7] exp/318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg/train.log end 03:17 rc=0
+[q7] exp/318-member-fullfit/198-numparts-members__041-xgb-fe-all/train.log start 03:19 winpid 36276
+[q7] exp/318-member-fullfit/198-numparts-members__041-xgb-fe-all/train.log end 03:24 rc=0
+[q7] exp/318-member-fullfit/198-numparts-members__050-xgb-fe-deep/train.log start 03:27 winpid 8884
+[q7] exp/318-member-fullfit/198-numparts-members__050-xgb-fe-deep/train.log end 03:31 rc=0
+[q7] exp/318-member-fullfit/198-numparts-members__092-xgb-te-glmm/train.log start 03:33 winpid 8916
+[q7] exp/318-member-fullfit/198-numparts-members__092-xgb-te-glmm/train.log end 03:37 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__025-cat-deep/train.log start 03:39 winpid 12232
+[q7] exp/318-member-fullfit/165-nested-es__025-cat-deep/train.log end 03:43 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__022-lgbm-shallow/train.log start 03:46 winpid 18688
+[q7] exp/318-member-fullfit/165-nested-es__022-lgbm-shallow/train.log end 03:52 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__031-xgb-shallow/train.log start 03:54 winpid 10036
+[q7] exp/318-member-fullfit/165-nested-es__031-xgb-shallow/train.log end 03:55 rc=0
+[q7] exp/318-member-fullfit/109-et-fe/train.log start 03:57 winpid 21484
+[q7] exp/318-member-fullfit/109-et-fe/train.log end 04:24 rc=0
+[q7] exp/318-member-fullfit/179-xgb-fe-seedavg/train.log start 04:27 winpid 14904
+[q7] exp/318-member-fullfit/179-xgb-fe-seedavg/train.log end 04:32 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__041-xgb-fe-all/train.log start 04:34 winpid 19312
+[q7] exp/318-member-fullfit/165-nested-es__041-xgb-fe-all/train.log end 04:40 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__050-xgb-fe-deep/train.log start 04:42 winpid 33032
+[q7] exp/318-member-fullfit/165-nested-es__050-xgb-fe-deep/train.log end 04:46 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__092-xgb-te-glmm/train.log start 04:48 winpid 14132
+[q7] exp/318-member-fullfit/165-nested-es__092-xgb-te-glmm/train.log end 04:51 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__093-xgb-te-joint/train.log start 04:54 winpid 2804
+[q7] exp/318-member-fullfit/165-nested-es__093-xgb-te-joint/train.log end 04:57 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__090-xgb-fe-fourier/train.log start 04:59 winpid 39768
+[q7] exp/318-member-fullfit/165-nested-es__090-xgb-fe-fourier/train.log end 05:03 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__091-xgb-fe-emb/train.log start 05:05 winpid 36704
+[q7] exp/318-member-fullfit/165-nested-es__091-xgb-fe-emb/train.log end 05:09 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__048-xgb-fe-note/train.log start 05:11 winpid 11872
+[q7] exp/318-member-fullfit/165-nested-es__048-xgb-fe-note/train.log end 05:15 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__049-xgb-fe-core/train.log start 05:17 winpid 28512
+[q7] exp/318-member-fullfit/165-nested-es__049-xgb-fe-core/train.log end 05:20 rc=0
+[q7] exp/318-member-fullfit/174-xgb-fe-colgroup__auth/train.log start 05:22 winpid 29340
+[q7] exp/318-member-fullfit/174-xgb-fe-colgroup__auth/train.log end 05:23 rc=0
+[q7] exp/318-member-fullfit/174-xgb-fe-colgroup__vel/train.log start 05:25 winpid 19752
+[q7] exp/318-member-fullfit/174-xgb-fe-colgroup__vel/train.log end 05:26 rc=0
+[q7] exp/318-member-fullfit/174-xgb-fe-colgroup__amt/train.log start 05:29 winpid 14224
+[q7] exp/318-member-fullfit/174-xgb-fe-colgroup__amt/train.log end 05:30 rc=0
+[q7] exp/318-member-fullfit/174-xgb-fe-colgroup__cust/train.log start 05:32 winpid 35264
+[q7] exp/318-member-fullfit/174-xgb-fe-colgroup__cust/train.log end 05:33 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__001-lgbm-base/train.log start 05:35 winpid 14864
+[q7] exp/318-member-fullfit/165-nested-es__001-lgbm-base/train.log end 05:36 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__014-lgbm-esll/train.log start 05:38 winpid 16144
+[q7] exp/318-member-fullfit/165-nested-es__014-lgbm-esll/train.log end 05:41 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__015-xgb-esll/train.log start 05:43 winpid 30748
+[q7] exp/318-member-fullfit/165-nested-es__015-xgb-esll/train.log end 05:43 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__016-cat-esll/train.log start 05:46 winpid 7332
+[q7] exp/318-member-fullfit/165-nested-es__016-cat-esll/train.log end 05:49 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__023-lgbm-deep/train.log start 05:51 winpid 17084
+[q7] exp/318-member-fullfit/165-nested-es__023-lgbm-deep/train.log end 05:54 rc=0
+[q7] exp/318-member-fullfit/165-nested-es__024-xgb-deep/train.log start 05:56 winpid 30976
+[q7] exp/318-member-fullfit/165-nested-es__024-xgb-deep/train.log end 05:57 rc=0
+[q7] all done 05:57
+[q8] exp/318-member-fullfit/224-tabm-glm-numparts/train.log start 05:59 winpid 35480

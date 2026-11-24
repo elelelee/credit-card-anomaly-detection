@@ -1,0 +1,51 @@
+{
+  "exp_id": "318-member-fullfit/174-xgb-fe-colgroup__amt",
+  "full_fit_ref": "174-xgb-fe-colgroup/amt",
+  "oof_copied_from": "174-xgb-fe-colgroup/amt",
+  "oof_auc": 0.76848,
+  "mode": "iters",
+  "iters": 729,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 0.67,
+  "test_spearman_vs_ref": 0.99416,
+  "test_logit_quantiles": {
+    "full": [
+      -7.901,
+      -6.175,
+      -4.558,
+      -3.305,
+      -2.048,
+      -1.07
+    ],
+    "ref_fold_avg": [
+      -7.557,
+      -6.15,
+      -4.528,
+      -3.317,
+      -2.063,
+      -1.133
+    ],
+    "oof": [
+      -7.662,
+      -6.186,
+      -4.549,
+      -3.31,
+      -2.033,
+      -1.064
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

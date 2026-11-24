@@ -1,0 +1,51 @@
+{
+  "exp_id": "318-member-fullfit/215-xgb-glm-seeds",
+  "full_fit_ref": "215-xgb-glm-seeds",
+  "oof_copied_from": "215-xgb-glm-seeds",
+  "oof_auc": 0.95034,
+  "mode": "iters",
+  "iters": 808,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 3.85,
+  "test_spearman_vs_ref": 0.99803,
+  "test_logit_quantiles": {
+    "full": [
+      -12.325,
+      -9.531,
+      -6.614,
+      -3.78,
+      -0.501,
+      3.38
+    ],
+    "ref_fold_avg": [
+      -12.149,
+      -9.447,
+      -6.574,
+      -3.76,
+      -0.51,
+      3.307
+    ],
+    "oof": [
+      -12.204,
+      -9.488,
+      -6.594,
+      -3.749,
+      -0.514,
+      3.264
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

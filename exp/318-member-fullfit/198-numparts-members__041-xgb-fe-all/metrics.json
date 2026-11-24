@@ -1,0 +1,51 @@
+{
+  "exp_id": "318-member-fullfit/198-numparts-members__041-xgb-fe-all",
+  "full_fit_ref": "198-numparts-members/041-xgb-fe-all",
+  "oof_copied_from": "198-numparts-members/041-xgb-fe-all",
+  "oof_auc": 0.94889,
+  "mode": "iters",
+  "iters": 1371,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 4.91,
+  "test_spearman_vs_ref": 0.99324,
+  "test_logit_quantiles": {
+    "full": [
+      -10.942,
+      -9.352,
+      -6.666,
+      -3.775,
+      -0.505,
+      2.915
+    ],
+    "ref_fold_avg": [
+      -10.491,
+      -9.109,
+      -6.57,
+      -3.759,
+      -0.492,
+      2.793
+    ],
+    "oof": [
+      -10.659,
+      -9.186,
+      -6.607,
+      -3.756,
+      -0.494,
+      2.847
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "exp_id": "318-member-fullfit/165-nested-es__025-cat-deep",
+  "full_fit_ref": "165-nested-es/025-cat-deep",
+  "oof_copied_from": "165-nested-es/025-cat-deep",
+  "oof_auc": 0.94413,
+  "mode": "iters",
+  "iters": 664,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 4.06,
+  "test_spearman_vs_ref": 0.99741,
+  "test_logit_quantiles": {
+    "full": [
+      -10.656,
+      -8.817,
+      -6.41,
+      -3.703,
+      -0.621,
+      2.952
+    ],
+    "ref_fold_avg": [
+      -10.463,
+      -8.728,
+      -6.369,
+      -3.684,
+      -0.651,
+      2.786
+    ],
+    "oof": [
+      -10.508,
+      -8.756,
+      -6.383,
+      -3.679,
+      -0.655,
+      2.946
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}
