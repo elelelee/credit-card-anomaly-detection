@@ -1,0 +1,13 @@
+exp_id: 309-glm-boost-smooth-split/g40t20
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 258-glm-boost-refit의 boost(refit, seed 0)에서 이것만 변경: 시작점 GLM의 평활 20 → 40 (smooth). 트리 입력 TE는 smooth_tree 20으로 258과 같다
+# 306에서 GLM 단독은 평활 40이 +0.00005(4/5), 308에서 둘을 함께 40으로 하면 트리 몫이 깎였다. 시작점 쪽 이득만 옮겨지는지 본다
+es_holdout: 0.1
+members: [boost]
+refit: true
+smooth: 40
+smooth_tree: 20
+C: 0.3
+n_jobs: 8
+early_stopping_rounds: 300

@@ -1,0 +1,38 @@
+{
+  "exp_id": "309-glm-boost-smooth-split/g40t20/boost",
+  "oof_auc": 0.95124,
+  "fold_auc": [
+    0.9504,
+    0.95149,
+    0.95575,
+    0.95217,
+    0.94647
+  ],
+  "fold_std": 0.00299,
+  "oof_logloss": 0.043998,
+  "minutes": 16.8,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95124
+    }
+  ],
+  "iters": [
+    1649,
+    1681,
+    5722,
+    1572,
+    2831
+  ],
+  "glm_start_auc": [
+    0.94948,
+    0.95062,
+    0.95555,
+    0.95146,
+    0.94544
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "metric": "logloss"
+  }
+}

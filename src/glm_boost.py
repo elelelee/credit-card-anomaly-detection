@@ -22,6 +22,7 @@ data/raw/public/kernel__megayak__s6e11-per-value-digit-te-shallow-tree-stack/sou
   열 중앙값으로 채우고 양 끝 0.1%를 자른다). base 보기·MLP 입력에는 넣지 않는다
 - gen: 소수 토큰의 사기율을 같은 무리의 열끼리 공유한 값(필드 사기율을 그 공유 사기율 쪽으로 당긴다)과 (마지막 정수 토큰, 소수) 키
 target encoding: m-추정(평활 smooth, 기본 20). 바깥 fold의 학습 행은 안쪽 5-fold로, 검증·test 행은 학습 행 전체로 계산한다.
+  config smooth_tree를 주면 트리·MLP 입력의 TE만 그 평활로 다시 계산한다(같은 안쪽 분할). 시작점 GLM은 smooth 그대로다
 
 멤버(config members):
 - glm: [logit(TE) 표준화 (조합 키·gen 포함), bool 6, 범주 원-핫] → LR(C, newton-cholesky, 수렴). 학습 행 전체로 맞춘다
@@ -561,6 +562,7 @@ def main(config_path):
     exp_dir = config_path.parent
     members = cfg["members"]
     smooth, C, hold = float(cfg.get("smooth", 20.0)), float(cfg.get("C", 0.3)), float(cfg["es_holdout"])
+    smooth_tree = float(cfg.get("smooth_tree", smooth))  # 트리·MLP 입력 TE의 평활. 없으면 GLM과 같다(308: 하나로 묶으면 둘이 엇갈린다)
     t0 = time.time()
     scan = cfg.get("joint_scan")
     D = Data(extra_keys=tuple(cfg.get("extra_keys", [])), feature_groups=tuple(cfg.get("feature_groups", [])),
@@ -649,6 +651,9 @@ def main(config_path):
                                                                            design(D, Et, Gt, test, with_cnt, logc_glm)], C)
                     fz[gname] = (zf, zh, zb, zt)
                     del Xa
+                if smooth_tree != smooth:  # 시작점 GLM은 smooth로 다 맞췄다. 트리·MLP 입력의 TE만 smooth_tree로 다시 (같은 안쪽 분할 seed)
+                    del Ea, Eb, Et
+                    Ea, (Eb, Et) = te_fold(D, a, [b, test], jcols, smooth_tree, seed=si)
                 for m in boosters:
                     gname, view, lib = SPEC[m]
                     if gname is None:  # GLM 시작 없음: 0에서 시작
