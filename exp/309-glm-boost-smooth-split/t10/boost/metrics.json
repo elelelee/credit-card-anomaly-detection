@@ -1,0 +1,38 @@
+{
+  "exp_id": "309-glm-boost-smooth-split/t10/boost",
+  "oof_auc": 0.95117,
+  "fold_auc": [
+    0.95024,
+    0.95145,
+    0.95586,
+    0.95211,
+    0.9463
+  ],
+  "fold_std": 0.00308,
+  "oof_logloss": 0.044002,
+  "minutes": 15.6,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95117
+    }
+  ],
+  "iters": [
+    1648,
+    1340,
+    4857,
+    1124,
+    3301
+  ],
+  "glm_start_auc": [
+    0.94938,
+    0.95065,
+    0.95546,
+    0.95144,
+    0.94537
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "metric": "logloss"
+  }
+}
