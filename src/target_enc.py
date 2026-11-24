@@ -291,6 +291,55 @@ class NestedTE:
         prior = ysum / ycnt
         return ((S + prior * self.smooth) / (N + self.smooth)).astype(np.float32)
 
+    def full_features(self, keep=None):
+        """전체 train refit용 (train 전체 행, test 행) DataFrame — fold_features를 '바깥 fold 없음'으로 일반화한 것.
+
+        train 행(fold j)은 j를 뺀 4개 fold로, test 행은 5개 fold 전부로 인코딩한다(fold_features의 학습 행 3개 fold·검증 4개 fold와
+        같은 cross-fit 규칙에서 바깥 fold 하나를 없앤 것). valid avg3면 test는 4개 fold 조합 5가지의 평균이다.
+        지원하지 않는 옵션(screen·extras·zstat·multi_smooth)이 있으면 멈춘다.
+        """
+        if self.scr is not None or self.extras or self.z_keys or self.ms:
+            raise ValueError("full_features는 screen·class_knn·zstat·multi_smooth를 아직 지원하지 않는다")
+        M = len(self.names)
+        out = [np.empty((self.n, M), np.float32), np.empty((len(self.codes[0]) - self.n, M), np.float32)]
+        for m in range(M):
+            c = self.codes[m]
+            acc = 0.0
+            for j in range(self.K):
+                e = self._level_enc(m, (j,))
+                out[0][self.rows[j], m] = e[c[self.rows[j]]]
+                acc = acc + e
+            enc = (acc / self.K).astype(np.float32) if self.valid == "avg3" else self._level_enc(m, ())
+            out[1][:, m] = enc[c[self.n:]]
+        idx = {n: i for i, n in enumerate(self.names)}
+        frames = []
+        for a in out:
+            lg = _logit(a.astype(np.float64))
+            extra = [lg[:, [idx[n] for n in names]].sum(1) for names in TE_SUMS.values()]
+            two = a[:, [idx[n] for n in TE_2D]]
+            extra += [two.max(1), two.mean(1)]
+            f = pd.DataFrame(np.column_stack([a] + extra).astype(np.float32), columns=self.columns)
+            f = f if keep is None else f[[c for c in self.columns if c in keep]]
+            if self.rowstat:
+                f = pd.concat([f, self._rowstat(lg, idx)], axis=1)
+            frames.append(f)
+        if self.jm is not None:
+            def model(excl):
+                if excl not in self._joint_cache:
+                    rows = np.sort(np.concatenate([self.rows[j] for j in range(self.K) if j not in excl]))
+                    self._joint_cache[excl] = self.jm.fit(rows, self.y)
+                return self._joint_cache[excl]
+
+            tr = np.empty((self.n, len(self.joint_columns)), np.float32)
+            for j in range(self.K):
+                tr[self.rows[j]] = self.jm.transform(model(frozenset([j])), self.rows[j])
+            joint = [pd.DataFrame(a, columns=self.joint_columns)
+                     for a in (tr, self.jm.transform(model(frozenset()), np.arange(self.n, len(self.codes[0]))))]
+            if keep is not None:
+                joint = [g[[c for c in self.joint_columns if c in keep]] for g in joint]
+            frames = [pd.concat([f, g], axis=1) for f, g in zip(frames, joint)]
+        return frames
+
     def fold_features(self, k, keep=None):
         """바깥 fold k용 (학습 행, 검증 행, test 행) DataFrame. 학습 행 순서는 np.where(fold != k)와 같다.
 

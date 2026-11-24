@@ -1,0 +1,57 @@
+{
+  "exp_id": "319-fullfit-pseudotest/015-f0-full4",
+  "full_fit_ref": "319-fullfit-pseudotest/015-f0-avg",
+  "oof_copied_from": "319-fullfit-pseudotest/015-f0-avg",
+  "oof_auc": 0.94591,
+  "iters": 527,
+  "seeds": [
+    42,
+    43,
+    44,
+    45
+  ],
+  "minutes": 2.46,
+  "test_spearman_vs_ref": 0.99304,
+  "test_logit_quantiles": {
+    "full": [
+      -10.734,
+      -8.806,
+      -6.411,
+      -3.814,
+      -0.576,
+      2.609
+    ],
+    "ref_fold_avg": [
+      -10.083,
+      -8.459,
+      -6.305,
+      -3.784,
+      -0.626,
+      2.517
+    ],
+    "oof": [
+      -10.228,
+      -8.534,
+      -6.327,
+      -3.777,
+      -0.58,
+      2.59
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  },
+  "pseudo_test": {
+    "fold": 0,
+    "auc_full_refit": 0.944724,
+    "auc_inner_fold_avg": 0.944374,
+    "full_minus_avg": 0.000351,
+    "logloss_full": 0.046664,
+    "logloss_avg": 0.046743
+  }
+}

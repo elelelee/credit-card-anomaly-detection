@@ -1,0 +1,22 @@
+# 진단: fold 0을 test 자리로 떼고 남은 4개 fold로 4-fold nested 학습 — pred.npy는 안쪽 fold 모델 4개 평균(지금 test 방식)
+exp_id: 319-fullfit-pseudotest/015-f0-avg
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 165: exp/015-xgb-esll/config.yaml에서 es_holdout만 더함 — 멈춤 시점을 학습 행 10%(사기 비율 맞춤)로 정하고 점수 fold는 예측에만 쓴다
+es_holdout: 0.1
+data: train
+features: raw          # 001과 동일
+seeds: [42]
+model:
+  type: xgb              # GPU(cuda), hist, enable_categorical
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss   # 002-xgb-base에서 이것만 변경 (기본 auc)
+  params:
+    n_estimators: 5000
+    learning_rate: 0.05
+    max_depth: 6
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+pseudo_test_fold: 0

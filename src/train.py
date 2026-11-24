@@ -249,8 +249,9 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
             cat_metrics = dict(eval_metric="AUC", custom_metric=["Logloss"], metric_period=5)
         else:
             cat_metrics = dict(eval_metric="Logloss", custom_metric=["AUC"], metric_period=1)
-        m = CatBoostClassifier(**params, random_seed=seed, task_type="GPU", **cat_metrics,
-                               od_type="Iter", od_wait=es, use_best_model=True, verbose=0)
+        # 멈춤 없음(전체 train refit 등, early_stopping_rounds None)이면 iterations를 다 쓰고 eval set으로 best를 고르지 않는다
+        od = dict(od_type="Iter", od_wait=es, use_best_model=True) if es else dict(use_best_model=False)
+        m = CatBoostClassifier(**params, random_seed=seed, task_type="GPU", **cat_metrics, **od, verbose=0)
         m.fit(pool(X_tr, y_tr, m_tr), eval_set=pool(X_va, y_va, m_va))
 
         def cat_proba(X, margin):
@@ -797,6 +798,75 @@ def importance_table(gains, col_group):
     return pd.DataFrame(rows).sort_values("gain_share", ascending=False).reset_index(drop=True)
 
 
+FULL_FIT_ITERS = {"xgb": "n_estimators", "lgbm": "n_estimators", "cat": "iterations"}  # 반복 수 키. et는 반복 수가 없다
+
+
+def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None):
+    """config full_fit: {ref: <exp_id>} — 전체 train refit. 5-fold는 다시 돌리지 않는다.
+
+    참조 실험이 fold마다 고른 반복 수(metrics.json iters — es_holdout이면 학습 행 안 holdout으로 고른 수, 기준 행은 학습 fold의
+    (1 − es_holdout))의 중앙값을 train 전체 행 비율만큼 늘려(× K/(K−1)/(1 − es_holdout)) 멈춤 없이 train 전체로 학습하고 test만
+    예측한다. target encoding은 NestedTE.full_features(train 행은 자기 fold를 뺀 4개 fold, test는 5개 fold). seed가 여럿이면 확률 평균.
+    oof.npy는 참조의 것을 그대로 옮긴다(OOF는 fold 모델로만 낼 수 있다) — 스택은 같은 OOF로 가중치를 정하고 test만 바뀐다.
+    pseudo_test_fold와 함께 쓰면(참조도 같은 pseudo_test_fold 실행) 떼어 둔 fold가 test 자리이고 y_held가 그 라벨이다 —
+    '안쪽 4-fold 모델 평균(참조 pred.npy)'과 '남은 4개 fold 전체 refit'의 AUC를 같은 행에서 비교해 metrics에 남긴다(진단).
+    """
+    from scipy.stats import spearmanr
+
+    kind = cfg["model"]["type"]
+    if kind not in (*FULL_FIT_ITERS, "et"):
+        raise ValueError(f"full_fit은 {sorted(FULL_FIT_ITERS)}·et만 지원한다: {kind}")
+    if cfg.get("train_rows") or (fold < 0).any():
+        raise ValueError("full_fit은 data: train, train_rows 없이 쓴다")
+    ref = cfg["full_fit"]["ref"]
+    rdir = ROOT / "exp" / ref
+    rcfg = yaml.safe_load((rdir / "config.yaml").read_text(encoding="utf-8"))
+    rmet = json.loads((rdir / "metrics.json").read_text(encoding="utf-8"))
+    if rcfg["model"] != cfg["model"] or rcfg.get("features") != cfg.get("features") or rcfg.get("target_enc") != cfg.get("target_enc"):
+        raise ValueError(f"full_fit: 모델·피처·target_enc가 참조 {ref}와 같아야 한다")
+    if rcfg.get("pseudo_test_fold") != cfg.get("pseudo_test_fold"):
+        raise ValueError("full_fit: pseudo_test_fold가 참조와 같아야 한다")
+    K = int(fold.max()) + 1
+    mcfg, n_it = cfg["model"], None
+    if kind in FULL_FIT_ITERS:
+        hold = float(rcfg.get("es_holdout", 0) or 0) if kind in VALID_SELECT else 0.0
+        scale = K / (K - 1) / (1 - hold)
+        n_it = max(1, int(round(float(np.median(rmet["iters"])) * scale)))
+        mcfg = {**cfg["model"], "early_stopping_rounds": None,
+                "params": {**cfg["model"].get("params", {}), FULL_FIT_ITERS[kind]: n_it}}
+        print(f"full_fit: 참조 {ref} 반복 수 {rmet['iters']} 중앙값 × {scale:.3f} → {n_it}", flush=True)
+    X_full, X_te_full = X.reset_index(drop=True), X_te
+    if te is not None:
+        T_tr, T_te = te.full_features(keep)
+        X_full, X_te_full = pd.concat([X_full, T_tr], axis=1), pd.concat([X_te, T_te], axis=1)
+        del T_tr, T_te
+    seeds = cfg.get("seeds", [42])
+    pred, t0 = np.zeros(len(X_te)), time.time()
+    for s in seeds:  # 검증 자리에는 학습 행 일부를 둔다(멈춤이 없으므로 곡선 기록용일 뿐이다)
+        _, p_te, it, _ = fit_predict(mcfg, s, X_full, y, X_full.iloc[:5000], y[:5000], X_te_full, cat_cols, out={})
+        pred += p_te / len(seeds)
+        print(f"full_fit seed {s}: {it} · {(time.time() - t0) / 60:.1f}분", flush=True)
+    oof = np.load(rdir / "oof.npy")
+    np.save(exp_dir / "oof.npy", oof)
+    np.save(exp_dir / "pred.npy", pred.astype(np.float32))
+    old = np.load(rdir / "pred.npy").astype(np.float64)
+    lg = lambda p: np.log(np.clip(p, 1e-7, 1 - 1e-7) / (1 - np.clip(p, 1e-7, 1 - 1e-7)))  # noqa: E731
+    q = [0.01, 0.1, 0.5, 0.9, 0.99, 0.999]
+    metrics = dict(exp_id=cfg["exp_id"], full_fit_ref=ref, oof_copied_from=ref, oof_auc=round(competition_metric(y[:n], oof), 5),
+                   iters=n_it, seeds=seeds, minutes=round((time.time() - t0) / 60, 2),
+                   test_spearman_vs_ref=round(float(spearmanr(pred, old).correlation), 5),
+                   test_logit_quantiles={"full": [round(float(v), 3) for v in np.quantile(lg(pred), q)],
+                                         "ref_fold_avg": [round(float(v), 3) for v in np.quantile(lg(old), q)],
+                                         "oof": [round(float(v), 3) for v in np.quantile(lg(oof.astype(np.float64)), q)], "q": q})
+    if y_held is not None:  # pseudo_test_fold: 떼어 둔 fold의 라벨로 두 test 예측 방식을 비교한다
+        a_full, a_avg = competition_metric(y_held, pred), competition_metric(y_held, old)
+        metrics["pseudo_test"] = dict(fold=int(cfg["pseudo_test_fold"]), auc_full_refit=round(a_full, 6),
+                                      auc_inner_fold_avg=round(a_avg, 6), full_minus_avg=round(a_full - a_avg, 6),
+                                      logloss_full=round(_logloss(y_held, pred), 6), logloss_avg=round(_logloss(y_held, old), 6))
+    (exp_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(metrics, ensure_ascii=False))
+
+
 def main(config_path):
     config_path = Path(config_path).resolve()
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
@@ -884,13 +954,17 @@ def main(config_path):
             cat_cols = [c for c in cat_cols if c in keep]
             col_group = {c: g for c, g in col_group.items() if c in keep}
             (exp_dir / "features.txt").write_text("\n".join(col_group) + "\n", encoding="utf-8")
+    y_held = None
     if "stack" not in cfg and held is not None:  # 라벨을 보지 않는 피처는 실제 파이프라인처럼 전체 행으로 만든 뒤, 여기서 행만 옮긴다
         X_te = X[held].reset_index(drop=True)
+        y_held = y[held]
         X, y, fold = X[~held].reset_index(drop=True), y[~held], fold_in
     n = int((fold >= 0).sum())  # 대회 행 수. 원본 행(fold -1)은 뒤에 붙어 학습에만 쓰이고 OOF·점수에서 빠진다
     n_te_cols = sum(g == "te" for g in col_group.values())
     print(f"{exp_id}: train {X.shape}, test {X_te.shape}, fold마다 붙는 target encoding 열 {n_te_cols}, "
           f"cat {cat_cols}", flush=True)
+    if cfg.get("full_fit"):
+        return full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held)
 
     seeds = cfg.get("seeds", [42])
     # seed_avg: true면 대표값이 첫 seed가 아니라 모든 seed의 확률 평균이다 (OOF·test 모두). 학습 곡선·중요도는 첫 seed

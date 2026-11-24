@@ -1,0 +1,48 @@
+# 진단: 같은 4개 fold 전체로 refit, seed 4개 평균(모델 수를 안쪽 fold 평균과 맞춤). 반복 수 = 206-f0-avg의 fold별 중앙값 × 4/3/0.9
+exp_id: 319-fullfit-pseudotest/206-f0-full4
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+data: train
+features:
+- raw
+- ratio
+- freq
+- digit
+- digit_all
+- digitx
+- arith
+- cyc
+- flag
+- count
+- grpstat
+- resid
+- unsup
+- rowstat
+- noise
+target_enc:
+  smooth: 30
+  key_groups:
+  - numparts
+seeds:
+- 42
+- 43
+- 44
+- 45
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+  glm:
+    C: 0.5
+pseudo_test_fold: 0
+full_fit:
+  ref: 319-fullfit-pseudotest/206-f0-avg

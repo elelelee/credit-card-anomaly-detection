@@ -1,0 +1,44 @@
+# 전체 train refit (src/train.py full_fit): 165-nested-es/048-xgb-fe-note의 fold별 반복 수 중앙값 × 5/4/0.9로 train 전체에 학습, test만 새로 낸다.
+# seed 5개 평균 (seed 하나인 멤버는 fold 평균의 모델 수 5개에 맞춰 5개 — 319에서 모델 하나 refit은 fold 평균보다 나빴다). OOF는 참조 것
+exp_id: 318-member-fullfit/165-nested-es__048-xgb-fe-note
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+data: train
+features:
+- raw
+- ratio
+- freq
+- digit
+- digit_all
+- digitx
+- arith
+- cyc
+- flag
+- count
+- orig
+- grpstat
+- resid
+- unsup
+- rowstat
+- noise
+seeds:
+- 42
+- 43
+- 44
+- 45
+- 46
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+full_fit:
+  ref: 165-nested-es/048-xgb-fe-note

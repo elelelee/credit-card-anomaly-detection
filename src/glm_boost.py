@@ -40,6 +40,11 @@ config refit: true면 트리 멤버를 holdout으로 정한 트리 수 ÷(1 − 
 전체로), 검증·test 예측은 그 모델로 낸다(train.py의 refit과 같은 방식). test 예측은 fold 모델 5개의 평균이다(확률). config seeds(개수만 쓴다): seed i마다 안쪽 TE 분할·holdout 분할·LightGBM 난수를
 바꿔 확률을 평균한다(OOF·test 모두). seed 0은 seeds를 주지 않았을 때와 같다. 산출물: exp/<exp_id>/<멤버>/{oof.npy, pred.npy, metrics.json}, 부스팅은 curves.npz·curves.png도,
 exp/<exp_id>/metrics.json(멤버 요약·fold별 조합 키)
+config full_fit: {ref: {멤버: <exp_id>/<멤버>}} — 전체 train refit (5-fold는 다시 돌리지 않는다). 참조 실험이 fold마다 학습 행 안
+holdout으로 고른 트리 수의 seed별 중앙값을 train 전체 행 비율만큼 늘려(참조가 refit이면 ×K/(K−1), 아니면 ×K/(K−1)/(1−es_holdout))
+train 전체로 한 번 학습하고 test만 예측한다. TE·gen은 train 전체(안쪽 5-fold cross-fit), 시작점 GLM도 train 전체로 맞춘다.
+oof.npy는 참조 멤버의 것을 그대로 옮긴다(OOF는 fold 모델로만 낼 수 있다) — 스택이 같은 OOF로 가중치를 정하고 test만 바뀐다.
+seeds는 참조와 같게 둔다(seed i의 트리 수는 참조 seed i의 fold 값 중앙값)
 """
 import json
 import sys
@@ -556,6 +561,94 @@ def fit_booster(p, Xf, yf, zf, Xh, yh, zh, seed):
     return m, m.best_iteration_, rec
 
 
+def run_full_fit(cfg, exp_dir, D, members, smooth, smooth_tree, C, hold, bp, SPEC, starts, logc, logc_glm, t0):
+    """config full_fit: 참조 실험의 fold별 트리 수로 train 전체 refit. test 예측만 새로 내고 OOF는 참조 것을 옮긴다."""
+    from scipy.stats import spearmanr
+
+    ref = cfg["full_fit"]["ref"]
+    missing = set(members) - set(ref)
+    if missing:
+        raise ValueError(f"full_fit.ref에 참조가 없는 멤버: {sorted(missing)}")
+    y, ntr, nte = D.y, D.ntr, D.nte
+    K = int(D.fold.max()) + 1
+    S = len(cfg.get("seeds", [42]))
+    a, test = np.arange(ntr), np.arange(ntr, ntr + nte)
+    keep, stats = D.joint_keep(a, scan=cfg.get("joint_scan"))
+    jcols = list(range(len(D.base_names))) + [D.names.index(n) for n in keep]
+    sig = lambda z: 1 / (1 + np.exp(-z))  # noqa: E731
+    plan = {}  # 부스팅 멤버 → seed별 트리 수
+    for m in members:
+        if m not in SPEC:
+            continue
+        if SPEC[m][2] == "mlp":
+            raise ValueError("full_fit은 트리 멤버와 GLM만 지원한다 (mlp는 epoch 수 규칙을 따로 정해야 한다)")
+        rexp, rmem = ref[m].split("/", 1)
+        rcfg = yaml.safe_load((ROOT / "exp" / rexp / "config.yaml").read_text(encoding="utf-8"))
+        rmet = json.loads((ROOT / "exp" / rexp / rmem / "metrics.json").read_text(encoding="utf-8"))
+        s_ref = len(rcfg.get("seeds", [42]))
+        if s_ref != S:
+            raise ValueError(f"{m}: seeds 수가 참조({s_ref})와 다르다({S})")
+        its = np.array(rmet["iters"])  # fold k, seed i 순서(k*S + i)
+        scale = K / (K - 1) if rcfg.get("refit") else K / (K - 1) / (1 - float(rcfg["es_holdout"]))
+        plan[m] = [int(round(float(np.median(its[si::S])) * scale)) for si in range(S)]
+        print(f"[{time.time() - t0:5.0f}s] {m}: 참조 {ref[m]} 트리 수 seed별 중앙값 × {scale:.3f} → {plan[m]}", flush=True)
+    pred = {m: np.zeros(nte) for m in members}
+    for si in range(S):
+        Ea, (Et,) = te_fold(D, a, [test], jcols, smooth, seed=si)
+        Ga, (Gt,) = gen_fold(D, a, [test], seed=si)
+        z = {}
+        for gname, with_cnt in (("glm", False), ("glm_cnt", True)):
+            if gname not in members and gname not in starts.values():
+                continue
+            Xa = design(D, Ea, Ga, a, with_cnt, logc_glm)
+            za, (zt,) = glm_fit(Xa, y, [design(D, Et, Gt, test, with_cnt, logc_glm)], C)
+            del Xa
+            z[gname] = (za, zt)
+            if gname in members:
+                pred[gname] += sig(zt) / S
+        if smooth_tree != smooth:
+            del Ea, Et
+            Ea, (Et,) = te_fold(D, a, [test], jcols, smooth_tree, seed=si)
+        bag = int(cfg["full_fit"].get("bag", 1))  # TE 분할 seed마다 트리 난수 seed bag개 (모델 하나는 fold 평균보다 나쁠 수 있다 — 319)
+        for m in plan:
+            gname, view, lib = SPEC[m]
+            za, zt = z[gname] if gname else (np.zeros(ntr), np.zeros(nte))
+            pm = dict(bp, lgbm=dict(bp["lgbm"], learning_rate=0.03)) if gname is None else bp
+            Xa = boost_view(D, view, a, Ea, jcols)
+            Xt = boost_view(D, view, test, Et, jcols)
+            for bi in range(bag):
+                model = refit_booster(pm, lib, Xa, y, za, plan[m][si], seed=42 + K + 1000 * si + 100 * bi)
+                pred[m] += sig(zt + raw_margin(model, Xt, plan[m][si])) / (S * bag)
+                print(f"[{time.time() - t0:5.0f}s] seed {si} bag {bi} {m}: train 전체 {plan[m][si]} trees", flush=True)
+            del Xa, Xt
+        del Ea, Et, Ga, Gt
+    summary = {}
+    for m in members:
+        rexp, rmem = ref[m].split("/", 1)
+        src = ROOT / "exp" / rexp / rmem
+        d = exp_dir / m
+        d.mkdir(exist_ok=True)
+        oof = np.load(src / "oof.npy")
+        np.save(d / "oof.npy", oof)
+        np.save(d / "pred.npy", pred[m].astype(np.float32))
+        old = np.load(src / "pred.npy").astype(np.float64)
+        q = [0.01, 0.1, 0.5, 0.9, 0.99, 0.999]
+        met = {"exp_id": f"{cfg['exp_id']}/{m}", "full_fit_ref": ref[m], "oof_auc": round(competition_metric(y, oof), 5),
+               "oof_copied_from": ref[m], "trees": plan.get(m),
+               "test_spearman_vs_ref": round(float(spearmanr(pred[m], old).correlation), 5),
+               "test_logit_quantiles": {"full": [round(float(v), 3) for v in np.quantile(lgt(pred[m]), q)],
+                                        "ref_fold_avg": [round(float(v), 3) for v in np.quantile(lgt(old), q)],
+                                        "oof": [round(float(v), 3) for v in np.quantile(lgt(oof.astype(np.float64)), q)], "q": q},
+               "minutes": round((time.time() - t0) / 60, 1)}
+        (d / "metrics.json").write_text(json.dumps(met, ensure_ascii=False, indent=2), encoding="utf-8")
+        summary[m] = {k_: met[k_] for k_ in ("oof_auc", "trees", "test_spearman_vs_ref")}
+        print(f"{m}: test Spearman(참조 fold 평균) {met['test_spearman_vs_ref']} · logit 분위 full {met['test_logit_quantiles']['full']}"
+              f" / 참조 {met['test_logit_quantiles']['ref_fold_avg']}", flush=True)
+    (exp_dir / "metrics.json").write_text(json.dumps({"exp_id": cfg["exp_id"], "full_fit": summary, "joint_keys_kept": keep,
+                                                      "minutes": round((time.time() - t0) / 60, 1)},
+                                                     ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def main(config_path):
     config_path = Path(config_path).resolve()
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
@@ -606,6 +699,10 @@ def main(config_path):
         bad = set(members) & {"glm_cnt", "boost_c", "boost_raw", "lgb_te", "mlp_c"}
         if bad:  # 이 멤버들은 키 빈도 전부나 기본 키 위치(:nb)를 쓴다 — 고른 키와 어긋난다
             raise ValueError(f"te_keys_select와 함께 쓸 수 없는 멤버: {sorted(bad)}")
+    if cfg.get("full_fit"):
+        if sel_cfg:
+            raise ValueError("full_fit은 te_keys_select를 아직 지원하지 않는다")
+        return run_full_fit(cfg, exp_dir, D, members, smooth, smooth_tree, C, hold, bp, SPEC, starts, logc, logc_glm, t0)
     for k in range(K):
         a, b = np.where(fold != k)[0], np.where(fold == k)[0]
         keep, stats = D.joint_keep(a, scan=scan)

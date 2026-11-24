@@ -1,0 +1,43 @@
+# 진단: 198-numparts-members/093-xgb-te-joint에서 fold 0을 test 자리로 떼고 남은 4개 fold로 4-fold nested — pred.npy는 안쪽 fold 모델 4개 평균(지금 test 방식)
+exp_id: 319-fullfit-pseudotest/093n-f0-avg
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+data: train
+features:
+- raw
+- ratio
+- freq
+- digit
+- digit_all
+- digitx
+- arith
+- cyc
+- flag
+- count
+- grpstat
+- resid
+- unsup
+- rowstat
+- noise
+target_enc:
+  smooth: 30
+  key_groups:
+  - numparts
+  joint:
+    sweeps: 8
+seeds:
+- 42
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+pseudo_test_fold: 0

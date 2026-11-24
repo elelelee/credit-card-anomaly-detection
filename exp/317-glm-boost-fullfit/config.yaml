@@ -1,0 +1,23 @@
+exp_id: 317-glm-boost-fullfit
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 274 스택의 GLM 시작 멤버 다섯(261 부스팅 셋 · 256 GLM 둘)을 train 전체(100%)로 다시 학습해 test 예측만 새로 낸다(src/glm_boost.py full_fit).
+# 지금까지 test 예측은 fold 모델 5개 평균이었다(261은 학습 fold 80% refit, 256 GLM은 80%). 사용자 지시(2026-11-17 nested CV)의 뜻은
+# "안쪽에서 멈춤 시점을 고른 뒤 전체 train으로 다시 학습"이었는데 test 쪽이 빠져 있었다(2026-11-25 확인).
+# 트리 수: 참조(261)가 fold마다 학습 행 안 holdout으로 고른 수(refit 기준)의 seed별 중앙값 × 5/4. GLM은 반복 수가 없다.
+# OOF는 참조 것을 그대로 옮긴다 — 스택 가중치는 같고 test만 바뀐다
+es_holdout: 0.1
+members: [glm, glm_cnt, boost, boost_c, boost_raw]
+seeds: [0, 1, 2]
+smooth: 20
+C: 0.3
+n_jobs: 8
+early_stopping_rounds: 300
+full_fit:
+  ref:
+    glm: 256-glm-boost-seeds/glm
+    glm_cnt: 256-glm-boost-seeds/glm_cnt
+    boost: 261-glm-boost-refit-seeds/boost
+    boost_c: 261-glm-boost-refit-seeds/boost_c
+    boost_raw: 261-glm-boost-refit-seeds/boost_raw
+  bag: 3   # TE 분할 seed 3개 × 트리 seed 3개 = 모델 9개 평균 (319: 모델 하나 refit은 fold 평균보다 나빴고, 모델 수를 맞추면 나았다)
