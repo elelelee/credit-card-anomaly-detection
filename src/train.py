@@ -433,6 +433,12 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         if es_metric != "logloss":  # 곡선 제목·기록이 실제 기준과 어긋나지 않게 config에 logloss를 적게 한다
             raise ValueError("pytabkit은 early_stopping_metric logloss만 지원한다 (val_metric_name cross_entropy)")
         params.setdefault("val_metric_name", "cross_entropy")
+        if cfg.get("glm") is not None:  # realmlp·tabr와 같은 방식: 학습 행 GLM logit을 입력 열 glm_logit으로
+            m_tr, (m_va, m_te) = glm_start(cfg["glm"], X_tr, y_tr, [X_va, X_te])
+            X_tr, X_va, X_te = (X.assign(glm_logit=m.astype(np.float32))
+                                for X, m in zip((X_tr, X_va, X_te), (m_tr, m_va, m_te)))
+            if out is not None:
+                out["glm_margin"] = (m_va, m_te)
         X_tr, X_va, X_te = _fill_num_nan([X_tr, X_va, X_te], cat_cols)
         ckpt = tempfile.mkdtemp(prefix="rtdl_")
         for n in names:

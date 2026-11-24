@@ -1,0 +1,30 @@
+exp_id: 301-mlpplr-glm-numparts
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 226-realmlp-glm-numparts에서 이것만 변경: model RealMLP-TD → MLP-PLR (pytabkit MLP_PLR_D, 165-nested-es/134-mlpplr-fe와 같은 설정) — 같은 입력(numparts + GLM logit 열)에서 모델만 다르다
+# 226 주석: 198-numparts-members/068-realmlp-nols에서 model.glm {C: 0.5} — pytabkit에 출력 offset이 없어 GLM logit을 입력 열 glm_logit 하나로 더함. GLM은 206과 같은 정의이고, 이 멤버가 받는 target encoding 열로 맞춘다
+# 134는 nested 신경망 중 스택 기여가 남은 유일한 멤버였지만(168) 274 풀에는 없다
+es_holdout: 0.1
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+  also:
+  - from: exp/193-xgb-te-numparts/importance.csv
+    groups: [te]
+    regex: "_(int|tens|lead|lead2|ndig|t1)$"
+seeds: [42]
+model:
+  type: pytabkit
+  cls: MLP_PLR_D_Classifier
+  early_stopping_metric: logloss   # 실제 기준은 params.val_metric_name cross_entropy(기본값으로 넣음). 곡선 제목용으로 같은 값을 적는다
+  params:
+    batch_size: 1024
+    max_epochs: 40
+    es_patience: 6
+  glm:
+    C: 0.5

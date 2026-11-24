@@ -1,0 +1,12 @@
+exp_id: 303-stack-probe-mlpplr-glm
+pipeline: 01-gbdt
+# 진단: 274(262 + 공개 LM 넷, 75개)의 멤버 풀에 MLP-PLR + GLM logit 열(301)을 더한 몫을 메타 하나로 잰다.
+# 301은 226(RealMLP + GLM logit 열)과 입력이 같고 모델만 MLP-PLR이다. 274 풀에는 MLP-PLR 계열이 없다. base 두 줄은 298·300과 같은 계산이다
+base: 274-stack-own-publm
+meta: lr_pool_l1c
+n_jobs: 2
+runs:
+  - "base@l1c_rs0="
+  - "base@nr="
+  - "plr@l1c_rs0=+301-mlpplr-glm-numparts"
+  - "plr@nr=+301-mlpplr-glm-numparts"
