@@ -1,0 +1,43 @@
+exp_id: 315-mnca-glm-numparts
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 226-realmlp-glm-numparts에서 이것만 변경: model RealMLP-TD → ModernNCA (src/nn.py arch mnca, fit_predict_mnca) — 297·299(TabR)·301(MLP-PLR)과 같은 비교다.
+# 행을 인코더(선형 256 → 잔차 블록 1개)로 옮기고, 그 공간의 유클리드 거리로 softmax(−거리) 가중치를 준 학습 행 라벨의 평균이 예측이다(예측 머리 없음).
+# 학습은 배치마다 학습 행에서 후보 5만 개를 뽑아 자기 자신을 뺀 이웃 평균으로 배치 라벨을 맞힌다. 예측 때는 학습 행 전부(약 50만)가 후보다.
+# TabR(299)과의 차이: TabR은 가까운 96개의 표현·라벨을 주의로 섞어 MLP 머리에 넣고, MNCA는 모든 후보의 라벨을 거리로만 평균한다
+# 입력은 226과 같다 — 047의 파생 피처·target encoding 중 고른 것 + 원본 24개 + numparts 키 열 + 학습 행 GLM logit 열 하나(model.glm, src/train.py)
+es_holdout: 0.1
+fold_cache: true        # 걸리는 시간을 모르는 첫 실행이라, 중단 뒤 다시 돌리면 끝난 fold는 저장된 예측을 쓴다 (src/train.py)
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+  also:
+  - from: exp/193-xgb-te-numparts/importance.csv
+    groups: [te]
+    regex: "_(int|tens|lead|lead2|ndig|t1)$"
+seeds: [42]
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: mnca
+    dim: 256
+    n_blocks: 1
+    d_block: 512
+    dropout: 0.1
+    temperature: 1.0
+    n_candidates: 50000     # 배치마다 뽑는 후보 수 (학습 행의 약 10%, 사기 행 약 850개)
+    emb_dim_max: 8
+    lr: 0.001
+    weight_decay: 0.00001
+    batch_size: 2048
+    max_epochs: 40
+    onehot_max_unique: 30
+  glm:
+    C: 0.5
