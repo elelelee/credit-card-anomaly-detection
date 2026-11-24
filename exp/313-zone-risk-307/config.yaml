@@ -1,0 +1,10 @@
+exp_id: 313-zone-risk-307
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 211·269·275와 같은 사기 0건 구간 후처리를 307(274의 2단계 메타 후보를 27개로 되돌린 판)의 출력에 붙인다(src/zone.py):
+# merchant_risk_score가 train 사기 최솟값보다 작은 행을 맨 아래로. 경계는 바깥 fold마다 나머지 4개 fold의 사기로 정한다(nested).
+# 사용자 질문(2026-11-24): 307을 275·211과 같은 조건(후처리 포함)으로 비교한다
+base: 307-stack-own-publm-metas28
+zones:
+- col: merchant_risk_score
+  side: low
