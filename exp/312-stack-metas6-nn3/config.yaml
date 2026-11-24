@@ -1,0 +1,256 @@
+# 311(메타 6개 · 3단계 caruana)에 274의 L1이 계수 0으로 둔 신경망 멤버 셋을 한꺼번에 더한다 (75 → 78개, member_groups.nn_fe):
+# 299 TabR(label smoothing 끔) · 301 MLP-PLR + GLM logit · 302 TabM GLM 시작 seed 3개 평균(224는 그대로).
+# 307에서 비선형 메타(xgb_only·mlp_pool)가 뽑혔으므로, LR이 버린 멤버를 비선형 메타가 쓰는지 본다(307 해석의 '부족한 것' 1).
+# lr_gbdt는 GBDT 멤버만 보므로 307에서 재사용하고, 나머지 다섯 메타는 78개로 다시 학습한다. 오르면 하나씩 나눠 본다
+exp_id: 312-stack-metas6-nn3
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members:
+- 165-nested-es/001-lgbm-base
+- 165-nested-es/014-lgbm-esll
+- 165-nested-es/015-xgb-esll
+- 165-nested-es/016-cat-esll
+- 165-nested-es/022-lgbm-shallow
+- 165-nested-es/023-lgbm-deep
+- 165-nested-es/024-xgb-deep
+- 165-nested-es/025-cat-deep
+- 165-nested-es/031-xgb-shallow
+- 165-nested-es/032-cat-shallow
+- 165-nested-es/041-xgb-fe-all
+- 198-numparts-members/041-xgb-fe-all
+- 179-xgb-fe-seedavg
+- 198-numparts-members/179-xgb-fe-seedavg
+- 165-nested-es/048-xgb-fe-note
+- 165-nested-es/049-xgb-fe-core
+- 165-nested-es/050-xgb-fe-deep
+- 198-numparts-members/050-xgb-fe-deep
+- 165-nested-es/090-xgb-fe-fourier
+- 165-nested-es/091-xgb-fe-emb
+- 165-nested-es/092-xgb-te-glmm
+- 198-numparts-members/092-xgb-te-glmm
+- 165-nested-es/093-xgb-te-joint
+- 198-numparts-members/093-xgb-te-joint
+- 206-xgb-glm-numparts
+- 109-et-fe
+- 165-nested-es/110-hgb-fe
+- 165-nested-es/121-hgb-fe-l2
+- 165-nested-es/021-mlp-base
+- 165-nested-es/053-mlp-seedavg
+- 165-nested-es/055-tabm-base
+- 165-nested-es/082-tabm-k1
+- 165-nested-es/085-mlp-ple
+- 165-nested-es/057-dcn-base
+- 165-nested-es/061-deepfm-fix
+- 165-nested-es/051-mlp-fe-all
+- 198-numparts-members/051-mlp-fe-all
+- 165-nested-es/062-tabm-fe
+- 198-numparts-members/062-tabm-fe
+- 180-realmlp-seedavg
+- 198-numparts-members/068-realmlp-nols
+- 165-nested-es/083-tabm-fe-note
+- 020-lr-base
+- 026-knn-k200
+- 070-iforest
+- 073-ae-ratio
+- 052-lr-fe-keep
+- 198-numparts-members/052-lr-fe-keep
+- 104-ridge-fe
+- 107-svm-fe
+- 108-nb-fe
+- 111-svm-rbf-te
+- 064-knn-te
+- 076-iforest-fe
+- 119-lasso-fe
+- 106-enet-fe
+- 181-xrfm-fe
+- 182-tabicl-base
+- 183-node-fe
+- 184-tabnet-fe
+- 174-xgb-fe-colgroup/auth
+- 174-xgb-fe-colgroup/vel
+- 174-xgb-fe-colgroup/amt
+- 174-xgb-fe-colgroup/cust
+- 215-xgb-glm-seeds
+- 224-tabm-glm-numparts
+- 261-glm-boost-refit-seeds/boost
+- 261-glm-boost-refit-seeds/boost_c
+- 261-glm-boost-refit-seeds/boost_raw
+- 256-glm-boost-seeds/glm_cnt
+- 256-glm-boost-seeds/glm
+- 196-public-lm/lm-megayak
+- 196-public-lm/gpt2-masaya
+- 196-public-lm/gpt2-goodpjw-s2026
+- 196-public-lm/lm-goodpjw-s7
+- 299-tabr-nols
+- 301-mlpplr-glm-numparts
+- 302-tabm-glm-seeds
+member_groups:
+  gbdt_raw:
+  - 165-nested-es/001-lgbm-base
+  - 165-nested-es/014-lgbm-esll
+  - 165-nested-es/015-xgb-esll
+  - 165-nested-es/016-cat-esll
+  - 165-nested-es/022-lgbm-shallow
+  - 165-nested-es/023-lgbm-deep
+  - 165-nested-es/024-xgb-deep
+  - 165-nested-es/025-cat-deep
+  - 165-nested-es/031-xgb-shallow
+  - 165-nested-es/032-cat-shallow
+  gbdt_fe:
+  - 165-nested-es/041-xgb-fe-all
+  - 198-numparts-members/041-xgb-fe-all
+  - 179-xgb-fe-seedavg
+  - 198-numparts-members/179-xgb-fe-seedavg
+  - 165-nested-es/048-xgb-fe-note
+  - 165-nested-es/049-xgb-fe-core
+  - 165-nested-es/050-xgb-fe-deep
+  - 198-numparts-members/050-xgb-fe-deep
+  - 165-nested-es/090-xgb-fe-fourier
+  - 165-nested-es/091-xgb-fe-emb
+  - 165-nested-es/092-xgb-te-glmm
+  - 198-numparts-members/092-xgb-te-glmm
+  - 165-nested-es/093-xgb-te-joint
+  - 198-numparts-members/093-xgb-te-joint
+  - 206-xgb-glm-numparts
+  - 109-et-fe
+  - 165-nested-es/110-hgb-fe
+  - 165-nested-es/121-hgb-fe-l2
+  - 174-xgb-fe-colgroup/auth
+  - 174-xgb-fe-colgroup/vel
+  - 174-xgb-fe-colgroup/amt
+  - 174-xgb-fe-colgroup/cust
+  - 215-xgb-glm-seeds
+  - 261-glm-boost-refit-seeds/boost
+  - 261-glm-boost-refit-seeds/boost_c
+  - 261-glm-boost-refit-seeds/boost_raw
+  nn_raw:
+  - 165-nested-es/021-mlp-base
+  - 165-nested-es/053-mlp-seedavg
+  - 165-nested-es/055-tabm-base
+  - 165-nested-es/082-tabm-k1
+  - 165-nested-es/085-mlp-ple
+  - 165-nested-es/057-dcn-base
+  - 165-nested-es/061-deepfm-fix
+  - 182-tabicl-base
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  nn_fe:
+  - 165-nested-es/051-mlp-fe-all
+  - 198-numparts-members/051-mlp-fe-all
+  - 165-nested-es/062-tabm-fe
+  - 198-numparts-members/062-tabm-fe
+  - 224-tabm-glm-numparts
+  - 180-realmlp-seedavg
+  - 198-numparts-members/068-realmlp-nols
+  - 165-nested-es/083-tabm-fe-note
+  - 183-node-fe
+  - 184-tabnet-fe
+  - 299-tabr-nols
+  - 301-mlpplr-glm-numparts
+  - 302-tabm-glm-seeds
+  other_raw:
+  - 020-lr-base
+  - 026-knn-k200
+  - 070-iforest
+  - 073-ae-ratio
+  other_fe:
+  - 052-lr-fe-keep
+  - 198-numparts-members/052-lr-fe-keep
+  - 104-ridge-fe
+  - 107-svm-fe
+  - 108-nb-fe
+  - 111-svm-rbf-te
+  - 064-knn-te
+  - 076-iforest-fe
+  - 119-lasso-fe
+  - 106-enet-fe
+  - 181-xrfm-fe
+  - 256-glm-boost-seeds/glm_cnt
+  - 256-glm-boost-seeds/glm
+metas:
+- name: lr_pool_nr
+  model:
+    type: lr
+    C: 1.0
+    transform: normal_rank
+- name: lr_pool_l1a
+  model:
+    type: lr
+    C: 0.003
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: lr_pool_l1c
+  model:
+    type: lr
+    C: 0.03
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: lr_gbdt
+  groups:
+  - gbdt_raw
+  - gbdt_fe
+  model:
+    type: lr
+    C: 1.0
+- name: mlp_pool
+  model:
+    type: mlp
+    seeds: 3
+    params:
+      hidden:
+      - 64
+      - 32
+      dropout: 0.1
+      lr: 0.001
+      weight_decay: 0.0001
+      batch_size: 4096
+      max_epochs: 60
+      patience: 6
+- name: xgb_only
+  digit: false
+  te: false
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 2
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+method: multi_meta
+C: 1.0
+meta_features:
+- digit
+meta_te:
+  cols:
+  - amount_usd
+  - hours_since_last_txn
+  - distance_from_home_km
+  - account_balance_usd
+  - velocity_score
+  - merchant_risk_score
+  - txn_count_last_24h
+  - cvv_retry_count
+  - prior_disputes
+  - customer_age
+  - card_age_months
+  - time_of_day_hour
+  - day_of_week
+  - merchant_category
+  - card_type
+  - auth_method
+  - channel
+  - device_type
+  smooth: 200
+level3_search:
+- caruana
+- backward
+level3: caruana
+reuse:
+- 307-stack-own-publm-metas28
