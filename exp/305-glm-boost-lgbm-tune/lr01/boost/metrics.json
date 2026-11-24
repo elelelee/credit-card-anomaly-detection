@@ -1,0 +1,38 @@
+{
+  "exp_id": "305-glm-boost-lgbm-tune/lr01/boost",
+  "oof_auc": 0.95125,
+  "fold_auc": [
+    0.95029,
+    0.95148,
+    0.95601,
+    0.95215,
+    0.94652
+  ],
+  "fold_std": 0.00306,
+  "oof_logloss": 0.043996,
+  "minutes": 19.5,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95125
+    }
+  ],
+  "iters": [
+    5432,
+    1799,
+    6399,
+    2110,
+    4674
+  ],
+  "glm_start_auc": [
+    0.94938,
+    0.95065,
+    0.95546,
+    0.95144,
+    0.94537
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "metric": "logloss"
+  }
+}

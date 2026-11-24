@@ -1,0 +1,14 @@
+exp_id: 305-glm-boost-lgbm-tune/cs03
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 258-glm-boost-refit의 boost(refit, seed 0)에서 이것만 변경: lgbm colsample_bytree 0.5 → 0.3. 나머지(lr 0.02, 잎 4, min_child 100, colsample 0.5, λ 1, max_bin 255)는 공개 노트북 설정 그대로다
+# 274의 L1 메타에서 계수가 가장 큰 멤버가 이 계열(261/boost)이라, 이 멤버의 단독 개선이 스택으로 가장 잘 옮겨질 자리다
+es_holdout: 0.1
+members: [boost]
+refit: true
+smooth: 20
+C: 0.3
+n_jobs: 8
+early_stopping_rounds: 300
+lgbm:
+  colsample_bytree: 0.3

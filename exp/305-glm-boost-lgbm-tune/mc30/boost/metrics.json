@@ -1,0 +1,38 @@
+{
+  "exp_id": "305-glm-boost-lgbm-tune/mc30/boost",
+  "oof_auc": 0.95121,
+  "fold_auc": [
+    0.95029,
+    0.95152,
+    0.95576,
+    0.95215,
+    0.9464
+  ],
+  "fold_std": 0.00302,
+  "oof_logloss": 0.044003,
+  "minutes": 14.2,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95121
+    }
+  ],
+  "iters": [
+    1649,
+    1666,
+    5700,
+    1589,
+    3190
+  ],
+  "glm_start_auc": [
+    0.94938,
+    0.95065,
+    0.95546,
+    0.95144,
+    0.94537
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "metric": "logloss"
+  }
+}

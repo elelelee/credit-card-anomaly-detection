@@ -1,0 +1,38 @@
+{
+  "exp_id": "305-glm-boost-lgbm-tune/lv6/boost",
+  "oof_auc": 0.95115,
+  "fold_auc": [
+    0.95026,
+    0.95144,
+    0.95565,
+    0.95217,
+    0.94631
+  ],
+  "fold_std": 0.00302,
+  "oof_logloss": 0.044021,
+  "minutes": 12.8,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95115
+    }
+  ],
+  "iters": [
+    1472,
+    1574,
+    4208,
+    1064,
+    2652
+  ],
+  "glm_start_auc": [
+    0.94938,
+    0.95065,
+    0.95546,
+    0.95144,
+    0.94537
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "metric": "logloss"
+  }
+}
