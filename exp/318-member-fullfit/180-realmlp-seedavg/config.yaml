@@ -1,0 +1,43 @@
+# 전체 train refit (src/train.py full_fit): 180-realmlp-seedavg. 모델 종류 realmlp — train 전체(검증 셋으로 고르는 모델은 10% holdout으로 멈춤만 정하고 90%로), seed 5개 평균 (신경망은 시간 때문에 fold 평균 5개보다 적은 3개)
+# OOF는 참조 것을 그대로 옮기고 test만 새로 낸다
+exp_id: 318-member-fullfit/180-realmlp-seedavg
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+data: train
+features:
+- raw
+- ratio
+- freq
+- digit
+- digit_all
+- digitx
+- arith
+- cyc
+- flag
+- count
+- grpstat
+- resid
+- unsup
+- rowstat
+- noise
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds:
+- 42
+- 43
+- 44
+- 45
+- 46
+model:
+  type: realmlp
+  params:
+    n_epochs: 24
+    batch_size: 1024
+    val_metric_name: cross_entropy
+    use_ls: false
+full_fit:
+  ref: 180-realmlp-seedavg

@@ -1,0 +1,32 @@
+# 전체 train refit (src/train.py full_fit): 073-ae-ratio. 모델 종류 ae — train 전체(검증 셋으로 고르는 모델은 10% holdout으로 멈춤만 정하고 90%로), seed 3개 평균 (신경망은 시간 때문에 fold 평균 5개보다 적은 3개)
+# OOF는 참조 것을 그대로 옮기고 test만 새로 낸다
+exp_id: 318-member-fullfit/073-ae-ratio
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+features:
+- raw
+seeds:
+- 42
+- 43
+- 44
+model:
+  type: ae
+  early_stopping_rounds: 3
+  early_stopping_metric: recon
+  params:
+    fit_on: normal
+    score: ratio
+    cat_mode: onehot
+    cat_weight: 1.0
+    hidden:
+    - 64
+    - 32
+    bottleneck: 8
+    dropout: 0.0
+    lr: 0.001
+    weight_decay: 1.0e-05
+    batch_size: 2048
+    max_epochs: 40
+full_fit:
+  ref: 073-ae-ratio

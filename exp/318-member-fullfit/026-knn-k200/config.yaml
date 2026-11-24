@@ -1,0 +1,18 @@
+# 전체 train refit (src/train.py full_fit): 026-knn-k200. 모델 종류 knn — 반복 수를 고르지 않는 결정적 모델이라 train 전체로 seed 1개
+# OOF는 참조 것을 그대로 옮기고 test만 새로 낸다
+exp_id: 318-member-fullfit/026-knn-k200
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+features: raw
+seeds:
+- 42
+model:
+  type: knn
+  params:
+    k: 200
+    cat_weight: 0.5
+    chunk: 512
+    onehot_max_unique: 30
+full_fit:
+  ref: 026-knn-k200

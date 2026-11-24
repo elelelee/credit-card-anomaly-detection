@@ -36,6 +36,8 @@ Kaggle 대회 작업공간. 아래 규칙은 대회 종료까지 유지된다.
 
 **점수를 매기는 fold를 학습 선택에 쓰지 않는다 (nested CV, 2026-11-17부터).** early stopping 지점과 best epoch는 config `es_holdout: 0.1`로 학습 fold 안에서 뗀 holdout으로 고른다. 검증 셋으로 멈춤 시점을 고르는 모델(`src/train.py` `VALID_SELECT`)은 이 키가 없으면 학습이 시작되지 않는다. 기록된 이전 실험을 그대로 재현할 때만 `es_holdout: 0`을 적는다. 피처 선택·하이퍼파라미터 선택도 학습 fold 안에서 한다. 2·3단계 메타는 이미 학습 행 안 holdout과 nested 가중치를 쓴다.
 
+**test 예측은 전체 train refit으로 낸다 (2026-11-25부터).** nested로 고른 반복 수(holdout이 고른 수의 fold 중앙값 × 학습 행 비율)로 train 전체에 다시 학습해 test를 예측한다. fold 모델 5개의 평균으로 끝내지 않는다. refit 모델은 fold 평균의 모델 수만큼 seed를 둔다 — 모델 하나는 fold 평균보다 나빴고, 수를 맞추면 나았다(`319`: +0.00009~+0.00039). `src/train.py`·`src/glm_boost.py`는 config `test_refit` 키가 없으면 학습을 시작하지 않는다. 새 실험은 `test_refit: true`(fold 평균 test는 `pred_foldavg.npy`로 남는다), 기록된 이전 실험을 재현할 때만 `false`. 이전 멤버의 refit test는 `full_fit`(`317`·`318`)으로 따로 만든다. OOF는 그대로라 판정·비교에는 영향이 없고 제출 파일만 바뀐다.
+
 nested 결과는 학습 행이 90%라 이전(검증 fold로 멈춘) 결과보다 OOF가 평균 0.0005쯤 낮다(`165-nested-es`). 그래서 **대조도 nested 결과여야 한다.** 단일 멤버의 대조는 `exp/165-nested-es/<exp_id>`, 채택 구조 132의 대조는 `167-stack-meta-reg-nested`다. nested 대조가 없으면 대조를 nested로 먼저 다시 만든다. nested와 이전 결과를 섞어 비교하지 않는다.
 
 ---

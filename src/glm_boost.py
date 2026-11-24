@@ -561,7 +561,8 @@ def fit_booster(p, Xf, yf, zf, Xh, yh, zh, seed):
     return m, m.best_iteration_, rec
 
 
-def run_full_fit(cfg, exp_dir, D, members, smooth, smooth_tree, C, hold, bp, SPEC, starts, logc, logc_glm, t0):
+def run_full_fit(cfg, exp_dir, D, members, smooth, smooth_tree, C, hold, bp, SPEC, starts, logc, logc_glm, t0,
+                 out_name="metrics.json"):
     """config full_fit: 참조 실험의 fold별 트리 수로 train 전체 refit. test 예측만 새로 내고 OOF는 참조 것을 옮긴다."""
     from scipy.stats import spearmanr
 
@@ -629,9 +630,9 @@ def run_full_fit(cfg, exp_dir, D, members, smooth, smooth_tree, C, hold, bp, SPE
         d = exp_dir / m
         d.mkdir(exist_ok=True)
         oof = np.load(src / "oof.npy")
+        old = np.load(src / "pred.npy").astype(np.float64)  # 참조의 fold 평균 test (test_refit이면 자기 자신이라 덮어쓰기 전에 읽는다)
         np.save(d / "oof.npy", oof)
         np.save(d / "pred.npy", pred[m].astype(np.float32))
-        old = np.load(src / "pred.npy").astype(np.float64)
         q = [0.01, 0.1, 0.5, 0.9, 0.99, 0.999]
         met = {"exp_id": f"{cfg['exp_id']}/{m}", "full_fit_ref": ref[m], "oof_auc": round(competition_metric(y, oof), 5),
                "oof_copied_from": ref[m], "trees": plan.get(m),
@@ -640,13 +641,14 @@ def run_full_fit(cfg, exp_dir, D, members, smooth, smooth_tree, C, hold, bp, SPE
                                         "ref_fold_avg": [round(float(v), 3) for v in np.quantile(lgt(old), q)],
                                         "oof": [round(float(v), 3) for v in np.quantile(lgt(oof.astype(np.float64)), q)], "q": q},
                "minutes": round((time.time() - t0) / 60, 1)}
-        (d / "metrics.json").write_text(json.dumps(met, ensure_ascii=False, indent=2), encoding="utf-8")
+        (d / out_name).write_text(json.dumps(met, ensure_ascii=False, indent=2), encoding="utf-8")
         summary[m] = {k_: met[k_] for k_ in ("oof_auc", "trees", "test_spearman_vs_ref")}
         print(f"{m}: test Spearman(참조 fold 평균) {met['test_spearman_vs_ref']} · logit 분위 full {met['test_logit_quantiles']['full']}"
               f" / 참조 {met['test_logit_quantiles']['ref_fold_avg']}", flush=True)
-    (exp_dir / "metrics.json").write_text(json.dumps({"exp_id": cfg["exp_id"], "full_fit": summary, "joint_keys_kept": keep,
-                                                      "minutes": round((time.time() - t0) / 60, 1)},
-                                                     ensure_ascii=False, indent=2), encoding="utf-8")
+    (exp_dir / out_name).write_text(json.dumps({"exp_id": cfg["exp_id"], "full_fit": summary, "joint_keys_kept": keep,
+                                                "minutes": round((time.time() - t0) / 60, 1)},
+                                               ensure_ascii=False, indent=2), encoding="utf-8")
+    return summary
 
 
 def main(config_path):
@@ -654,6 +656,9 @@ def main(config_path):
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     exp_dir = config_path.parent
     members = cfg["members"]
+    if not cfg.get("full_fit") and "test_refit" not in cfg:  # 2026-11-25 규칙 (src/train.py와 같다, 319)
+        raise ValueError("config에 test_refit을 적어야 한다. 새 실험은 test_refit: true — fold 학습(OOF) 뒤 train 전체로 다시 학습해 "
+                         "test를 낸다(TE 분할 seed마다 트리 seed K개 — 모델 수를 fold 평균에 맞춘다). 이전 실험 재현·mlp 멤버는 false")
     smooth, C, hold = float(cfg.get("smooth", 20.0)), float(cfg.get("C", 0.3)), float(cfg["es_holdout"])
     smooth_tree = float(cfg.get("smooth_tree", smooth))  # 트리·MLP 입력 TE의 평활. 없으면 GLM과 같다(308: 하나로 묶으면 둘이 엇갈린다)
     t0 = time.time()
@@ -836,7 +841,19 @@ def main(config_path):
         (d / "metrics.json").write_text(json.dumps(met, ensure_ascii=False, indent=2), encoding="utf-8")
         summary[m] = {k_: met[k_] for k_ in ("oof_auc", "fold_auc", "oof_logloss", "seeds")}
         print(f"{m}: OOF AUC {auc:.5f} · fold {fa} · seed별 {[x['oof_auc'] for x in met['seeds']]}", flush=True)
-    (exp_dir / "metrics.json").write_text(json.dumps({"exp_id": cfg["exp_id"], "members": summary, "joint_keys": joint_log,
+    refit_summary = None
+    if cfg.get("test_refit"):  # fold 평균 test는 <멤버>/pred_foldavg.npy로 남기고 pred.npy를 train 전체 refit 예측으로 바꾼다
+        import shutil
+
+        for m in members:
+            shutil.copy(exp_dir / m / "pred.npy", exp_dir / m / "pred_foldavg.npy")
+        rcfg = {**cfg, "full_fit": {"ref": {m: f"{cfg['exp_id']}/{m}" for m in members}, "bag": K}}
+        (exp_dir / "metrics.json").write_text(json.dumps({"exp_id": cfg["exp_id"], "members": summary}, ensure_ascii=False),
+                                              encoding="utf-8")  # run_full_fit이 참조 config·멤버 metrics를 디스크에서 읽는다
+        refit_summary = run_full_fit(rcfg, exp_dir, D, members, smooth, smooth_tree, C, hold, bp, SPEC, starts, logc, logc_glm,
+                                     time.time(), out_name="metrics_refit.json")
+    (exp_dir / "metrics.json").write_text(json.dumps({"exp_id": cfg["exp_id"], "members": summary, "test_refit": refit_summary,
+                                                      "joint_keys": joint_log,
                                                       "keys": D.base_names, "feature_cols": D.feat_cols, "dup_te_keys": D.dup_te_keys,
                                                       "minutes": round((time.time() - t0) / 60, 1)},
                                                      ensure_ascii=False, indent=2), encoding="utf-8")

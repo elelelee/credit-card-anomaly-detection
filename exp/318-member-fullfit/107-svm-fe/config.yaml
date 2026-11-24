@@ -1,0 +1,38 @@
+# 전체 train refit (src/train.py full_fit): 107-svm-fe. 모델 종류 svm — 반복 수를 고르지 않는 결정적 모델이라 train 전체로 seed 1개
+# OOF는 참조 것을 그대로 옮기고 test만 새로 낸다
+exp_id: 318-member-fullfit/107-svm-fe
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+features:
+- raw
+- ratio
+- freq
+- digit
+- digit_all
+- digitx
+- arith
+- cyc
+- flag
+- count
+- orig
+- grpstat
+- resid
+- unsup
+- rowstat
+- noise
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/041-xgb-fe-all/importance.csv
+  noise_mult: 1.0
+seeds:
+- 42
+model:
+  type: svm
+  n_bins: 20
+  onehot_max_unique: 30
+  params:
+    C: 1.0
+full_fit:
+  ref: 107-svm-fe

@@ -1,0 +1,29 @@
+# 전체 train refit (src/train.py full_fit): 165-nested-es/021-mlp-base. 모델 종류 nn — train 전체(검증 셋으로 고르는 모델은 10% holdout으로 멈춤만 정하고 90%로), seed 3개 평균 (신경망은 시간 때문에 fold 평균 5개보다 적은 3개)
+# OOF는 참조 것을 그대로 옮기고 test만 새로 낸다
+exp_id: 318-member-fullfit/165-nested-es__021-mlp-base
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+data: train
+features: raw
+seeds:
+- 42
+- 43
+- 44
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    hidden:
+    - 256
+    - 128
+    dropout: 0.3
+    emb_dim_max: 8
+    lr: 0.002
+    weight_decay: 1.0e-05
+    batch_size: 4096
+    max_epochs: 40
+    onehot_max_unique: 30
+full_fit:
+  ref: 165-nested-es/021-mlp-base

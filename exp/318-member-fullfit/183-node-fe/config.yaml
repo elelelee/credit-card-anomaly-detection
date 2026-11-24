@@ -1,0 +1,51 @@
+# 전체 train refit (src/train.py full_fit): 183-node-fe. 모델 종류 nn — train 전체(검증 셋으로 고르는 모델은 10% holdout으로 멈춤만 정하고 90%로), seed 3개 평균 (신경망은 시간 때문에 fold 평균 5개보다 적은 3개)
+# OOF는 참조 것을 그대로 옮기고 test만 새로 낸다
+exp_id: 318-member-fullfit/183-node-fe
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+data: train
+features:
+- raw
+- ratio
+- freq
+- digit
+- digit_all
+- digitx
+- arith
+- cyc
+- flag
+- count
+- grpstat
+- resid
+- unsup
+- rowstat
+- noise
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds:
+- 42
+- 43
+- 44
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: node
+    n_trees: 512
+    depth: 6
+    n_layers: 2
+    dropout: 0.0
+    emb_dim_max: 8
+    lr: 0.001
+    weight_decay: 1.0e-05
+    batch_size: 2048
+    predict_batch_size: 4096
+    max_epochs: 40
+    onehot_max_unique: 30
+full_fit:
+  ref: 183-node-fe

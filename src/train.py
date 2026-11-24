@@ -798,15 +798,22 @@ def importance_table(gains, col_group):
     return pd.DataFrame(rows).sort_values("gain_share", ascending=False).reset_index(drop=True)
 
 
-FULL_FIT_ITERS = {"xgb": "n_estimators", "lgbm": "n_estimators", "cat": "iterations"}  # 반복 수 키. et는 반복 수가 없다
+FULL_FIT_ITERS = {"xgb": "n_estimators", "lgbm": "n_estimators", "cat": "iterations"}  # 반복 수 키
+# 검증 셋으로 epoch·반복을 고르지만 반복 수를 옮겨 쓰지 않는 모델: train 전체에서 es_holdout만큼(없으면 0.1) 사기 비율을 맞춰 떼어
+# 멈춤만 정하고 나머지로 학습한다 (fold 학습 72% → 90%). seed마다 떼는 행이 다르다
+FULL_FIT_HOLDOUT = {"nn", "realmlp", "tabr", "pytabkit", "hgb", "xrfm"}
+FULL_FIT_PLAIN = {"et", "rf", "lr", "knn", "iforest", "ae", "ridge", "lasso", "enet", "svm", "nb", "svm_rbf", "tabicl", "qda"}
 
 
-def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None):
-    """config full_fit: {ref: <exp_id>} — 전체 train refit. 5-fold는 다시 돌리지 않는다.
+def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None, out_name="metrics.json"):
+    """config full_fit: {ref: <exp_id>} — 전체 train refit. 5-fold는 다시 돌리지 않는다. 모델 종류마다:
 
-    참조 실험이 fold마다 고른 반복 수(metrics.json iters — es_holdout이면 학습 행 안 holdout으로 고른 수, 기준 행은 학습 fold의
-    (1 − es_holdout))의 중앙값을 train 전체 행 비율만큼 늘려(× K/(K−1)/(1 − es_holdout)) 멈춤 없이 train 전체로 학습하고 test만
-    예측한다. target encoding은 NestedTE.full_features(train 행은 자기 fold를 뺀 4개 fold, test는 5개 fold). seed가 여럿이면 확률 평균.
+    - FULL_FIT_ITERS(xgb·lgbm·cat): 참조 실험이 fold마다 고른 반복 수(metrics.json iters — es_holdout이면 학습 행 안 holdout으로 고른 수,
+      기준 행은 학습 fold의 (1 − es_holdout))의 중앙값을 train 전체 행 비율만큼 늘려(× K/(K−1)/(1 − es_holdout)) 멈춤 없이 train 전체로.
+    - FULL_FIT_HOLDOUT(신경망·RealMLP·xRFM·HGB 등 검증 셋으로 고르는 나머지): train 전체에서 holdout을 떼어 멈춤을 정하고 나머지로.
+    - FULL_FIT_PLAIN(고르는 것이 없는 모델): train 전체로 그대로.
+    test만 예측한다. target encoding은 NestedTE.full_features(train 행은 자기 fold를 뺀 4개 fold, test는 5개 fold). seed가 여럿이면 확률 평균
+    (319: 모델 하나 refit은 fold 모델 평균보다 나쁘고, 모델 수를 맞추면 낫다 — seed 수를 fold 평균의 모델 수에 맞춘다).
     oof.npy는 참조의 것을 그대로 옮긴다(OOF는 fold 모델로만 낼 수 있다) — 스택은 같은 OOF로 가중치를 정하고 test만 바뀐다.
     pseudo_test_fold와 함께 쓰면(참조도 같은 pseudo_test_fold 실행) 떼어 둔 fold가 test 자리이고 y_held가 그 라벨이다 —
     '안쪽 4-fold 모델 평균(참조 pred.npy)'과 '남은 4개 fold 전체 refit'의 AUC를 같은 행에서 비교해 metrics에 남긴다(진단).
@@ -814,8 +821,8 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None)
     from scipy.stats import spearmanr
 
     kind = cfg["model"]["type"]
-    if kind not in (*FULL_FIT_ITERS, "et"):
-        raise ValueError(f"full_fit은 {sorted(FULL_FIT_ITERS)}·et만 지원한다: {kind}")
+    if kind not in (*FULL_FIT_ITERS, *FULL_FIT_HOLDOUT, *FULL_FIT_PLAIN):
+        raise ValueError(f"full_fit이 지원하지 않는 모델: {kind}")
     if cfg.get("train_rows") or (fold < 0).any():
         raise ValueError("full_fit은 data: train, train_rows 없이 쓴다")
     ref = cfg["full_fit"]["ref"]
@@ -841,19 +848,33 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None)
         X_full, X_te_full = pd.concat([X_full, T_tr], axis=1), pd.concat([X_te, T_te], axis=1)
         del T_tr, T_te
     seeds = cfg.get("seeds", [42])
-    pred, t0 = np.zeros(len(X_te)), time.time()
-    for s in seeds:  # 검증 자리에는 학습 행 일부를 둔다(멈춤이 없으므로 곡선 기록용일 뿐이다)
-        _, p_te, it, _ = fit_predict(mcfg, s, X_full, y, X_full.iloc[:5000], y[:5000], X_te_full, cat_cols, out={})
+    pred, t0, used = np.zeros(len(X_te)), time.time(), []
+    hold_f = float(rcfg.get("es_holdout") or 0.1)
+    for s in seeds:
+        if kind in FULL_FIT_HOLDOUT:  # 멈춤용 holdout을 train 전체에서 뗀다 (fold 학습의 안쪽 holdout과 같은 방식)
+            rng = np.random.default_rng(s * 100 + 99)
+            h = np.zeros(len(y), bool)
+            for c in (0, 1):
+                idx_c = np.flatnonzero(y == c)
+                h[rng.choice(idx_c, int(round(hold_f * len(idx_c))), replace=False)] = True
+            fi, hi = np.flatnonzero(~h), np.flatnonzero(h)
+            _, p_te, it, _ = fit_predict(mcfg, s, X_full.iloc[fi], y[fi], X_full.iloc[hi], y[hi], X_te_full, cat_cols, out={})
+        else:  # 검증 자리에는 학습 행 일부를 둔다(멈춤이 없으므로 곡선 기록용일 뿐이다)
+            _, p_te, it, _ = fit_predict(mcfg, s, X_full, y, X_full.iloc[:5000], y[:5000], X_te_full, cat_cols, out={})
         pred += p_te / len(seeds)
+        used.append(int(it) if it is not None else None)
         print(f"full_fit seed {s}: {it} · {(time.time() - t0) / 60:.1f}분", flush=True)
+    if n_it is None:
+        n_it = used
     oof = np.load(rdir / "oof.npy")
+    old = np.load(rdir / "pred.npy").astype(np.float64)  # 참조의 fold 평균 test (test_refit이면 자기 자신이라 덮어쓰기 전에 읽는다)
     np.save(exp_dir / "oof.npy", oof)
     np.save(exp_dir / "pred.npy", pred.astype(np.float32))
-    old = np.load(rdir / "pred.npy").astype(np.float64)
     lg = lambda p: np.log(np.clip(p, 1e-7, 1 - 1e-7) / (1 - np.clip(p, 1e-7, 1 - 1e-7)))  # noqa: E731
     q = [0.01, 0.1, 0.5, 0.9, 0.99, 0.999]
+    mode = "iters" if kind in FULL_FIT_ITERS else "holdout" if kind in FULL_FIT_HOLDOUT else "plain"
     metrics = dict(exp_id=cfg["exp_id"], full_fit_ref=ref, oof_copied_from=ref, oof_auc=round(competition_metric(y[:n], oof), 5),
-                   iters=n_it, seeds=seeds, minutes=round((time.time() - t0) / 60, 2),
+                   mode=mode, iters=n_it, seeds=seeds, minutes=round((time.time() - t0) / 60, 2),
                    test_spearman_vs_ref=round(float(spearmanr(pred, old).correlation), 5),
                    test_logit_quantiles={"full": [round(float(v), 3) for v in np.quantile(lg(pred), q)],
                                          "ref_fold_avg": [round(float(v), 3) for v in np.quantile(lg(old), q)],
@@ -863,8 +884,9 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None)
         metrics["pseudo_test"] = dict(fold=int(cfg["pseudo_test_fold"]), auc_full_refit=round(a_full, 6),
                                       auc_inner_fold_avg=round(a_avg, 6), full_minus_avg=round(a_full - a_avg, 6),
                                       logloss_full=round(_logloss(y_held, pred), 6), logloss_avg=round(_logloss(y_held, old), 6))
-    (exp_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
+    (exp_dir / out_name).write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(metrics, ensure_ascii=False))
+    return metrics
 
 
 def main(config_path):
@@ -883,6 +905,10 @@ def main(config_path):
     if cfg["model"]["type"] in VALID_SELECT and "es_holdout" not in cfg:  # 2026-11-17 규칙: nested가 기본
         raise ValueError(f"{cfg['model']['type']}는 검증 셋으로 멈춤 시점을 고르므로 config에 es_holdout을 적어야 한다. "
                          "새 실험은 es_holdout: 0.1(nested). 기록된 이전 실험을 그대로 재현할 때만 es_holdout: 0")
+    # 2026-11-25 규칙: test 예측은 fold 모델 평균이 아니라 전체 train refit (319). 1단계 학습은 이 키를 반드시 적는다
+    if not ({"stack", "full_fit", "pseudo_test_fold"} & set(cfg)) and "test_refit" not in cfg:
+        raise ValueError("config에 test_refit을 적어야 한다. 새 실험은 test_refit: true — fold 학습(OOF) 뒤 고른 반복 수로 전체 train에 "
+                         "다시 학습해 test를 예측한다(seed는 fold 평균의 모델 수에 맞춘다, 319). 기록된 이전 실험을 재현할 때만 false")
 
     te, keep, col_group = None, None, {}
     if "stack" in cfg:  # 스태킹 2단계: 입력이 1단계 멤버의 OOF 예측 (src/data.py load_stack_features)
@@ -1046,6 +1072,18 @@ def main(config_path):
     print(json.dumps(metrics, ensure_ascii=False))
     if cfg.get("_fold_cache"):
         shutil.rmtree(cfg["_fold_cache"], ignore_errors=True)
+    if cfg.get("test_refit"):  # fold 평균 test는 pred_foldavg.npy로 남기고, pred.npy를 전체 train refit 예측으로 바꾼다
+        n_folds = int(fold.max()) + 1
+        rs = seeds if len(seeds) > 1 else [seeds[0] + i for i in range(n_folds)]  # 모델 수를 fold 평균(K개)에 맞춘다
+        shutil.copy(exp_dir / "pred.npy", exp_dir / "pred_foldavg.npy")
+        rm = full_fit({**cfg, "full_fit": {"ref": exp_id}, "seeds": rs}, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n,
+                      y_held, out_name="metrics_refit.json")
+        metrics["test_refit"] = {k: rm[k] for k in ("mode", "iters", "seeds", "minutes", "test_spearman_vs_ref")}
+        if "pseudo_test" in rm:
+            metrics["test_refit"]["pseudo_test"] = rm["pseudo_test"]
+        (exp_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
+        if exp_dir.parent == ROOT / "exp":
+            pd.DataFrame({"id": load_test_ids(), "is_fraud": np.load(exp_dir / "pred.npy")}).to_csv(ROOT / "sub" / f"{exp_id}.csv", index=False)
 
 
 if __name__ == "__main__":
