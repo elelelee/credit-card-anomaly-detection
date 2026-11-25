@@ -1,0 +1,49 @@
+{
+  "exp_id": "318-member-fullfit/182-tabicl-base",
+  "full_fit_ref": "182-tabicl-base",
+  "oof_copied_from": "182-tabicl-base",
+  "oof_auc": 0.94511,
+  "mode": "plain",
+  "iters": [
+    0
+  ],
+  "seeds": [
+    42
+  ],
+  "minutes": 3.03,
+  "test_spearman_vs_ref": 0.99946,
+  "test_logit_quantiles": {
+    "full": [
+      -13.646,
+      -10.228,
+      -6.724,
+      -3.693,
+      -0.364,
+      4.14
+    ],
+    "ref_fold_avg": [
+      -13.466,
+      -10.221,
+      -6.733,
+      -3.701,
+      -0.442,
+      4.021
+    ],
+    "oof": [
+      -13.516,
+      -10.248,
+      -6.738,
+      -3.695,
+      -0.47,
+      4.112
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "exp_id": "318-member-fullfit/165-nested-es__062-tabm-fe",
+  "full_fit_ref": "165-nested-es/062-tabm-fe",
+  "oof_copied_from": "165-nested-es/062-tabm-fe",
+  "oof_auc": 0.94802,
+  "mode": "holdout",
+  "iters": [
+    11,
+    4,
+    12
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "minutes": 13.17,
+  "test_spearman_vs_ref": 0.99254,
+  "test_logit_quantiles": {
+    "full": [
+      -10.809,
+      -9.278,
+      -6.694,
+      -3.731,
+      -0.566,
+      2.824
+    ],
+    "ref_fold_avg": [
+      -11.1,
+      -9.507,
+      -6.598,
+      -3.637,
+      -0.556,
+      2.798
+    ],
+    "oof": [
+      -11.393,
+      -9.618,
+      -6.639,
+      -3.634,
+      -0.562,
+      2.891
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

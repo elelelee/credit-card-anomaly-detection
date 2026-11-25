@@ -1,0 +1,53 @@
+{
+  "exp_id": "318-member-fullfit/198-numparts-members__068-realmlp-nols",
+  "full_fit_ref": "198-numparts-members/068-realmlp-nols",
+  "oof_copied_from": "198-numparts-members/068-realmlp-nols",
+  "oof_auc": 0.94949,
+  "mode": "holdout",
+  "iters": [
+    11,
+    11,
+    11
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "minutes": 10.22,
+  "test_spearman_vs_ref": 0.99804,
+  "test_logit_quantiles": {
+    "full": [
+      -9.942,
+      -8.81,
+      -6.54,
+      -3.722,
+      -0.539,
+      2.926
+    ],
+    "ref_fold_avg": [
+      -10.128,
+      -8.917,
+      -6.624,
+      -3.72,
+      -0.542,
+      2.945
+    ],
+    "oof": [
+      -10.214,
+      -8.946,
+      -6.644,
+      -3.709,
+      -0.547,
+      2.924
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

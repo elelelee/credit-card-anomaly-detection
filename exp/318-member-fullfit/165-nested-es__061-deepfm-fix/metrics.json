@@ -1,0 +1,53 @@
+{
+  "exp_id": "318-member-fullfit/165-nested-es__061-deepfm-fix",
+  "full_fit_ref": "165-nested-es/061-deepfm-fix",
+  "oof_copied_from": "165-nested-es/061-deepfm-fix",
+  "oof_auc": 0.94214,
+  "mode": "holdout",
+  "iters": [
+    4,
+    5,
+    6
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "minutes": 0.62,
+  "test_spearman_vs_ref": 0.98168,
+  "test_logit_quantiles": {
+    "full": [
+      -9.696,
+      -8.689,
+      -6.582,
+      -3.742,
+      -0.517,
+      2.229
+    ],
+    "ref_fold_avg": [
+      -9.282,
+      -8.338,
+      -6.492,
+      -3.767,
+      -0.567,
+      2.117
+    ],
+    "oof": [
+      -10.068,
+      -8.577,
+      -6.549,
+      -3.763,
+      -0.559,
+      2.211
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

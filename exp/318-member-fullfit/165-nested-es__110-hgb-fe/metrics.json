@@ -1,0 +1,53 @@
+{
+  "exp_id": "318-member-fullfit/165-nested-es__110-hgb-fe",
+  "full_fit_ref": "165-nested-es/110-hgb-fe",
+  "oof_copied_from": "165-nested-es/110-hgb-fe",
+  "oof_auc": 0.94608,
+  "mode": "holdout",
+  "iters": [
+    157,
+    115,
+    115
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "minutes": 6.13,
+  "test_spearman_vs_ref": 0.97719,
+  "test_logit_quantiles": {
+    "full": [
+      -8.887,
+      -8.634,
+      -6.3,
+      -3.76,
+      -0.535,
+      2.181
+    ],
+    "ref_fold_avg": [
+      -8.709,
+      -8.439,
+      -6.252,
+      -3.739,
+      -0.52,
+      2.136
+    ],
+    "oof": [
+      -9.592,
+      -8.483,
+      -6.296,
+      -3.745,
+      -0.513,
+      2.182
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

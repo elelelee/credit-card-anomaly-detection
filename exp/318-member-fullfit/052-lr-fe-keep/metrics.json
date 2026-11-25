@@ -1,0 +1,49 @@
+{
+  "exp_id": "318-member-fullfit/052-lr-fe-keep",
+  "full_fit_ref": "052-lr-fe-keep",
+  "oof_copied_from": "052-lr-fe-keep",
+  "oof_auc": 0.94436,
+  "mode": "plain",
+  "iters": [
+    27
+  ],
+  "seeds": [
+    42
+  ],
+  "minutes": 0.42,
+  "test_spearman_vs_ref": 0.98174,
+  "test_logit_quantiles": {
+    "full": [
+      -11.606,
+      -9.495,
+      -6.681,
+      -3.647,
+      -0.387,
+      3.032
+    ],
+    "ref_fold_avg": [
+      -11.297,
+      -9.241,
+      -6.493,
+      -3.565,
+      -0.39,
+      2.933
+    ],
+    "oof": [
+      -11.581,
+      -9.425,
+      -6.586,
+      -3.573,
+      -0.365,
+      2.992
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

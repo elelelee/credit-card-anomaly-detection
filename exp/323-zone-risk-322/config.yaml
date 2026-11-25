@@ -1,0 +1,8 @@
+exp_id: 323-zone-risk-322
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 211(최종 짝) = 210 + 사기 0건 구간 후처리. 같은 후처리를 우리 멤버의 test만 refit으로 바꾼 322에 붙인다
+base: 322-stack-210-refit-test
+zones:
+- col: merchant_risk_score
+  side: low

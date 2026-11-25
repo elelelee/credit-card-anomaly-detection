@@ -81,3 +81,151 @@
 [q7] exp/318-member-fullfit/165-nested-es__024-xgb-deep/train.log end 05:57 rc=0
 [q7] all done 05:57
 [q8] exp/318-member-fullfit/224-tabm-glm-numparts/train.log start 05:59 winpid 35480
+[q8] exp/318-member-fullfit/224-tabm-glm-numparts/train.log end 06:13 rc=0
+[q8] exp/318-member-fullfit/183-node-fe/train.log start 06:15 winpid 32716
+[q8] exp/318-member-fullfit/183-node-fe/train.log end 07:01 rc=0
+[q8] exp/318-member-fullfit/198-numparts-members__068-realmlp-nols/train.log start 07:03 winpid 31732
+[q8] exp/318-member-fullfit/198-numparts-members__068-realmlp-nols/train.log end 07:14 rc=0
+[q8] exp/318-member-fullfit/180-realmlp-seedavg/train.log start 07:16 winpid 10844
+[q8] exp/318-member-fullfit/180-realmlp-seedavg/train.log end 07:33 rc=0
+[q8] exp/318-member-fullfit/198-numparts-members__062-tabm-fe/train.log start 07:35 winpid 3388
+[q8] exp/318-member-fullfit/198-numparts-members__062-tabm-fe/train.log end 07:50 rc=0
+[q8] exp/318-member-fullfit/198-numparts-members__051-mlp-fe-all/train.log start 07:52 winpid 38152
+[q8] exp/318-member-fullfit/198-numparts-members__051-mlp-fe-all/train.log end 07:58 rc=0
+[q8] exp/318-member-fullfit/198-numparts-members__052-lr-fe-keep/train.log start 08:00 winpid 19684
+[q8] exp/318-member-fullfit/198-numparts-members__052-lr-fe-keep/train.log end 08:02 rc=0
+[q8] exp/318-member-fullfit/184-tabnet-fe/train.log start 08:04 winpid 17288
+[q8] exp/318-member-fullfit/184-tabnet-fe/train.log end 08:18 rc=0
+[q8] exp/318-member-fullfit/165-nested-es__062-tabm-fe/train.log start 08:20 winpid 2720
+[q8] exp/318-member-fullfit/165-nested-es__062-tabm-fe/train.log end 08:34 rc=0
+[q8] exp/318-member-fullfit/165-nested-es__051-mlp-fe-all/train.log start 08:36 winpid 23464
+[q8] exp/318-member-fullfit/165-nested-es__051-mlp-fe-all/train.log end 08:41 rc=0
+[q8] exp/318-member-fullfit/052-lr-fe-keep/train.log start 08:43 winpid 37920
+[q8] exp/318-member-fullfit/052-lr-fe-keep/train.log end 08:44 rc=0
+[q8] exp/318-member-fullfit/020-lr-base/train.log start 08:47 winpid 15120
+[q8] exp/318-member-fullfit/020-lr-base/train.log end 08:47 rc=0
+[q8] exp/318-member-fullfit/165-nested-es__083-tabm-fe-note/train.log start 08:49 winpid 33968
+[q8] exp/318-member-fullfit/165-nested-es__083-tabm-fe-note/train.log end 09:00 rc=0
+[q8] exp/318-member-fullfit/165-nested-es__055-tabm-base/train.log start 09:02 winpid 19204
+[q8] exp/318-member-fullfit/165-nested-es__055-tabm-base/train.log end 09:14 rc=0
+[q8] exp/318-member-fullfit/165-nested-es__053-mlp-seedavg/train.log start 09:16 winpid 20040
+[q8] exp/318-member-fullfit/165-nested-es__053-mlp-seedavg/train.log end 09:18 rc=0
+[q8] exp/318-member-fullfit/165-nested-es__021-mlp-base/train.log start 09:20 winpid 7372
+[q8] exp/318-member-fullfit/165-nested-es__021-mlp-base/train.log end 09:22 rc=0
+[q8] exp/318-member-fullfit/165-nested-es__082-tabm-k1/train.log start 09:24 winpid 30900
+[q8] exp/318-member-fullfit/165-nested-es__082-tabm-k1/train.log end 09:25 rc=0
+[q8] exp/318-member-fullfit/165-nested-es__085-mlp-ple/train.log start 09:27 winpid 16368
+[q8] exp/318-member-fullfit/165-nested-es__085-mlp-ple/train.log end 09:28 rc=0
+[q8] exp/318-member-fullfit/165-nested-es__057-dcn-base/train.log start 09:30 winpid 31612
+[q8] exp/318-member-fullfit/165-nested-es__057-dcn-base/train.log end 09:31 rc=0
+[q8] exp/318-member-fullfit/165-nested-es__061-deepfm-fix/train.log start 09:33 winpid 18860
+[q8] exp/318-member-fullfit/165-nested-es__061-deepfm-fix/train.log end 09:34 rc=0
+[q8] exp/318-member-fullfit/165-nested-es__110-hgb-fe/train.log start 09:36 winpid 23836
+[q8] exp/318-member-fullfit/165-nested-es__110-hgb-fe/train.log end 09:43 rc=0
+[q8] exp/318-member-fullfit/165-nested-es__121-hgb-fe-l2/train.log start 09:45 winpid 28028
+[q8] stopped by user 09:52 (ìž ì‹œ ì¤‘ë‹¨)
+[q10] exp/318-member-fullfit/165-nested-es__121-hgb-fe-l2/train.log start 11:56 winpid 8824
+[q10] exp/318-member-fullfit/165-nested-es__121-hgb-fe-l2/train.log end 12:07 rc=0
+[q10] exp/318-member-fullfit/104-ridge-fe/train.log start 12:07 winpid 29684
+[q10] exp/318-member-fullfit/104-ridge-fe/train.log end 12:09 rc=0
+[q10] exp/318-member-fullfit/107-svm-fe/train.log start 12:09 winpid 37104
+[q10] exp/318-member-fullfit/107-svm-fe/train.log end 12:11 rc=0
+[q10] exp/318-member-fullfit/108-nb-fe/train.log start 12:11 winpid 35500
+[q10] exp/318-member-fullfit/108-nb-fe/train.log end 12:12 rc=0
+[q10] exp/318-member-fullfit/111-svm-rbf-te/train.log start 12:12 winpid 32504
+[q10] exp/318-member-fullfit/111-svm-rbf-te/train.log end 12:14 rc=1
+[q10] exp/318-member-fullfit/064-knn-te/train.log start 12:14 winpid 14452
+[q10] exp/318-member-fullfit/064-knn-te/train.log end 12:15 rc=0
+[q10] exp/318-member-fullfit/026-knn-k200/train.log start 12:15 winpid 19468
+[q10] exp/318-member-fullfit/026-knn-k200/train.log end 12:16 rc=0
+[q10] exp/318-member-fullfit/076-iforest-fe/train.log start 12:16 winpid 36072
+[q10] exp/318-member-fullfit/076-iforest-fe/train.log end 12:18 rc=0
+[q10] exp/318-member-fullfit/070-iforest/train.log start 12:18 winpid 8600
+[q10] exp/318-member-fullfit/070-iforest/train.log end 12:19 rc=0
+[q10] exp/318-member-fullfit/073-ae-ratio/train.log start 12:19 winpid 22432
+[q10] exp/318-member-fullfit/073-ae-ratio/train.log end 12:22 rc=0
+[q10] exp/318-member-fullfit/182-tabicl-base/train.log start 12:22 winpid 24492
+[q10] exp/318-member-fullfit/182-tabicl-base/train.log end 12:25 rc=0
+[q10] exp/318-member-fullfit/181-xrfm-fe/train.log start 12:25 winpid 23264
+[q10] stop 47MB at 12:34 - exp/318-member-fullfit/181-xrfm-fe/train.log
+¼º°ø: PID 23264ÀÎ ÇÁ·Î¼¼½º(PID 11672ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+[q10] exp/318-member-fullfit/181-xrfm-fe/train.log end 12:34 rc=1
+[q10] exp/318-member-fullfit/181-xrfm-fe/train.log start 12:34 winpid 6948
+[q10] stop 199MB at 12:53 - exp/318-member-fullfit/181-xrfm-fe/train.log
+¼º°ø: PID 27980ÀÎ ÇÁ·Î¼¼½º(PID 6948ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+¼º°ø: PID 6948ÀÎ ÇÁ·Î¼¼½º(PID 17720ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+[q10] exp/318-member-fullfit/181-xrfm-fe/train.log end 12:53 rc=1
+[q10] exp/318-member-fullfit/181-xrfm-fe/train.log start 12:53 winpid 40356
+[q11] exp/318-member-fullfit/119-lasso-fe/train.log start 14:49 winpid 12524
+[q11] exp/318-member-fullfit/119-lasso-fe/train.log end 14:57 rc=0
+[q11] exp/318-member-fullfit/106-enet-fe/train.log start 14:57 winpid 22196
+[q11] exp/318-member-fullfit/106-enet-fe/train.log end 15:10 rc=0
+[q11] exp/318-member-fullfit/165-nested-es__032-cat-shallow/train.log start 15:10 winpid 25368
+[q11] exp/318-member-fullfit/165-nested-es__032-cat-shallow/train.log end 15:15 rc=0
+[q11] exp/318-member-fullfit/111-svm-rbf-te/train.log start 15:15 winpid 34204
+[q11] exp/318-member-fullfit/111-svm-rbf-te/train.log end 15:19 rc=0
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log start 15:19 winpid 36532
+[q11] stop 17MB at 15:28 - exp/318-member-fullfit/181-xrfm-fe/train.log
+¼º°ø: PID 36532ÀÎ ÇÁ·Î¼¼½º(PID 6556ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log end 15:28 rc=1
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log start 15:28 winpid 24648
+[q11] stop 13MB at 15:47 - exp/318-member-fullfit/181-xrfm-fe/train.log
+¼º°ø: PID 24648ÀÎ ÇÁ·Î¼¼½º(PID 33944ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log end 15:47 rc=1
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log start 15:47 winpid 33752
+[q11] stop 11MB at 16:07 - exp/318-member-fullfit/181-xrfm-fe/train.log
+¼º°ø: PID 23952ÀÎ ÇÁ·Î¼¼½º(PID 33752ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+¼º°ø: PID 33752ÀÎ ÇÁ·Î¼¼½º(PID 2268ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log end 16:07 rc=1
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log start 16:07 winpid 30196
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log start 18:10 winpid 29708
+[q11] stop 69MB at 18:20 - exp/318-member-fullfit/181-xrfm-fe/train.log
+¼º°ø: PID 29708ÀÎ ÇÁ·Î¼¼½º(PID 27728ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log end 18:20 rc=1
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log start 18:20 winpid 22588
+[q11] stop 260MB at 18:51 - exp/318-member-fullfit/181-xrfm-fe/train.log
+¼º°ø: PID 18996ÀÎ ÇÁ·Î¼¼½º(PID 22588ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+¼º°ø: PID 22588ÀÎ ÇÁ·Î¼¼½º(PID 31768ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log end 18:51 rc=1
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log start 18:51 winpid 31808
+[q11] stop 221MB at 18:59 - exp/318-member-fullfit/181-xrfm-fe/train.log
+¼º°ø: PID 19540ÀÎ ÇÁ·Î¼¼½º(PID 31808ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+¼º°ø: PID 31808ÀÎ ÇÁ·Î¼¼½º(PID 31768ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log end 18:59 rc=1
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log start 18:59 winpid 18252
+[q11] stop 229MB at 19:08 - exp/318-member-fullfit/181-xrfm-fe/train.log
+¼º°ø: PID 20508ÀÎ ÇÁ·Î¼¼½º(PID 18252ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+¼º°ø: PID 18252ÀÎ ÇÁ·Î¼¼½º(PID 31768ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log end 19:08 rc=1
+[q11] members done 19:08 fail=1
+320-stack-274-refit-test members 75 swapped 71 missing ['318-member-fullfit/181-xrfm-fe']
+[q11] missing refit preds - stop 19:08
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log start 19:08 winpid 20320
+[q11] exp/318-member-fullfit/181-xrfm-fe/train.log end 19:18 rc=0
+[q11] members done 19:18 fail=0
+320-stack-274-refit-test members 75 swapped 71 missing []
+322-stack-210-refit-test members 325 swapped 64 missing []
+[q11] exp/320-stack-274-refit-test/run.log start 19:18 winpid 15556
+[q11] exp/320-stack-274-refit-test/run.log end 19:26 rc=0
+[q11] exp/321-zone-risk-320/run.log start 19:26 winpid 17148
+[q11] exp/321-zone-risk-320/run.log end 19:26 rc=0
+[q11] exp/322-stack-210-refit-test/run.log start 19:26 winpid 7544
+[q11] stop 299MB at 19:28 - exp/322-stack-210-refit-test/run.log
+¼º°ø: PID 7544ÀÎ ÇÁ·Î¼¼½º(PID 12268ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+[q11] exp/322-stack-210-refit-test/run.log end 19:28 rc=1
+[q11] exp/322-stack-210-refit-test/run.log start 19:28 winpid 32460
+[q11] stop 179MB at 19:31 - exp/322-stack-210-refit-test/run.log
+¼º°ø: PID 32460ÀÎ ÇÁ·Î¼¼½º(PID 24276ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+[q11] exp/322-stack-210-refit-test/run.log end 19:31 rc=1
+[q11] exp/322-stack-210-refit-test/run.log start 19:31 winpid 39976
+[q11] stop 38MB at 19:34 - exp/322-stack-210-refit-test/run.log
+¼º°ø: PID 32848ÀÎ ÇÁ·Î¼¼½º(PID 39976ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+¼º°ø: PID 39976ÀÎ ÇÁ·Î¼¼½º(PID 37808ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+[q11] exp/322-stack-210-refit-test/run.log end 19:34 rc=1
+[q11] exp/322-stack-210-refit-test/run.log start 19:34 winpid 30572
+[q11] stop 31MB at 19:36 - exp/322-stack-210-refit-test/run.log
+¼º°ø: PID 30268ÀÎ ÇÁ·Î¼¼½º(PID 30572ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+¼º°ø: PID 30572ÀÎ ÇÁ·Î¼¼½º(PID 37808ÀÎ ÀÚ½Ä ÇÁ·Î¼¼½º)°¡ Á¾·áµÇ¾ú½À´Ï´Ù.
+[q11] exp/322-stack-210-refit-test/run.log end 19:36 rc=1
+[q11] 322-stack-210-refit-test failed
+[q12] exp/322-stack-210-refit-test/run.log start 19:39 winpid 15456 avail 8411MB

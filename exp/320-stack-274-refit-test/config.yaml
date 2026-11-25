@@ -1,0 +1,227 @@
+# 274(채택)과 같은 스택 — 멤버·묶음·메타 5개·3단계(caruana)·메타 입력이 같다. 바꾼 것은 우리 멤버 71개의 test 예측 하나:
+# fold 모델 평균(학습 행 72~80%) 대신 train 전체 refit(317·318, 모델 수를 seed로 맞춤)을 쓴다. OOF는 refit 실험이 참조 OOF를
+# 그대로 복사하므로 2·3단계 OOF는 274와 같아야 한다(확인용). 공개 LM 넷(196)의 test는 그 노트북이 낸 그대로다
+exp_id: 320-stack-274-refit-test
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members:
+- 318-member-fullfit/165-nested-es__001-lgbm-base
+- 318-member-fullfit/165-nested-es__014-lgbm-esll
+- 318-member-fullfit/165-nested-es__015-xgb-esll
+- 318-member-fullfit/165-nested-es__016-cat-esll
+- 318-member-fullfit/165-nested-es__022-lgbm-shallow
+- 318-member-fullfit/165-nested-es__023-lgbm-deep
+- 318-member-fullfit/165-nested-es__024-xgb-deep
+- 318-member-fullfit/165-nested-es__025-cat-deep
+- 318-member-fullfit/165-nested-es__031-xgb-shallow
+- 318-member-fullfit/165-nested-es__032-cat-shallow
+- 318-member-fullfit/165-nested-es__041-xgb-fe-all
+- 318-member-fullfit/198-numparts-members__041-xgb-fe-all
+- 318-member-fullfit/179-xgb-fe-seedavg
+- 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+- 318-member-fullfit/165-nested-es__048-xgb-fe-note
+- 318-member-fullfit/165-nested-es__049-xgb-fe-core
+- 318-member-fullfit/165-nested-es__050-xgb-fe-deep
+- 318-member-fullfit/198-numparts-members__050-xgb-fe-deep
+- 318-member-fullfit/165-nested-es__090-xgb-fe-fourier
+- 318-member-fullfit/165-nested-es__091-xgb-fe-emb
+- 318-member-fullfit/165-nested-es__092-xgb-te-glmm
+- 318-member-fullfit/198-numparts-members__092-xgb-te-glmm
+- 318-member-fullfit/165-nested-es__093-xgb-te-joint
+- 318-member-fullfit/198-numparts-members__093-xgb-te-joint
+- 318-member-fullfit/206-xgb-glm-numparts
+- 318-member-fullfit/109-et-fe
+- 318-member-fullfit/165-nested-es__110-hgb-fe
+- 318-member-fullfit/165-nested-es__121-hgb-fe-l2
+- 318-member-fullfit/165-nested-es__021-mlp-base
+- 318-member-fullfit/165-nested-es__053-mlp-seedavg
+- 318-member-fullfit/165-nested-es__055-tabm-base
+- 318-member-fullfit/165-nested-es__082-tabm-k1
+- 318-member-fullfit/165-nested-es__085-mlp-ple
+- 318-member-fullfit/165-nested-es__057-dcn-base
+- 318-member-fullfit/165-nested-es__061-deepfm-fix
+- 318-member-fullfit/165-nested-es__051-mlp-fe-all
+- 318-member-fullfit/198-numparts-members__051-mlp-fe-all
+- 318-member-fullfit/165-nested-es__062-tabm-fe
+- 318-member-fullfit/198-numparts-members__062-tabm-fe
+- 318-member-fullfit/180-realmlp-seedavg
+- 318-member-fullfit/198-numparts-members__068-realmlp-nols
+- 318-member-fullfit/165-nested-es__083-tabm-fe-note
+- 318-member-fullfit/020-lr-base
+- 318-member-fullfit/026-knn-k200
+- 318-member-fullfit/070-iforest
+- 318-member-fullfit/073-ae-ratio
+- 318-member-fullfit/052-lr-fe-keep
+- 318-member-fullfit/198-numparts-members__052-lr-fe-keep
+- 318-member-fullfit/104-ridge-fe
+- 318-member-fullfit/107-svm-fe
+- 318-member-fullfit/108-nb-fe
+- 318-member-fullfit/111-svm-rbf-te
+- 318-member-fullfit/064-knn-te
+- 318-member-fullfit/076-iforest-fe
+- 318-member-fullfit/119-lasso-fe
+- 318-member-fullfit/106-enet-fe
+- 318-member-fullfit/181-xrfm-fe
+- 318-member-fullfit/182-tabicl-base
+- 318-member-fullfit/183-node-fe
+- 318-member-fullfit/184-tabnet-fe
+- 318-member-fullfit/174-xgb-fe-colgroup__auth
+- 318-member-fullfit/174-xgb-fe-colgroup__vel
+- 318-member-fullfit/174-xgb-fe-colgroup__amt
+- 318-member-fullfit/174-xgb-fe-colgroup__cust
+- 318-member-fullfit/215-xgb-glm-seeds
+- 318-member-fullfit/224-tabm-glm-numparts
+- 317-glm-boost-fullfit/boost
+- 317-glm-boost-fullfit/boost_c
+- 317-glm-boost-fullfit/boost_raw
+- 317-glm-boost-fullfit/glm_cnt
+- 317-glm-boost-fullfit/glm
+- 196-public-lm/lm-megayak
+- 196-public-lm/gpt2-masaya
+- 196-public-lm/gpt2-goodpjw-s2026
+- 196-public-lm/lm-goodpjw-s7
+member_groups:
+  gbdt_raw:
+  - 318-member-fullfit/165-nested-es__001-lgbm-base
+  - 318-member-fullfit/165-nested-es__014-lgbm-esll
+  - 318-member-fullfit/165-nested-es__015-xgb-esll
+  - 318-member-fullfit/165-nested-es__016-cat-esll
+  - 318-member-fullfit/165-nested-es__022-lgbm-shallow
+  - 318-member-fullfit/165-nested-es__023-lgbm-deep
+  - 318-member-fullfit/165-nested-es__024-xgb-deep
+  - 318-member-fullfit/165-nested-es__025-cat-deep
+  - 318-member-fullfit/165-nested-es__031-xgb-shallow
+  - 318-member-fullfit/165-nested-es__032-cat-shallow
+  gbdt_fe:
+  - 318-member-fullfit/165-nested-es__041-xgb-fe-all
+  - 318-member-fullfit/198-numparts-members__041-xgb-fe-all
+  - 318-member-fullfit/179-xgb-fe-seedavg
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/165-nested-es__048-xgb-fe-note
+  - 318-member-fullfit/165-nested-es__049-xgb-fe-core
+  - 318-member-fullfit/165-nested-es__050-xgb-fe-deep
+  - 318-member-fullfit/198-numparts-members__050-xgb-fe-deep
+  - 318-member-fullfit/165-nested-es__090-xgb-fe-fourier
+  - 318-member-fullfit/165-nested-es__091-xgb-fe-emb
+  - 318-member-fullfit/165-nested-es__092-xgb-te-glmm
+  - 318-member-fullfit/198-numparts-members__092-xgb-te-glmm
+  - 318-member-fullfit/165-nested-es__093-xgb-te-joint
+  - 318-member-fullfit/198-numparts-members__093-xgb-te-joint
+  - 318-member-fullfit/206-xgb-glm-numparts
+  - 318-member-fullfit/109-et-fe
+  - 318-member-fullfit/165-nested-es__110-hgb-fe
+  - 318-member-fullfit/165-nested-es__121-hgb-fe-l2
+  - 318-member-fullfit/174-xgb-fe-colgroup__auth
+  - 318-member-fullfit/174-xgb-fe-colgroup__vel
+  - 318-member-fullfit/174-xgb-fe-colgroup__amt
+  - 318-member-fullfit/174-xgb-fe-colgroup__cust
+  - 318-member-fullfit/215-xgb-glm-seeds
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 317-glm-boost-fullfit/boost_raw
+  nn_raw:
+  - 318-member-fullfit/165-nested-es__021-mlp-base
+  - 318-member-fullfit/165-nested-es__053-mlp-seedavg
+  - 318-member-fullfit/165-nested-es__055-tabm-base
+  - 318-member-fullfit/165-nested-es__082-tabm-k1
+  - 318-member-fullfit/165-nested-es__085-mlp-ple
+  - 318-member-fullfit/165-nested-es__057-dcn-base
+  - 318-member-fullfit/165-nested-es__061-deepfm-fix
+  - 318-member-fullfit/182-tabicl-base
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  nn_fe:
+  - 318-member-fullfit/165-nested-es__051-mlp-fe-all
+  - 318-member-fullfit/198-numparts-members__051-mlp-fe-all
+  - 318-member-fullfit/165-nested-es__062-tabm-fe
+  - 318-member-fullfit/198-numparts-members__062-tabm-fe
+  - 318-member-fullfit/224-tabm-glm-numparts
+  - 318-member-fullfit/180-realmlp-seedavg
+  - 318-member-fullfit/198-numparts-members__068-realmlp-nols
+  - 318-member-fullfit/165-nested-es__083-tabm-fe-note
+  - 318-member-fullfit/183-node-fe
+  - 318-member-fullfit/184-tabnet-fe
+  other_raw:
+  - 318-member-fullfit/020-lr-base
+  - 318-member-fullfit/026-knn-k200
+  - 318-member-fullfit/070-iforest
+  - 318-member-fullfit/073-ae-ratio
+  other_fe:
+  - 318-member-fullfit/052-lr-fe-keep
+  - 318-member-fullfit/198-numparts-members__052-lr-fe-keep
+  - 318-member-fullfit/104-ridge-fe
+  - 318-member-fullfit/107-svm-fe
+  - 318-member-fullfit/108-nb-fe
+  - 318-member-fullfit/111-svm-rbf-te
+  - 318-member-fullfit/064-knn-te
+  - 318-member-fullfit/076-iforest-fe
+  - 318-member-fullfit/119-lasso-fe
+  - 318-member-fullfit/106-enet-fe
+  - 318-member-fullfit/181-xrfm-fe
+  - 317-glm-boost-fullfit/glm_cnt
+  - 317-glm-boost-fullfit/glm
+metas:
+- name: lr_rawin
+  groups:
+  - gbdt_raw
+  - nn_raw
+  - other_raw
+  model:
+    type: lr
+    C: 1.0
+- name: lr_pool_nr
+  model:
+    type: lr
+    C: 1.0
+    transform: normal_rank
+- name: lr_pool_l1
+  model:
+    type: lr
+    C: 0.01
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: lr_pool_l1a
+  model:
+    type: lr
+    C: 0.003
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: lr_pool_l1c
+  model:
+    type: lr
+    C: 0.03
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+method: multi_meta
+C: 1.0
+meta_features:
+- digit
+meta_te:
+  cols:
+  - amount_usd
+  - hours_since_last_txn
+  - distance_from_home_km
+  - account_balance_usd
+  - velocity_score
+  - merchant_risk_score
+  - txn_count_last_24h
+  - cvv_retry_count
+  - prior_disputes
+  - customer_age
+  - card_age_months
+  - time_of_day_hour
+  - day_of_week
+  - merchant_category
+  - card_type
+  - auth_method
+  - channel
+  - device_type
+  smooth: 200
+level3_search:
+- caruana
+level3: caruana

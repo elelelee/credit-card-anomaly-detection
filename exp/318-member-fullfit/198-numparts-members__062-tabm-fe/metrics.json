@@ -1,0 +1,53 @@
+{
+  "exp_id": "318-member-fullfit/198-numparts-members__062-tabm-fe",
+  "full_fit_ref": "198-numparts-members/062-tabm-fe",
+  "oof_copied_from": "198-numparts-members/062-tabm-fe",
+  "oof_auc": 0.94849,
+  "mode": "holdout",
+  "iters": [
+    9,
+    8,
+    9
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "minutes": 14.06,
+  "test_spearman_vs_ref": 0.99334,
+  "test_logit_quantiles": {
+    "full": [
+      -11.788,
+      -9.85,
+      -6.881,
+      -3.824,
+      -0.586,
+      3.061
+    ],
+    "ref_fold_avg": [
+      -11.708,
+      -9.73,
+      -6.629,
+      -3.699,
+      -0.564,
+      3.017
+    ],
+    "oof": [
+      -11.924,
+      -9.835,
+      -6.679,
+      -3.695,
+      -0.58,
+      3.145
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

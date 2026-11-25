@@ -850,8 +850,18 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None,
     seeds = cfg.get("seeds", [42])
     pred, t0, used = np.zeros(len(X_te)), time.time(), []
     hold_f = float(rcfg.get("es_holdout") or 0.1)
+    # seed 하나가 끝날 때마다 test 예측을 남긴다. 중단 뒤 다시 돌리면 남은 seed만 새 프로세스로 학습한다(181 xRFM: seed를 넘어가며
+    # RAM이 쌓여 두 번째 seed에서 매번 멈췄다). 파일 이름에 config 해시를 넣어 config가 바뀌면 남은 것을 쓰지 않는다. 끝나면 지운다
+    key = hashlib.sha1(json.dumps({k: v for k, v in cfg.items() if not k.startswith("_")}, sort_keys=True,
+                                  default=str).encode()).hexdigest()[:12]
+    cache = exp_dir / "full_fit_cache"
     for s in seeds:
-        if kind in FULL_FIT_HOLDOUT:  # 멈춤용 holdout을 train 전체에서 뗀다 (fold 학습의 안쪽 holdout과 같은 방식)
+        cf = cache / f"{key}_seed{s}.npz"
+        if cf.exists():
+            z = np.load(cf)
+            p_te, it = z["p"], (None if int(z["it"]) < 0 else int(z["it"]))
+            print(f"full_fit seed {s}: 남겨 둔 예측을 쓴다 ({cf.name})", flush=True)
+        elif kind in FULL_FIT_HOLDOUT:  # 멈춤용 holdout을 train 전체에서 뗀다 (fold 학습의 안쪽 holdout과 같은 방식)
             rng = np.random.default_rng(s * 100 + 99)
             h = np.zeros(len(y), bool)
             for c in (0, 1):
@@ -861,6 +871,9 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None,
             _, p_te, it, _ = fit_predict(mcfg, s, X_full.iloc[fi], y[fi], X_full.iloc[hi], y[hi], X_te_full, cat_cols, out={})
         else:  # 검증 자리에는 학습 행 일부를 둔다(멈춤이 없으므로 곡선 기록용일 뿐이다)
             _, p_te, it, _ = fit_predict(mcfg, s, X_full, y, X_full.iloc[:5000], y[:5000], X_te_full, cat_cols, out={})
+        if not cf.exists():
+            cache.mkdir(exist_ok=True)
+            np.savez(cf, p=np.asarray(p_te), it=-1 if it is None else int(it))
         pred += p_te / len(seeds)
         used.append(int(it) if it is not None else None)
         print(f"full_fit seed {s}: {it} · {(time.time() - t0) / 60:.1f}분", flush=True)
@@ -885,6 +898,7 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None,
                                       auc_inner_fold_avg=round(a_avg, 6), full_minus_avg=round(a_full - a_avg, 6),
                                       logloss_full=round(_logloss(y_held, pred), 6), logloss_avg=round(_logloss(y_held, old), 6))
     (exp_dir / out_name).write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
+    shutil.rmtree(cache, ignore_errors=True)
     print(json.dumps(metrics, ensure_ascii=False))
     return metrics
 

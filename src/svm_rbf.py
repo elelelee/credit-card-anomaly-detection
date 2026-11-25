@@ -35,8 +35,12 @@ def fit_predict_svm_rbf(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
 
     @torch.no_grad()
     def phi(A, chunk=65536):
-        return torch.cat([torch.cos(torch.from_numpy(A[i:i + chunk]).to(dev) @ W + b0)
-                          for i in range(0, len(A), chunk)]) * np.sqrt(2.0 / D)
+        # 결과를 먼저 잡고 조각마다 채운다. 조각을 모아 cat하면 조각들과 결과가 함께 GPU에 있어 2배가 든다
+        # (train 전체 70만 행 × 2048 = 5.3GiB → 10.7GiB로 8GB GPU를 넘는다). 값은 같다
+        out = torch.empty(len(A), D, device=dev)
+        for i in range(0, len(A), chunk):
+            out[i:i + chunk] = torch.cos(torch.from_numpy(A[i:i + chunk]).to(dev) @ W + b0)
+        return out.mul_(np.sqrt(2.0 / D))
 
     F = phi(ref)
     y = torch.from_numpy(np.where(y_tr == 1, 1.0, -1.0).astype(np.float32)).to(dev)
@@ -62,7 +66,9 @@ def fit_predict_svm_rbf(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols):
         return (phi(A) @ w + c).cpu().numpy().astype(np.float64)
 
     cal = np.random.default_rng(seed).choice(len(ref), size=min(200_000, len(ref)), replace=False)
-    to_p = _calibrate((F[torch.from_numpy(cal).to(dev)] @ w + c).detach().cpu().numpy().astype(np.float64), y_tr[cal])
+    with torch.no_grad():  # F[cal]로 행을 복사하지 않고(1.5GiB) 점수를 낸 뒤 고른다
+        s_cal = (F @ w + c)[torch.from_numpy(cal).to(dev)]
+    to_p = _calibrate(s_cal.cpu().numpy().astype(np.float64), y_tr[cal])
     del F
     torch.cuda.empty_cache()
     return to_p(score(q_va)), to_p(score(q_te)), it, None

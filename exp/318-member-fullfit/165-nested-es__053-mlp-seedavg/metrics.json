@@ -1,0 +1,57 @@
+{
+  "exp_id": "318-member-fullfit/165-nested-es__053-mlp-seedavg",
+  "full_fit_ref": "165-nested-es/053-mlp-seedavg",
+  "oof_copied_from": "165-nested-es/053-mlp-seedavg",
+  "oof_auc": 0.94296,
+  "mode": "holdout",
+  "iters": [
+    9,
+    12,
+    17,
+    10,
+    9
+  ],
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 1.62,
+  "test_spearman_vs_ref": 0.99678,
+  "test_logit_quantiles": {
+    "full": [
+      -10.933,
+      -9.058,
+      -6.549,
+      -3.714,
+      -0.465,
+      2.025
+    ],
+    "ref_fold_avg": [
+      -10.457,
+      -8.745,
+      -6.463,
+      -3.728,
+      -0.488,
+      1.795
+    ],
+    "oof": [
+      -10.613,
+      -8.781,
+      -6.475,
+      -3.71,
+      -0.519,
+      1.816
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}
