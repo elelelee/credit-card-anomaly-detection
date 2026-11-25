@@ -1,0 +1,92 @@
+{
+  "exp_id": "348-zone-risk-347",
+  "base": "347-stack-mlp4-public-stacks",
+  "zones": [
+    {
+      "col": "merchant_risk_score",
+      "side": "low"
+    }
+  ],
+  "oof_auc": 0.95258,
+  "fold_auc": [
+    0.95166,
+    0.95269,
+    0.95761,
+    0.95278,
+    0.94843
+  ],
+  "fold_std": 0.00295,
+  "base_oof_auc": 0.95254,
+  "change": {
+    "pooled": 4.16,
+    "fold": [
+      4.3,
+      4.01,
+      3.48,
+      3.58,
+      5.62
+    ],
+    "folds_up": 5
+  },
+  "oof_logloss": {
+    "base": 0.043458,
+    "zone": 0.043452
+  },
+  "oof_zone": {
+    "rows": 12736,
+    "frauds": 0,
+    "per_fold": [
+      {
+        "fold": 0,
+        "cuts": [
+          13.1
+        ],
+        "zone_rows": 2557,
+        "zone_frauds": 0
+      },
+      {
+        "fold": 1,
+        "cuts": [
+          13.1
+        ],
+        "zone_rows": 2552,
+        "zone_frauds": 0
+      },
+      {
+        "fold": 2,
+        "cuts": [
+          13.1
+        ],
+        "zone_rows": 2587,
+        "zone_frauds": 0
+      },
+      {
+        "fold": 3,
+        "cuts": [
+          13.1
+        ],
+        "zone_rows": 2459,
+        "zone_frauds": 0
+      },
+      {
+        "fold": 4,
+        "cuts": [
+          13.1
+        ],
+        "zone_rows": 2581,
+        "zone_frauds": 0
+      }
+    ],
+    "base_rank_pct": {
+      "mean": 0.1235,
+      "max": 0.9806
+    },
+    "frauds_below_top_zone_row": 5195
+  },
+  "test_zone": {
+    "rows": 5467,
+    "cuts": [
+      13.1
+    ]
+  }
+}

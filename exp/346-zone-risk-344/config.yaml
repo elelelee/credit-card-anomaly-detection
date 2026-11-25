@@ -1,0 +1,8 @@
+exp_id: 346-zone-risk-344
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 332(= 329 + 후처리, LB 0.95213)와 같은 사기 0건 구간 후처리를 RealMLP 둘을 더한 스택 344에 붙인다. 332와 짝 비교하는 판(제출은 사용자 결정)
+base: 344-stack-fwd8-mlp4-seeds
+zones:
+- col: merchant_risk_score
+  side: low

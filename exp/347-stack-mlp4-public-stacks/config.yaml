@@ -1,0 +1,10 @@
+exp_id: 347-stack-mlp4-public-stacks
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 330과 같은 3단계(nested logit 가중 평균)에서 우리 스택 329(멤버 8개)를 RealMLP 둘을 더한 344(10개)로 바꿈.
+# 우리 스택이 +0.00011 올랐을 때 공개 스택과 섞은 판에 남는 몫을 본다
+method: weight_logit
+members:
+- 344-stack-fwd8-mlp4-seeds
+- 324-public-stacks/gpj-wide-lm-stack
+- 324-public-stacks/davut-wall-all

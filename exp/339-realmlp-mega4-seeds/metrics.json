@@ -1,0 +1,76 @@
+{
+  "exp_id": "339-realmlp-mega4-seeds",
+  "oof_auc": 0.94448,
+  "fold_auc": [
+    0.94481,
+    0.94496,
+    0.95012,
+    0.94478,
+    0.93818
+  ],
+  "fold_std": 0.00379,
+  "minutes": 21.38,
+  "iters": [
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94311,
+      "minutes": 21.38
+    },
+    {
+      "seed": 43,
+      "oof_auc": 0.94305,
+      "minutes": 19.51
+    },
+    {
+      "seed": 44,
+      "oof_auc": 0.94285,
+      "minutes": 16.81
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.93961,
+      0.94693,
+      0.94517,
+      0.93955,
+      0.94015
+    ]
+  },
+  "seed_std": 0.00013,
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      4,
+      4,
+      4
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "minutes": 9.5,
+    "test_spearman_vs_ref": 0.99086
+  },
+  "first_seed": {
+    "oof_auc": 0.94311,
+    "fold_auc": [
+      0.94325,
+      0.94342,
+      0.94874,
+      0.94353,
+      0.93733
+    ],
+    "fold_std": 0.00361
+  },
+  "seed_avg": true,
+  "note": "학습 때 seed_avg: true를 빠뜨려 oof.npy·pred_foldavg.npy가 첫 seed 것이었다. 2026-11-26에 seed42·43·44 디렉토리의 확률 평균으로 바꿨다(pred.npy는 처음부터 seed 3개 refit 평균)"
+}

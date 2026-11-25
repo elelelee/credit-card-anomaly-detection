@@ -1,0 +1,57 @@
+{
+  "exp_id": "341-realmlp-mega4-valkey",
+  "full_fit_ref": "341-realmlp-mega4-valkey",
+  "oof_copied_from": "341-realmlp-mega4-valkey",
+  "oof_auc": 0.92825,
+  "mode": "holdout",
+  "iters": [
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 25.68,
+  "test_spearman_vs_ref": 0.98217,
+  "test_logit_quantiles": {
+    "full": [
+      -10.924,
+      -9.325,
+      -6.92,
+      -3.975,
+      -0.365,
+      3.815
+    ],
+    "ref_fold_avg": [
+      -10.474,
+      -9.344,
+      -7.204,
+      -4.022,
+      -0.391,
+      3.857
+    ],
+    "oof": [
+      -10.795,
+      -9.529,
+      -7.417,
+      -4.134,
+      -0.294,
+      4.424
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+exp_id: 339-realmlp-mega4-seeds
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 336(megayak 공개 4 epoch판 설정의 우리 판, seed 1개, 단독 0.94328)을 seed 3개 확률 평균으로. 333에서 336이 329 풀에 l1c +0.00009(5/5)·nr +0.00005(4/5)를 더했다.
+# 공개판은 seed 2개 순위 평균이다. 과적합한 망의 seed 잡음만 줄였을 때 몫이 커지는지 본다. test는 seed 3개 전체 train refit 평균
+es_holdout: 0.1
+test_refit: true   # fold 학습 뒤 train 전체 refit(4 epoch 고정, seed 3개 평균)으로 test 예측
+data: train
+features: [raw, valcat]
+seeds: [42, 43, 44]
+save_seeds: true
+seed_avg: true   # 처음 실행에는 이 키가 없어 대표 예측이 첫 seed였다. 사후에 seed 디렉토리의 확률 평균으로 oof.npy·pred_foldavg.npy를 바꿨다(metrics.json note)
+model:
+  type: realmlp
+  params:
+    n_ens: 8
+    n_epochs: 4
+    batch_size: 288
+    use_early_stopping: false
+    use_best_epoch: false
+    val_metric_name: 1-auc_ovr
+    lr: 0.053
+    wd: 0.018
+    sq_mom: 0.988
+    lr_sched: flat_anneal
+    wd_sched: cos_log_15
+    first_layer_lr_factor: 0.25
+    embedding_size: 5
+    max_one_hot_cat_size: 16
+    hidden_sizes: [512, 256, 128]
+    act: silu
+    p_drop: 0.05
+    p_drop_sched: pow5
+    plr_hidden_1: 16
+    plr_hidden_2: 8
+    plr_act_name: gelu
+    plr_lr_factor: 0.1151
+    plr_sigma: 0.75
+    ls_eps: 0.01
+    ls_eps_sched: sqrt_cos
+    add_front_scale: false
+    bias_init_mode: neg-uniform-dynamic-2
+    tfms: [one_hot, median_center, robust_scale, smooth_clip, embedding, l2_normalize]

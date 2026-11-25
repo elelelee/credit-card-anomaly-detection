@@ -712,7 +712,10 @@ def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=No
 
     hist = {k: [] for k in ["train_auc", "train_logloss", "valid_auc", "valid_logloss"]}
     best_score, best_epoch, best_state, wait = None, 0, None, 0
-    for epoch in range(1, p.get("max_epochs", 40) + 1):
+    # fixed_epochs: N — 검증 셋으로 아무것도 고르지 않는다. N epoch를 학습률 그대로 다 돌고 마지막 epoch의 가중치를 쓴다
+    # (넘치게 학습한 판을 일부러 만들 때 — 336의 RealMLP와 같은 방식). 검증 셋은 곡선 기록에만 쓰인다
+    fixed = p.get("fixed_epochs")
+    for epoch in range(1, int(fixed or p.get("max_epochs", 40)) + 1):
         model.train()
         perm = torch.randperm(len(tn_t), device=dev)
         for i in range(0, len(perm), bs):
@@ -725,6 +728,9 @@ def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=No
         hist["train_logloss"].append(log_loss(y_tr[sub], p_tr))
         hist["valid_auc"].append(competition_metric(y_va, p_va))
         hist["valid_logloss"].append(log_loss(y_va, p_va))
+        if fixed:
+            best_epoch = epoch
+            continue
         sched.step(hist["valid_logloss"][-1])
         score = hist["valid_logloss"][-1] if es_metric == "logloss" else -hist["valid_auc"][-1]
         if best_score is None or score < best_score:
@@ -733,6 +739,7 @@ def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=No
             wait += 1
             if wait >= es:
                 break
-    model.load_state_dict(best_state)
+    if not fixed:
+        model.load_state_dict(best_state)
     curves = {k: (np.arange(1, len(v) + 1), np.asarray(v)) for k, v in hist.items()}
     return predict(vn, vc, m_va), predict(sn, sc, m_te), best_epoch, curves
