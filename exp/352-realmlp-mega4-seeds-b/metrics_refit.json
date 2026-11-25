@@ -1,0 +1,55 @@
+{
+  "exp_id": "352-realmlp-mega4-seeds-b",
+  "full_fit_ref": "352-realmlp-mega4-seeds-b",
+  "oof_copied_from": "352-realmlp-mega4-seeds-b",
+  "oof_auc": 0.94457,
+  "mode": "holdout",
+  "iters": [
+    4,
+    4,
+    4,
+    4
+  ],
+  "seeds": [
+    45,
+    46,
+    47,
+    48
+  ],
+  "minutes": 11.69,
+  "test_spearman_vs_ref": 0.99511,
+  "test_logit_quantiles": {
+    "full": [
+      -10.935,
+      -9.14,
+      -6.664,
+      -3.894,
+      -0.423,
+      3.627
+    ],
+    "ref_fold_avg": [
+      -10.852,
+      -9.163,
+      -6.724,
+      -3.922,
+      -0.414,
+      3.606
+    ],
+    "oof": [
+      -10.965,
+      -9.237,
+      -6.787,
+      -3.925,
+      -0.418,
+      3.624
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

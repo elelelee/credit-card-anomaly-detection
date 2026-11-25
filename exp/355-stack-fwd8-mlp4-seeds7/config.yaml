@@ -1,0 +1,98 @@
+# 344(329의 8개 + RealMLP 339·273)에 같은 설정의 다른 seed 넷 평균판 352를 더한 전체 스택 (10 → 11개).
+# 339(seed 42~44)와 352(seed 45~48)는 같은 모델의 seed 묶음 둘이라, 메타가 둘에 나눠 주는 계수의 합이 seed 7개 평균에 해당한다. 메타·메타 입력·3단계는 329와 같다
+exp_id: 355-stack-fwd8-mlp4-seeds7
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members:
+- 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+- 318-member-fullfit/111-svm-rbf-te
+- 317-glm-boost-fullfit/boost
+- 317-glm-boost-fullfit/boost_c
+- 196-public-lm/lm-megayak
+- 196-public-lm/gpt2-masaya
+- 196-public-lm/gpt2-goodpjw-s2026
+- 196-public-lm/lm-goodpjw-s7
+- 339-realmlp-mega4-seeds
+- 273-realmlp-valcat-ep4
+- 352-realmlp-mega4-seeds-b
+member_groups:
+  gbdt_raw: []
+  gbdt_fe:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  nn_raw:
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  nn_fe:
+  - 339-realmlp-mega4-seeds
+  - 273-realmlp-valcat-ep4
+  - 352-realmlp-mega4-seeds-b
+  other_raw: []
+  other_fe:
+  - 318-member-fullfit/111-svm-rbf-te
+metas:
+- name: lr_rawin
+  groups:
+  - gbdt_raw
+  - nn_raw
+  - other_raw
+  model:
+    type: lr
+    C: 1.0
+- name: lr_pool_nr
+  model:
+    type: lr
+    C: 1.0
+    transform: normal_rank
+- name: lr_pool_l1
+  model:
+    type: lr
+    C: 0.01
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: lr_pool_l1a
+  model:
+    type: lr
+    C: 0.003
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: lr_pool_l1c
+  model:
+    type: lr
+    C: 0.03
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+method: multi_meta
+C: 1.0
+meta_features:
+- digit
+meta_te:
+  cols:
+  - amount_usd
+  - hours_since_last_txn
+  - distance_from_home_km
+  - account_balance_usd
+  - velocity_score
+  - merchant_risk_score
+  - txn_count_last_24h
+  - cvv_retry_count
+  - prior_disputes
+  - customer_age
+  - card_age_months
+  - time_of_day_hour
+  - day_of_week
+  - merchant_category
+  - card_type
+  - auth_method
+  - channel
+  - device_type
+  smooth: 200
+level3_search:
+- caruana
+level3: caruana

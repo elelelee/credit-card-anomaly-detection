@@ -1,0 +1,71 @@
+{
+  "exp_id": "352-realmlp-mega4-seeds-b",
+  "oof_auc": 0.94457,
+  "fold_auc": [
+    0.94492,
+    0.94492,
+    0.95042,
+    0.94511,
+    0.93778
+  ],
+  "fold_std": 0.00402,
+  "minutes": 57.19,
+  "iters": [
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "seeds": [
+    {
+      "seed": 45,
+      "oof_auc": 0.9432,
+      "minutes": 19.04
+    },
+    {
+      "seed": 46,
+      "oof_auc": 0.94302,
+      "minutes": 14.19
+    },
+    {
+      "seed": 47,
+      "oof_auc": 0.94254,
+      "minutes": 12.03
+    },
+    {
+      "seed": 48,
+      "oof_auc": 0.943,
+      "minutes": 11.93
+    }
+  ],
+  "seed_avg": 4,
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94117,
+      0.94626,
+      0.93565,
+      0.93989,
+      0.94301
+    ]
+  },
+  "seed_std": 0.00028,
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "seeds": [
+      45,
+      46,
+      47,
+      48
+    ],
+    "minutes": 11.69,
+    "test_spearman_vs_ref": 0.99511
+  }
+}
