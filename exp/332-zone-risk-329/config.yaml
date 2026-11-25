@@ -1,0 +1,8 @@
+exp_id: 332-zone-risk-329
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 321(= 320 + 후처리, LB 0.95190)과 같은 사기 0건 구간 후처리를 멤버 8개 스택 329에 붙인다. 321과 짝 비교로 제출
+base: 329-stack-prune-fwd8
+zones:
+- col: merchant_risk_score
+  side: low
