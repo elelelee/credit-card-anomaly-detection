@@ -1,0 +1,38 @@
+{
+  "exp_id": "324-public-stacks/wgues-stack",
+  "source": "wguesdon__s6e11-tree-ensemble-predictions/oof_stack_reference.npz · oof_stack_reference.npz {'oof_key': 'stack_oof', 'test_key': 'stack_test'}",
+  "license": "명시 없음(공개 데이터셋)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.048,
+      "q10": 0.027,
+      "q50": 0.016,
+      "q90": -0.005,
+      "q99": 0.009
+    },
+    "ks": 0.0039
+  },
+  "sha256": {
+    "oof_stack_reference.npz": "a5976735fdee0d02a39060fa98ff6edbf1f653a72ad75dffab3d225da540c18c"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94925,
+  "fold_auc": [
+    0.94803,
+    0.95096,
+    0.9545,
+    0.94958,
+    0.9436
+  ],
+  "fold_std": 0.00358,
+  "oof_auc_raw": 0.949251,
+  "oof_auc_clipped": 0.949251,
+  "rows_below_clip": {
+    "oof": 74,
+    "test": 17
+  }
+}

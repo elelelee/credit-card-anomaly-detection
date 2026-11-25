@@ -1,0 +1,11 @@
+exp_id: 325-stack-own-public-stacks
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 사용자 요청(2026-11-25): "내 스택하고 공개된 거 몇 개 스태킹하고 제출".
+# 우리 스택 320(우리 멤버 71개 + 공개 LM 넷, refit test)에 OOF가 있는 공개 넓은 스택 둘(324)을 3단계로 더한다.
+# 가중치는 nested(바깥 fold마다 나머지 4개 fold로 정함), logit 가중 평균. test는 전체 OOF 행으로 정한 가중치
+method: weight_logit
+members:
+- 320-stack-274-refit-test
+- 324-public-stacks/gpj-wide-lm-stack
+- 324-public-stacks/davut-wall-all

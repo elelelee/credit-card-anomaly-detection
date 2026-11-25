@@ -1,0 +1,39 @@
+{
+  "exp_id": "324-public-stacks/gpj-wide-lm-stack",
+  "source": "goodpjw2008__s6e11-fraud-series-artifacts/wide_lm_stack_nested.npy · wide_lm_stack_test.npy",
+  "license": "명시 없음(공개 데이터셋)",
+  "note": "멤버 201개(wide_lm_stack_members.csv). sameershaikh27 10-fold gb10(채점 fold 멈춤)과 masayakawamata 스택 출력이 멤버에 들어 있다",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.0,
+      "q10": -0.0,
+      "q50": -0.0,
+      "q90": -0.0,
+      "q99": -0.0
+    },
+    "ks": 0.0016
+  },
+  "sha256": {
+    "wide_lm_stack_nested.npy": "69375871698f1adf2b4c666fc7f5180edf00ac6836668353b8e7e4ca43eb2722",
+    "wide_lm_stack_test.npy": "b37471e6c34a50715284e807d68e15e5f3ad033e72400904f27876b24041f8cc"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95257,
+  "fold_auc": [
+    0.95177,
+    0.95253,
+    0.95737,
+    0.9527,
+    0.94845
+  ],
+  "fold_std": 0.00285,
+  "oof_auc_raw": 0.952565,
+  "oof_auc_clipped": 0.952565,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

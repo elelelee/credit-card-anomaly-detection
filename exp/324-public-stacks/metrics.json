@@ -1,0 +1,238 @@
+{
+  "exp_id": "324-public-stacks",
+  "members": [
+    {
+      "exp_id": "324-public-stacks/gpj-wide-lm-stack",
+      "source": "goodpjw2008__s6e11-fraud-series-artifacts/wide_lm_stack_nested.npy · wide_lm_stack_test.npy",
+      "license": "명시 없음(공개 데이터셋)",
+      "note": "멤버 201개(wide_lm_stack_members.csv). sameershaikh27 10-fold gb10(채점 fold 멈춤)과 masayakawamata 스택 출력이 멤버에 들어 있다",
+      "checks": {
+        "logit_q_diff": {
+          "q1": -0.0,
+          "q10": -0.0,
+          "q50": -0.0,
+          "q90": -0.0,
+          "q99": -0.0
+        },
+        "ks": 0.0016
+      },
+      "sha256": {
+        "wide_lm_stack_nested.npy": "69375871698f1adf2b4c666fc7f5180edf00ac6836668353b8e7e4ca43eb2722",
+        "wide_lm_stack_test.npy": "b37471e6c34a50715284e807d68e15e5f3ad033e72400904f27876b24041f8cc"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.95257,
+      "fold_auc": [
+        0.95177,
+        0.95253,
+        0.95737,
+        0.9527,
+        0.94845
+      ],
+      "fold_std": 0.00285,
+      "oof_auc_raw": 0.952565,
+      "oof_auc_clipped": 0.952565,
+      "rows_below_clip": {
+        "oof": 0,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "324-public-stacks/gpj-wide-stack",
+      "source": "goodpjw2008__s6e11-fraud-series-artifacts/wide_stack_nested.npy · wide_stack_test.npy",
+      "license": "명시 없음(공개 데이터셋)",
+      "note": "멤버 200개(wide_stack_members.csv), LM 없는 판",
+      "checks": {
+        "logit_q_diff": {
+          "q1": -0.0,
+          "q10": -0.0,
+          "q50": -0.0,
+          "q90": -0.0,
+          "q99": -0.0
+        },
+        "ks": 0.0016
+      },
+      "sha256": {
+        "wide_stack_nested.npy": "a829d980d77751fc5890478b036d310329293044e4a360891bac04e3e066f82b",
+        "wide_stack_test.npy": "3284788a79e36ba45a86d364d56a2d483e1842d17f5577aa3a6010c2505c7502"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.9525,
+      "fold_auc": [
+        0.9519,
+        0.95246,
+        0.95723,
+        0.95262,
+        0.94831
+      ],
+      "fold_std": 0.00284,
+      "oof_auc_raw": 0.952504,
+      "oof_auc_clipped": 0.952504,
+      "rows_below_clip": {
+        "oof": 0,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "324-public-stacks/davut-wall-all",
+      "source": "kernel__davutkursun__s6e11-the-0-9526-wall-who-still-adds-signal/oof_wall_stack.csv · test_wall_stack.csv {'oof_col': 'stack_all', 'test_col': 'stack_all'}",
+      "license": "명시 없음(노트북 출력, 2026-11-25 받음)",
+      "note": "davutkursun \"The 0.9526 Wall\" 92멤버 nested 스택(C 0.03). 멤버에 sameer_glm10f(10-fold, 채점 fold 멈춤)와 amanatar q17 묶음이 있다",
+      "checks": {
+        "logit_q_diff": {
+          "q1": -0.0,
+          "q10": -0.0,
+          "q50": -0.0,
+          "q90": -0.0,
+          "q99": -0.0
+        },
+        "ks": 0.0019
+      },
+      "sha256": {
+        "oof_wall_stack.csv": "39dcfb1bc84aa619c78580fd32dd00af76d98688f0c08b96de6c01d5a9e4fb4a",
+        "test_wall_stack.csv": "0a78c6e02510240b10707b1e3a55777674bd76621efb4115fa7a9419acb1e24c"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.95261,
+      "fold_auc": [
+        0.95168,
+        0.95254,
+        0.95764,
+        0.95272,
+        0.94847
+      ],
+      "fold_std": 0.00294,
+      "oof_auc_raw": 0.952611,
+      "oof_auc_clipped": 0.952611,
+      "rows_below_clip": {
+        "oof": 0,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "324-public-stacks/davut-wall-short",
+      "source": "kernel__davutkursun__s6e11-the-0-9526-wall-who-still-adds-signal/oof_wall_stack.csv · test_wall_stack.csv {'oof_col': 'stack_short', 'test_col': 'stack_short'}",
+      "license": "명시 없음(노트북 출력, 2026-11-25 받음)",
+      "note": "같은 노트북의 짧은 멤버 목록 판",
+      "checks": {
+        "logit_q_diff": {
+          "q1": -0.0,
+          "q10": -0.0,
+          "q50": -0.0,
+          "q90": -0.0,
+          "q99": -0.0
+        },
+        "ks": 0.0022
+      },
+      "sha256": {
+        "oof_wall_stack.csv": "39dcfb1bc84aa619c78580fd32dd00af76d98688f0c08b96de6c01d5a9e4fb4a",
+        "test_wall_stack.csv": "0a78c6e02510240b10707b1e3a55777674bd76621efb4115fa7a9419acb1e24c"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.95272,
+      "fold_auc": [
+        0.95183,
+        0.95264,
+        0.95775,
+        0.95279,
+        0.94857
+      ],
+      "fold_std": 0.00295,
+      "oof_auc_raw": 0.952716,
+      "oof_auc_clipped": 0.952716,
+      "rows_below_clip": {
+        "oof": 0,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "324-public-stacks/wgues-stack",
+      "source": "wguesdon__s6e11-tree-ensemble-predictions/oof_stack_reference.npz · oof_stack_reference.npz {'oof_key': 'stack_oof', 'test_key': 'stack_test'}",
+      "license": "명시 없음(공개 데이터셋)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.048,
+          "q10": 0.027,
+          "q50": 0.016,
+          "q90": -0.005,
+          "q99": 0.009
+        },
+        "ks": 0.0039
+      },
+      "sha256": {
+        "oof_stack_reference.npz": "a5976735fdee0d02a39060fa98ff6edbf1f653a72ad75dffab3d225da540c18c"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94925,
+      "fold_auc": [
+        0.94803,
+        0.95096,
+        0.9545,
+        0.94958,
+        0.9436
+      ],
+      "fold_std": 0.00358,
+      "oof_auc_raw": 0.949251,
+      "oof_auc_clipped": 0.949251,
+      "rows_below_clip": {
+        "oof": 74,
+        "test": 17
+      }
+    },
+    {
+      "exp_id": "324-public-stacks/subodh-stack",
+      "source": "sometimessubodh__ps6e11-dataset/stack_oof.npy · stack_preds.npy",
+      "license": "명시 없음(공개 데이터셋·노트북 출력)",
+      "note": "fold·멈춤 명시 없음",
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.068,
+          "q10": 0.032,
+          "q50": 0.021,
+          "q90": -0.006,
+          "q99": 0.013
+        },
+        "ks": 0.0051
+      },
+      "sha256": {
+        "stack_oof.npy": "57c9dfd6d6fea601bbe9568c91c94d2f484fc89a0c72400ba2d329aadd4bb2c0",
+        "stack_preds.npy": "e106425a5e936f1a95e47b9e157996a3ffe0b0bacb09b9bc7c3bd2bcba6b81ce"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.95064,
+      "fold_auc": [
+        0.94986,
+        0.95131,
+        0.95567,
+        0.95177,
+        0.9449
+      ],
+      "fold_std": 0.00348,
+      "oof_auc_raw": 0.950637,
+      "oof_auc_clipped": 0.950637,
+      "rows_below_clip": {
+        "oof": 175,
+        "test": 45
+      }
+    }
+  ]
+}

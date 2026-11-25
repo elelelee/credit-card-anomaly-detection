@@ -1,0 +1,39 @@
+{
+  "exp_id": "324-public-stacks/subodh-stack",
+  "source": "sometimessubodh__ps6e11-dataset/stack_oof.npy · stack_preds.npy",
+  "license": "명시 없음(공개 데이터셋·노트북 출력)",
+  "note": "fold·멈춤 명시 없음",
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.068,
+      "q10": 0.032,
+      "q50": 0.021,
+      "q90": -0.006,
+      "q99": 0.013
+    },
+    "ks": 0.0051
+  },
+  "sha256": {
+    "stack_oof.npy": "57c9dfd6d6fea601bbe9568c91c94d2f484fc89a0c72400ba2d329aadd4bb2c0",
+    "stack_preds.npy": "e106425a5e936f1a95e47b9e157996a3ffe0b0bacb09b9bc7c3bd2bcba6b81ce"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95064,
+  "fold_auc": [
+    0.94986,
+    0.95131,
+    0.95567,
+    0.95177,
+    0.9449
+  ],
+  "fold_std": 0.00348,
+  "oof_auc_raw": 0.950637,
+  "oof_auc_clipped": 0.950637,
+  "rows_below_clip": {
+    "oof": 175,
+    "test": 45
+  }
+}

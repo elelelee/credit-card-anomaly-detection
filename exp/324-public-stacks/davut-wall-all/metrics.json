@@ -1,0 +1,39 @@
+{
+  "exp_id": "324-public-stacks/davut-wall-all",
+  "source": "kernel__davutkursun__s6e11-the-0-9526-wall-who-still-adds-signal/oof_wall_stack.csv · test_wall_stack.csv {'oof_col': 'stack_all', 'test_col': 'stack_all'}",
+  "license": "명시 없음(노트북 출력, 2026-11-25 받음)",
+  "note": "davutkursun \"The 0.9526 Wall\" 92멤버 nested 스택(C 0.03). 멤버에 sameer_glm10f(10-fold, 채점 fold 멈춤)와 amanatar q17 묶음이 있다",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.0,
+      "q10": -0.0,
+      "q50": -0.0,
+      "q90": -0.0,
+      "q99": -0.0
+    },
+    "ks": 0.0019
+  },
+  "sha256": {
+    "oof_wall_stack.csv": "39dcfb1bc84aa619c78580fd32dd00af76d98688f0c08b96de6c01d5a9e4fb4a",
+    "test_wall_stack.csv": "0a78c6e02510240b10707b1e3a55777674bd76621efb4115fa7a9419acb1e24c"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95261,
+  "fold_auc": [
+    0.95168,
+    0.95254,
+    0.95764,
+    0.95272,
+    0.94847
+  ],
+  "fold_std": 0.00294,
+  "oof_auc_raw": 0.952611,
+  "oof_auc_clipped": 0.952611,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

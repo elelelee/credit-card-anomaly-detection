@@ -1,0 +1,77 @@
+{
+  "exp_id": "325-stack-own-public-stacks",
+  "members": [
+    "320-stack-274-refit-test",
+    "324-public-stacks/gpj-wide-lm-stack",
+    "324-public-stacks/davut-wall-all"
+  ],
+  "oof_auc": 0.95256,
+  "fold_auc": [
+    0.95163,
+    0.95261,
+    0.95757,
+    0.95275,
+    0.94846
+  ],
+  "fold_std": 0.00293,
+  "member_oof_auc": {
+    "320-stack-274-refit-test": 0.95187,
+    "324-public-stacks/gpj-wide-lm-stack": 0.95257,
+    "324-public-stacks/davut-wall-all": 0.95261
+  },
+  "spearman": [
+    [
+      1.0,
+      0.994,
+      0.993
+    ],
+    [
+      0.994,
+      1.0,
+      0.997
+    ],
+    [
+      0.993,
+      0.997,
+      1.0
+    ]
+  ],
+  "combine": {
+    "method": "weight_logit",
+    "weights": [
+      0.1398,
+      0.1328,
+      0.7274
+    ],
+    "scale": 1.3163,
+    "intercept": -5.5669,
+    "fold_weights": [
+      [
+        0.1703,
+        0.1369,
+        0.6929
+      ],
+      [
+        0.0741,
+        0.1298,
+        0.796
+      ],
+      [
+        0.1628,
+        0.186,
+        0.6512
+      ],
+      [
+        0.1371,
+        0.11,
+        0.7529
+      ],
+      [
+        0.1575,
+        0.0973,
+        0.7451
+      ]
+    ],
+    "fixed_weight_oof_auc": 0.95261
+  }
+}

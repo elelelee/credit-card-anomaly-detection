@@ -1,0 +1,39 @@
+{
+  "exp_id": "324-public-stacks/davut-wall-short",
+  "source": "kernel__davutkursun__s6e11-the-0-9526-wall-who-still-adds-signal/oof_wall_stack.csv · test_wall_stack.csv {'oof_col': 'stack_short', 'test_col': 'stack_short'}",
+  "license": "명시 없음(노트북 출력, 2026-11-25 받음)",
+  "note": "같은 노트북의 짧은 멤버 목록 판",
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.0,
+      "q10": -0.0,
+      "q50": -0.0,
+      "q90": -0.0,
+      "q99": -0.0
+    },
+    "ks": 0.0022
+  },
+  "sha256": {
+    "oof_wall_stack.csv": "39dcfb1bc84aa619c78580fd32dd00af76d98688f0c08b96de6c01d5a9e4fb4a",
+    "test_wall_stack.csv": "0a78c6e02510240b10707b1e3a55777674bd76621efb4115fa7a9419acb1e24c"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95272,
+  "fold_auc": [
+    0.95183,
+    0.95264,
+    0.95775,
+    0.95279,
+    0.94857
+  ],
+  "fold_std": 0.00295,
+  "oof_auc_raw": 0.952716,
+  "oof_auc_clipped": 0.952716,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

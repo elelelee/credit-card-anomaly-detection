@@ -1,0 +1,62 @@
+exp_id: 324-public-stacks
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 공개 스택 출력(nested OOF + test)을 3단계 멤버로 가져온다. 209에서는 스택 출력이라 1단계 멤버에서 뺐던 것들이다.
+# 사용자 요청(2026-11-25): "내 스택하고 공개된 거 몇 개 스태킹하고 제출"
+sources:
+- name: gpj-wide-lm-stack
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: wide_lm_stack_nested.npy
+  test: wide_lm_stack_test.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋)
+  note: 멤버 201개(wide_lm_stack_members.csv). sameershaikh27 10-fold gb10(채점 fold 멈춤)과 masayakawamata 스택 출력이 멤버에 들어 있다
+- name: gpj-wide-stack
+  dir: goodpjw2008__s6e11-fraud-series-artifacts
+  oof: wide_stack_nested.npy
+  test: wide_stack_test.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋)
+  note: 멤버 200개(wide_stack_members.csv), LM 없는 판
+- name: davut-wall-all
+  dir: kernel__davutkursun__s6e11-the-0-9526-wall-who-still-adds-signal
+  oof: oof_wall_stack.csv
+  oof_col: stack_all
+  test: test_wall_stack.csv
+  test_col: stack_all
+  oof_kind: prob
+  test_kind: prob
+  fold_check: oof_wall_stack.csv
+  license: 명시 없음(노트북 출력, 2026-11-25 받음)
+  note: davutkursun "The 0.9526 Wall" 92멤버 nested 스택(C 0.03). 멤버에 sameer_glm10f(10-fold, 채점 fold 멈춤)와 amanatar q17 묶음이 있다
+- name: davut-wall-short
+  dir: kernel__davutkursun__s6e11-the-0-9526-wall-who-still-adds-signal
+  oof: oof_wall_stack.csv
+  oof_col: stack_short
+  test: test_wall_stack.csv
+  test_col: stack_short
+  oof_kind: prob
+  test_kind: prob
+  fold_check: oof_wall_stack.csv
+  license: 명시 없음(노트북 출력, 2026-11-25 받음)
+  note: 같은 노트북의 짧은 멤버 목록 판
+- name: wgues-stack
+  dir: wguesdon__s6e11-tree-ensemble-predictions
+  oof: oof_stack_reference.npz
+  oof_key: stack_oof
+  test: oof_stack_reference.npz
+  test_key: stack_test
+  oof_kind: prob
+  test_kind: prob
+  fold_check: folds.csv
+  license: 명시 없음(공개 데이터셋)
+- name: subodh-stack
+  dir: sometimessubodh__ps6e11-dataset
+  oof: stack_oof.npy
+  test: stack_preds.npy
+  oof_kind: prob
+  test_kind: prob
+  license: 명시 없음(공개 데이터셋·노트북 출력)
+  note: fold·멈춤 명시 없음
