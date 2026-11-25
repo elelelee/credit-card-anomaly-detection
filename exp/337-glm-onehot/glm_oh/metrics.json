@@ -1,0 +1,20 @@
+{
+  "exp_id": "337-glm-onehot/glm_oh",
+  "oof_auc": 0.95064,
+  "fold_auc": [
+    0.94965,
+    0.95095,
+    0.95549,
+    0.95098,
+    0.94626
+  ],
+  "fold_std": 0.00296,
+  "oof_logloss": 0.044144,
+  "minutes": 52.5,
+  "seeds": [
+    {
+      "seed": 0,
+      "oof_auc": 0.95064
+    }
+  ]
+}

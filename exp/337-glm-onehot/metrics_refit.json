@@ -1,0 +1,26 @@
+{
+  "exp_id": "337-glm-onehot",
+  "full_fit": {
+    "glm_cnt": {
+      "oof_auc": 0.95082,
+      "trees": null,
+      "test_spearman_vs_ref": 0.99921
+    },
+    "glm_oh": {
+      "oof_auc": 0.95064,
+      "trees": null,
+      "test_spearman_vs_ref": 0.99913
+    }
+  },
+  "joint_keys_kept": [
+    "j_category_risk",
+    "j_foreign_ip",
+    "j_category_amount",
+    "j_txn_velocity",
+    "j_category_age",
+    "j_amount_risk",
+    "j_hours_velocity",
+    "j_age_risk"
+  ],
+  "minutes": 14.6
+}

@@ -1120,13 +1120,43 @@ def _valcat(df, cat_cols):
     return f, [c for c in f.columns if c.startswith("vc_")]
 
 
+def _valkey(df, cat_cols):
+    """valcat에 없는 값 단위 키를 범주 열로 — GLM·GLM 시작 부스팅(src/glm_boost.py)이 target encoding으로 받는 값·자릿수 키를
+    신경망이 임베딩으로 직접 배우게 한다. 연속형 6개(CONT)마다:
+    - vk_v_<약칭>: 값 그대로(센트·0.1점 단위 정수). 잔고는 수준이 4만 개를 넘는다
+    - vk_cents_<약칭>: 소수부. valcat의 vc_dec_*에 없는 잔고·가맹점 위험 점수만
+    - vk_ten_<약칭>: 정수부 / 10 · vk_d1_<약칭>: 소수 첫째 자리까지(값 × 10의 내림)
+    - vk_l1_<약칭>·vk_l2_<약칭>: 정수부 자릿수 + 앞 1·2자리
+    GPT-2 토큰 키(t1·t2·tl·tn)는 CSV 문자열이 필요해 넣지 않았다. 범주 코드는 train+test 합집합, 타깃을 보지 않는다.
+    """
+    def cat(a):
+        return pd.Categorical(pd.factorize(np.asarray(a), sort=True)[0])
+
+    cols = {}
+    for c in CONT:
+        u = _units(df, c)
+        unit = 100 if c in CENT2 else 10
+        i = u // unit
+        cols[f"vk_v_{S[c]}"] = cat(u)
+        if c not in VALCAT_DEC:
+            cols[f"vk_cents_{S[c]}"] = cat(u % unit)
+        cols[f"vk_ten_{S[c]}"] = cat(i // 10)
+        if c in CENT2:
+            cols[f"vk_d1_{S[c]}"] = cat(u // 10)
+        istr = pd.Series(i).astype(str)
+        cols[f"vk_l1_{S[c]}"] = cat((istr.str.len() * 10 + istr.str[0].astype(int)).to_numpy())
+        cols[f"vk_l2_{S[c]}"] = cat((istr.str.len() * 100 + istr.str[:2].astype(int)).to_numpy())
+    f = pd.DataFrame(cols, index=df.index)
+    return f, list(f.columns)
+
+
 GROUPS = {"ratio": _ratio, "freq": _freq, "catcombo": _catcombo, "digit": _digit,
           "digit_all": _digit_all, "digitx": _digitx, "arith": _arith, "cyc": _cyc, "flag": _flag,
           "count": _count, "orig": _orig, "grpstat": _grpstat, "resid": _resid, "unsup": _unsup,
           "rowstat": _rowstat, "noise": _noise, "fourier": _fourier, "emb": _emb,
           "pmi": _pmi, "gap": _gap, "latent": _latent, "resid2": _resid2, "origx": _origx, "daew": _daew,
-          "valcat": _valcat, "snap": _snap, "snaporig": _snaporig, "radix": _radix}
-CAT_GROUPS = {"catcombo", "valcat"}  # 범주 열을 내는 그룹. 무한대 치환(replace)을 거치지 않는다
+          "valcat": _valcat, "valkey": _valkey, "snap": _snap, "snaporig": _snaporig, "radix": _radix}
+CAT_GROUPS = {"catcombo", "valcat", "valkey"}  # 범주 열을 내는 그룹. 무한대 치환(replace)을 거치지 않는다
 
 
 # ---------------------------------------------------------------- target encoding용 키

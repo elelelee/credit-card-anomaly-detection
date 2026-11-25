@@ -1,0 +1,22 @@
+exp_id: 334-cat-valcat
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 165-nested-es/032-cat-shallow(원본 24열, 깊이 4)에서 입력에 valcat 26열만 더한다 — 수치 13개의 정수부·소수부, 분위수 구간, 조합 키 2개를
+# 범주 열로(src/features.py _valcat). CatBoost는 범주 열을 ordered target statistics(CTR)로 바꾸고 트리를 키우면서 범주 조합의 CTR을
+# 스스로 만든다. 우리 값 단위 신호는 지금까지 fold 밖 target encoding 숫자(고정 평활)로만 트리에 들어갔다 — 같은 신호를 다른 추정량
+# (순열 기반 CTR + 자동 조합)으로 받는 멤버다. valcat 설명에는 "트리 모델에는 수준이 너무 많아 맞지 않는다"고 적혀 있는데, 그건
+# 범주를 코드·원-핫으로 받는 트리 얘기이고 CatBoost CTR로는 재지 않았다
+es_holdout: 0.1
+test_refit: true
+data: train
+features: [raw, valcat]
+seeds: [42]
+model:
+  type: cat
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    iterations: 10000
+    learning_rate: 0.08
+    depth: 4
+    l2_leaf_reg: 3.0

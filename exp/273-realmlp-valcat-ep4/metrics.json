@@ -1,0 +1,56 @@
+{
+  "exp_id": "273-realmlp-valcat-ep4",
+  "oof_auc": 0.94953,
+  "fold_auc": [
+    0.94904,
+    0.95025,
+    0.95502,
+    0.94957,
+    0.94436
+  ],
+  "fold_std": 0.00339,
+  "minutes": 17.08,
+  "iters": [
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94953,
+      "minutes": 17.08
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94767,
+      0.95318,
+      0.95351,
+      0.94534,
+      0.94597
+    ]
+  },
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 18.72,
+    "test_spearman_vs_ref": 0.99818
+  }
+}

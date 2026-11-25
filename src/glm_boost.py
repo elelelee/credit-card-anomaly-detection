@@ -27,6 +27,10 @@ target encoding: m-추정(평활 smooth, 기본 20). 바깥 fold의 학습 행�
 멤버(config members):
 - glm: [logit(TE) 표준화 (조합 키·gen 포함), bool 6, 범주 원-핫] → LR(C, newton-cholesky, 수렴). 학습 행 전체로 맞춘다
 - glm_cnt: glm + 키마다 train+test 값 빈도의 log(표준화)
+- glm_oh: glm_cnt의 설계 행렬 + 그 fold가 쓰는 모든 키의 수준별 원-핫(학습 행에 oh.min_count번 이상 나온 수준만). 수준 효과를 키마다 따로
+  센 사기율(TE)로만 받지 않고 한 모형 안에서 함께 맞춘다(공개 쪽 joint GLM·glm-ohk의 방식). 원-핫 계수의 L2는 oh.C(기본 0.005),
+  나머지 열은 C 그대로. 설계 행렬이 넓어(수준 수십만 개) sklearn 대신 torch L-BFGS(전체 배치)로 푼다(glm_oh_fit)
+- boost_oh: glm_oh의 logit에서 시작하는 LightGBM(잎 4), 입력은 boost와 같다
 - boost / boost_c: glm / glm_cnt의 logit을 init_score로 둔 LightGBM(잎 4). 입력은 원본 30열(범주 코드, cents 포함) + TE 전부 + 키 빈도.
   nested 멈춤: 학습 행의 es_holdout(기본 0.1)을 사기 비율을 맞춰 떼고, 시작점 GLM도 나머지 행으로만 맞춘 것을 쓴다.
   멈춤 기준은 holdout logloss. 점수를 매기는 fold는 예측에만 쓴다
@@ -365,6 +369,63 @@ def glm_fit(Za, ya, Zo, C):
     return m.decision_function(sc.transform(Za)), [m.decision_function(sc.transform(Z)) for Z in Zo]
 
 
+def glm_oh_fit(D, jcols, rows_f, Xf, yf, others, C, oh):
+    """glm_oh: 표준화한 설계 행렬 Xf(glm_cnt와 같다) + 키 수준 원-핫의 로지스틱 회귀. others: [(행 번호, 설계 행렬), ...].
+    목적함수는 sklearn과 같은 꼴(½‖w‖²/C + Σ logloss)이고 원-핫 계수만 C 대신 oh.C를 쓴다. 절편은 규제하지 않는다.
+    학습 행에 min_count번 미만 나온 수준은 계수 0(0번 칸)으로 묶는다. 반환: (학습 행 logit, [others logit])."""
+    import torch
+
+    C_oh, min_count = float(oh.get("C", 0.005)), int(oh.get("min_count", 5))
+    dev = torch.device(oh.get("device", "cpu"))
+    off = np.concatenate([[0], np.cumsum(D.NCAT[jcols])]).astype(np.int64)
+    remap = np.zeros(off[-1] + 1, np.int32)  # 전역 수준 번호(+1) → 칸 번호. 0은 버리는 칸
+    n_slot = 1
+    for jj, j in enumerate(jcols):
+        cnt = np.bincount(D.KMAT[rows_f, j], minlength=D.NCAT[j])
+        ok = np.flatnonzero(cnt >= min_count)
+        remap[1 + off[jj] + ok] = np.arange(n_slot, n_slot + len(ok))
+        n_slot += len(ok)
+
+    def index(rows):
+        return torch.as_tensor(np.column_stack([remap[1 + off[jj] + D.KMAT[rows, j]] for jj, j in enumerate(jcols)]), device=dev)
+
+    sc = StandardScaler().fit(Xf)
+    dense = lambda X: torch.as_tensor(sc.transform(X).astype(np.float32), device=dev)  # noqa: E731
+    Xd, I = dense(Xf), index(rows_f)
+    y = torch.as_tensor(yf.astype(np.float32), device=dev)
+    n = len(yf)
+    wd = torch.zeros(Xd.shape[1], device=dev, requires_grad=True)
+    wo = torch.zeros(n_slot, device=dev, requires_grad=True)
+    b = torch.full((1,), float(np.log(yf.mean() / (1 - yf.mean()))), device=dev, requires_grad=True)
+    live = torch.ones(n_slot, device=dev)
+    live[0] = 0.0
+
+    def margin(Xd_, I_):
+        z = Xd_ @ wd + b
+        w = wo * live
+        for jj in range(I_.shape[1]):
+            z = z + w[I_[:, jj].long()]
+        return z
+
+    opt = torch.optim.LBFGS([wd, wo, b], lr=1, max_iter=int(oh.get("max_iter", 300)), history_size=20,
+                            tolerance_grad=1e-8, tolerance_change=1e-11, line_search_fn="strong_wolfe")
+
+    def closure():
+        opt.zero_grad()
+        loss = (torch.nn.functional.binary_cross_entropy_with_logits(margin(Xd, I), y, reduction="sum")
+                + 0.5 * (wd * wd).sum() / C + 0.5 * (wo * wo * live).sum() / C_oh) / n
+        loss.backward()
+        return loss
+
+    opt.step(closure)
+    with torch.no_grad():
+        zf = margin(Xd, I).cpu().numpy().astype(np.float64)
+        zo = [margin(dense(X), index(r)).cpu().numpy().astype(np.float64) for r, X in others]
+        nz = int((wo.abs() > 1e-4).sum())
+    print(f"    glm_oh: 원-핫 칸 {n_slot - 1} (|계수| > 1e-4 {nz}) · L-BFGS {opt.state[opt._params[0]]['n_iter']}회", flush=True)
+    return zf, zo
+
+
 def design(D, E, G, rows, with_cnt, logc):
     """GLM 설계 행렬: logit(TE)·logit(gen) + bool·원-핫 (+ 표준화하지 않은 log 빈도 — glm_fit이 함께 표준화한다)."""
     parts = [lgt(E), lgt(G), D.BASE[rows]]
@@ -425,6 +486,9 @@ def raw_margin(model, X, it):
     # base_margin 0을 줘야 base_score가 더해지지 않는다(학습 때 base_margin을 줬으므로 base_score는 쓰이지 않았다).
     # 2026-11-22 첫 257 실행은 이것 없이 예측해 모든 행에 base_score(약 −4.07)가 한 번 더 더해졌다(AUC 같음, logloss 0.087)
     return model.get_booster().predict(xgb.DMatrix(X, base_margin=np.zeros(len(X))), output_margin=True, iteration_range=(0, it))
+
+
+GLMS = {"glm": False, "glm_cnt": True, "glm_oh": True}  # GLM 멤버 → 설계 행렬에 키 빈도 log를 넣는지
 
 
 CAT = dict(learning_rate=0.05, depth=4, l2_leaf_reg=3.0, boost_from_average=False, task_type="GPU")  # 227에서 가장 나은 설정
@@ -598,11 +662,14 @@ def run_full_fit(cfg, exp_dir, D, members, smooth, smooth_tree, C, hold, bp, SPE
         Ea, (Et,) = te_fold(D, a, [test], jcols, smooth, seed=si)
         Ga, (Gt,) = gen_fold(D, a, [test], seed=si)
         z = {}
-        for gname, with_cnt in (("glm", False), ("glm_cnt", True)):
+        for gname, with_cnt in GLMS.items():
             if gname not in members and gname not in starts.values():
                 continue
             Xa = design(D, Ea, Ga, a, with_cnt, logc_glm)
-            za, (zt,) = glm_fit(Xa, y, [design(D, Et, Gt, test, with_cnt, logc_glm)], C)
+            if gname == "glm_oh":
+                za, (zt,) = glm_oh_fit(D, jcols, a, Xa, y, [(test, design(D, Et, Gt, test, True, logc_glm))], C, dict(cfg.get("oh") or {}))
+            else:
+                za, (zt,) = glm_fit(Xa, y, [design(D, Et, Gt, test, with_cnt, logc_glm)], C)
             del Xa
             z[gname] = (za, zt)
             if gname in members:
@@ -688,15 +755,17 @@ def main(config_path):
     oof_seed = {m: np.zeros((S, ntr)) for m in members}
     pred = {m: np.zeros(nte) for m in members}
     info = {m: {"fold_auc": [], "iters": [], "glm_start_auc": []} for m in members}
-    fold_curves = {m: [] for m in members if m in ("boost", "boost_c", "boost_raw", "boost_xgb", "lgb_te", "mlp", "mlp_c", "boost_cat")}
+    fold_curves = {m: [] for m in members if m in ("boost", "boost_c", "boost_raw", "boost_xgb", "lgb_te", "mlp", "mlp_c", "boost_cat", "boost_oh")}
     joint_log = []
     sig = lambda z: 1 / (1 + np.exp(-z))  # noqa: E731
     # 트리 멤버: 이름 → (시작점 GLM 또는 None, 입력 보기, 라이브러리)
     SPEC = {"boost": ("glm", "joint", "lgb"), "boost_c": ("glm_cnt", "joint", "lgb"), "boost_raw": ("glm_cnt", "raw", "lgb"),
             "boost_xgb": ("glm", "joint", "xgb"), "lgb_te": (None, "base", "lgb"),
-            "mlp": ("glm", "nn", "mlp"), "mlp_c": ("glm_cnt", "nn", "mlp"), "boost_cat": ("glm", "joint", "cat")}
+            "mlp": ("glm", "nn", "mlp"), "mlp_c": ("glm_cnt", "nn", "mlp"), "boost_cat": ("glm", "joint", "cat"),
+            "boost_oh": ("glm_oh", "joint", "lgb")}
     boosters = [m for m in members if m in SPEC]
     starts = {m: SPEC[m][0] for m in boosters}
+    oh_cfg = dict(cfg.get("oh") or {})  # glm_oh: {C: 원-핫 계수의 L2, min_count: 수준을 남길 최소 학습 행 수, device: cpu|cuda}
     sel_cfg = cfg.get("te_keys_select")
     if sel_cfg:
         if not D.base_names or not any(n.startswith("o_") for n in D.base_names):
@@ -726,12 +795,16 @@ def main(config_path):
                       f"{list(picked)[:10]}", flush=True)
             refit = bool(cfg.get("refit", False))
             full_z = {}  # 학습 행 전체로 맞춘 GLM의 (학습 행, 검증, test) logit — GLM 멤버와 refit 부스팅의 시작점
-            need_full = {g for g in ("glm", "glm_cnt") if g in members or (refit and g in starts.values())}
-            for gname, with_cnt in (("glm", False), ("glm_cnt", True)):
+            need_full = {g for g in GLMS if g in members or (refit and g in starts.values())}
+            for gname, with_cnt in GLMS.items():
                 if gname not in need_full:
                     continue
                 Xa = design(D, Ea, Ga, a, with_cnt, logc_glm)
-                za, (zb, zt) = glm_fit(Xa, y[a], [design(D, Eb, Gb, b, with_cnt, logc_glm), design(D, Et, Gt, test, with_cnt, logc_glm)], C)
+                if gname == "glm_oh":
+                    za, (zb, zt) = glm_oh_fit(D, jcols, a, Xa, y[a], [(b, design(D, Eb, Gb, b, True, logc_glm)),
+                                                                     (test, design(D, Et, Gt, test, True, logc_glm))], C, oh_cfg)
+                else:
+                    za, (zb, zt) = glm_fit(Xa, y[a], [design(D, Eb, Gb, b, with_cnt, logc_glm), design(D, Et, Gt, test, with_cnt, logc_glm)], C)
                 del Xa
                 full_z[gname] = (za, zb, zt)
                 if gname not in members:
@@ -745,12 +818,17 @@ def main(config_path):
                 pos_f, pos_h = next(StratifiedKFold(int(round(1 / hold)), shuffle=True, random_state=100 + k + 1000 * si)
                                     .split(np.zeros(len(a)), y[a]))
                 fz = {}
-                for gname, with_cnt in (("glm", False), ("glm_cnt", True)):
+                for gname, with_cnt in GLMS.items():
                     if gname not in starts.values():
                         continue
                     Xa = design(D, Ea, Ga, a, with_cnt, logc_glm)
-                    zf, (zh, zb, zt) = glm_fit(Xa[pos_f], y[a][pos_f], [Xa[pos_h], design(D, Eb, Gb, b, with_cnt, logc_glm),
-                                                                           design(D, Et, Gt, test, with_cnt, logc_glm)], C)
+                    if gname == "glm_oh":
+                        zf, (zh, zb, zt) = glm_oh_fit(D, jcols, a[pos_f], Xa[pos_f], y[a][pos_f],
+                                                      [(a[pos_h], Xa[pos_h]), (b, design(D, Eb, Gb, b, True, logc_glm)),
+                                                       (test, design(D, Et, Gt, test, True, logc_glm))], C, oh_cfg)
+                    else:
+                        zf, (zh, zb, zt) = glm_fit(Xa[pos_f], y[a][pos_f], [Xa[pos_h], design(D, Eb, Gb, b, with_cnt, logc_glm),
+                                                                               design(D, Et, Gt, test, with_cnt, logc_glm)], C)
                     fz[gname] = (zf, zh, zb, zt)
                     del Xa
                 if smooth_tree != smooth:  # 시작점 GLM은 smooth로 다 맞췄다. 트리·MLP 입력의 TE만 smooth_tree로 다시 (같은 안쪽 분할 seed)

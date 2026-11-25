@@ -1,0 +1,30 @@
+exp_id: 335-svm-rbf-numparts
+pipeline: 02-linear
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+# 111-svm-rbf-te(329 스택의 멤버 8개 중 하나)에서 target encoding 키에 numparts 34개(연속형 6개의 정수부·앞자리·자릿수 개수 등, 193)만 더한다.
+# 198에서 target encoding 멤버 9개에 같은 키를 넣었을 때 8개가 단독으로 올랐는데 SVM·KNN은 그 9개에 없었다.
+# 새 키 열은 198과 같은 규칙(193 중요도 표에서 난수 열보다 gain이 큰 te 열 중 numparts 접미사)으로 고른다. 모델 설정은 111과 같다
+features: [raw]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+  groups: [te]
+  always: []
+  also:
+  - from: exp/193-xgb-te-numparts/importance.csv
+    groups: [te]
+    regex: "_(int|tens|lead|lead2|ndig|t1)$"
+test_refit: true
+seeds: [42]
+model:
+  type: svm_rbf
+  params:
+    n_features: 2048
+    C: 1.0
+    max_iter: 500
+    cat_weight: 0.5
+    onehot_max_unique: 30

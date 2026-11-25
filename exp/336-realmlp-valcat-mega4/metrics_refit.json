@@ -1,0 +1,57 @@
+{
+  "exp_id": "336-realmlp-valcat-mega4",
+  "full_fit_ref": "336-realmlp-valcat-mega4",
+  "oof_copied_from": "336-realmlp-valcat-mega4",
+  "oof_auc": 0.94328,
+  "mode": "holdout",
+  "iters": [
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 23.89,
+  "test_spearman_vs_ref": 0.9923,
+  "test_logit_quantiles": {
+    "full": [
+      -11.041,
+      -9.157,
+      -6.642,
+      -3.885,
+      -0.408,
+      3.707
+    ],
+    "ref_fold_avg": [
+      -10.822,
+      -9.155,
+      -6.753,
+      -3.922,
+      -0.396,
+      3.641
+    ],
+    "oof": [
+      -11.109,
+      -9.287,
+      -6.851,
+      -3.943,
+      -0.388,
+      3.756
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

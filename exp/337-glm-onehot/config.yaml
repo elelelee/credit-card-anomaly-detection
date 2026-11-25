@@ -1,0 +1,14 @@
+exp_id: 337-glm-onehot
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 252·256의 glm_cnt(logit(TE) + 키 빈도 + bool·원-핫 범주의 LR)에 그 fold가 쓰는 모든 키(값·자릿수·GPT-2 토큰 키 84개 + 고른 조합 키)의
+# 수준별 원-핫을 더한 판 glm_oh. 수준 효과를 키마다 따로 센 사기율로만 받지 않고 한 모형에서 함께 맞춘다(공개 joint GLM·glm-ohk 방식).
+# 333의 선별에서 공개 원-핫 GLM 11판이 모두 329 풀 옆에서 +0.00004~+0.00005(5/5)였다. 같은 실행의 glm_cnt가 대조다(seed 0 하나)
+es_holdout: 0.1
+test_refit: true
+members: [glm_cnt, glm_oh]
+seeds: [0]
+smooth: 20
+C: 0.3
+oh: {C: 0.005, min_count: 5, device: cpu}
+n_jobs: 8

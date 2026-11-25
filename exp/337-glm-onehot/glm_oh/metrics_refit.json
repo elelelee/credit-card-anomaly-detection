@@ -1,0 +1,43 @@
+{
+  "exp_id": "337-glm-onehot/glm_oh",
+  "full_fit_ref": "337-glm-onehot/glm_oh",
+  "oof_auc": 0.95064,
+  "oof_copied_from": "337-glm-onehot/glm_oh",
+  "trees": null,
+  "test_spearman_vs_ref": 0.99913,
+  "test_logit_quantiles": {
+    "full": [
+      -12.437,
+      -9.561,
+      -6.608,
+      -3.779,
+      -0.464,
+      3.397
+    ],
+    "ref_fold_avg": [
+      -12.222,
+      -9.483,
+      -6.589,
+      -3.775,
+      -0.481,
+      3.344
+    ],
+    "oof": [
+      -12.279,
+      -9.501,
+      -6.603,
+      -3.758,
+      -0.48,
+      3.307
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  },
+  "minutes": 14.6
+}

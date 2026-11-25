@@ -6,6 +6,7 @@ folds: folds.csv v1 (StratifiedKFold 5, seed 42)
 # 단독은 낮아지고 블렌드 몫은 커졌다고 적었다. 271에서 그 공개 예측이 262 풀의 L1 메타에 +0.00012(4/5)를 더했다.
 # 바꾼 것이 둘(epoch 수, 마지막 epoch)이라 192와의 차이는 둘을 합친 것이다
 es_holdout: 0.1
+test_refit: true   # 2026-11-25 규칙: fold 학습 뒤 train 전체 refit(4 epoch 고정, seed 5개 평균)으로 test 예측
 data: train
 features: [raw, valcat]
 seeds: [42]

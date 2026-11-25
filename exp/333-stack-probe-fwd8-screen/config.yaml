@@ -1,0 +1,38 @@
+exp_id: 333-stack-probe-fwd8-screen
+pipeline: 01-gbdt
+# 진단: 작업 머리 329(멤버 8개)에 무엇이 더해지는지 본다. 두 단계다.
+# (1) screen.csv — exp/ 아래 1단계 예측 579개(우리 것 + 공개 209·196·238)를 하나씩 8개 멤버 logit 옆에 놓은 L2 LR(메타 입력 없음, fold 밖 맞춤)의
+#     fold 평균 AUC 차. 임시 스크립트로 계산했다(재학습·메타 재적합 없음, 40분)
+# (2) probe.jsonl — screen 상위와 이번 세션의 새 멤버를 329의 실제 메타 둘(l1c_rs0, nr — 자릿수·TE 메타 입력 포함)로 다시 잰다
+base: 329-stack-prune-fwd8
+meta: lr_pool_l1c
+n_jobs: 1
+runs:
+  - "base@l1c_rs0="
+  - "base@nr="
+  - "r273@l1c_rs0=+273-realmlp-valcat-ep4"
+  - "r273@nr=+273-realmlp-valcat-ep4"
+  - "pubmlp4@l1c_rs0=+238-public-mlp4/megrmlp-mlp4"
+  - "pubmlp4@nr=+238-public-mlp4/megrmlp-mlp4"
+  - "cat137@l1c_rs0=+165-nested-es/137-cat-fe-td"
+  - "cat137@nr=+165-nested-es/137-cat-fe-td"
+  - "r192@l1c_rs0=+192-realmlp-valcat-pub"
+  - "r192@nr=+192-realmlp-valcat-pub"
+  - "cat334@l1c_rs0=+334-cat-valcat"
+  - "cat334@nr=+334-cat-valcat"
+  - "r336@l1c_rs0=+336-realmlp-valcat-mega4"
+  - "r336@nr=+336-realmlp-valcat-mega4"
+  - "r336_r273@l1c_rs0=+336-realmlp-valcat-mega4,+273-realmlp-valcat-ep4"
+  - "r336_r273@nr=+336-realmlp-valcat-mega4,+273-realmlp-valcat-ep4"
+  - "r336_cat334@l1c_rs0=+336-realmlp-valcat-mega4,+334-cat-valcat"
+  - "r336_cat334@nr=+336-realmlp-valcat-mega4,+334-cat-valcat"
+  - "svm335@l1c_rs0=+335-svm-rbf-numparts"
+  - "svm335@nr=+335-svm-rbf-numparts"
+  - "svm335swap@l1c_rs0=-318-member-fullfit/111-svm-rbf-te,+335-svm-rbf-numparts"
+  - "svm335swap@nr=-318-member-fullfit/111-svm-rbf-te,+335-svm-rbf-numparts"
+  - "nosvm@l1c_rs0=-318-member-fullfit/111-svm-rbf-te"
+  - "nosvm@nr=-318-member-fullfit/111-svm-rbf-te"
+  - "glmoh@l1c_rs0=+337-glm-onehot/glm_oh"
+  - "glmoh@nr=+337-glm-onehot/glm_oh"
+  - "r336_r273_glmoh@l1c_rs0=+336-realmlp-valcat-mega4,+273-realmlp-valcat-ep4,+337-glm-onehot/glm_oh"
+  - "r336_r273_glmoh@nr=+336-realmlp-valcat-mega4,+273-realmlp-valcat-ep4,+337-glm-onehot/glm_oh"

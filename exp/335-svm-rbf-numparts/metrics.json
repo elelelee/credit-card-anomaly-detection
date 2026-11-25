@@ -1,0 +1,46 @@
+{
+  "exp_id": "335-svm-rbf-numparts",
+  "oof_auc": 0.92701,
+  "fold_auc": [
+    0.92055,
+    0.92918,
+    0.93742,
+    0.93335,
+    0.91459
+  ],
+  "fold_std": 0.00836,
+  "minutes": 7.1,
+  "iters": [
+    223,
+    200,
+    268,
+    177,
+    197
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.92701,
+      "minutes": 7.1
+    }
+  ],
+  "test_refit": {
+    "mode": "plain",
+    "iters": [
+      250,
+      229,
+      240,
+      222,
+      223
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 12.06,
+    "test_spearman_vs_ref": 0.83855
+  }
+}
