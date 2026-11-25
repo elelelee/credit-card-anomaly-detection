@@ -1,0 +1,41 @@
+exp_id: 340-realmlp-mega-ep6
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 336(megayak 설정 4 epoch·마지막 epoch)에서 epoch만 4 → 6. 192(3 epoch, best epoch) 0 → 273(4 epoch) +0.00004 → 336(더 과적합한 설정) +0.00009로
+# 과적합할수록 329 풀에 더하는 몫이 컸다(333). 더 길게 학습하면 몫이 더 커지는지 본다
+es_holdout: 0.1
+test_refit: true   # fold 학습 뒤 train 전체 refit(6 epoch 고정, seed 5개 평균)으로 test 예측
+data: train
+features: [raw, valcat]
+seeds: [42]
+model:
+  type: realmlp
+  params:
+    n_ens: 8
+    n_epochs: 6
+    batch_size: 288
+    use_early_stopping: false
+    use_best_epoch: false
+    val_metric_name: 1-auc_ovr
+    lr: 0.053
+    wd: 0.018
+    sq_mom: 0.988
+    lr_sched: flat_anneal
+    wd_sched: cos_log_15
+    first_layer_lr_factor: 0.25
+    embedding_size: 5
+    max_one_hot_cat_size: 16
+    hidden_sizes: [512, 256, 128]
+    act: silu
+    p_drop: 0.05
+    p_drop_sched: pow5
+    plr_hidden_1: 16
+    plr_hidden_2: 8
+    plr_act_name: gelu
+    plr_lr_factor: 0.1151
+    plr_sigma: 0.75
+    ls_eps: 0.01
+    ls_eps_sched: sqrt_cos
+    add_front_scale: false
+    bias_init_mode: neg-uniform-dynamic-2
+    tfms: [one_hot, median_center, robust_scale, smooth_clip, embedding, l2_normalize]

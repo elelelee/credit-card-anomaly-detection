@@ -1,0 +1,27 @@
+exp_id: 349-tabm-valcat
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 165-nested-es/055-tabm-base(원본 24열 TabM, holdout으로 best epoch)의 입력에 valcat 26열만 더한다 — 수치의 정수부·소수부를 범주 임베딩으로.
+# RealMLP에서는 이 입력(192)이 단독 best였다. 350(같은 입력을 고정 12 epoch로 넘치게 학습)의 대조이기도 하다
+es_holdout: 0.1
+test_refit: true
+data: train
+features: [raw, valcat]
+seeds: [42]
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: tabm
+    k: 32
+    hidden: [256, 256, 256]
+    d_num: 16
+    n_bins: 32
+    dropout: 0.1
+    emb_dim_max: 8
+    lr: 0.001
+    weight_decay: 0.0003
+    batch_size: 2048
+    max_epochs: 40
+    onehot_max_unique: 30

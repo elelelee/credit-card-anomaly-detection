@@ -1,0 +1,28 @@
+exp_id: 350-tabm-valcat-fixed12
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 349(TabM + valcat, holdout으로 best epoch)에서 멈춤을 없애고 12 epoch 고정·마지막 epoch로 (params.fixed_epochs). 넘치게 학습한 값 임베딩 신경망이 329 풀에 몫을 낸 것(336·339, RealMLP)을
+# 다른 구조(TabM)로 옮긴다. 12는 TabM의 평소 best epoch(5~10)보다 조금 긴 값으로 잡았다 — 고른 근거는 그것뿐이다
+es_holdout: 0.1
+test_refit: true
+data: train
+features: [raw, valcat]
+seeds: [42]
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: tabm
+    k: 32
+    hidden: [256, 256, 256]
+    d_num: 16
+    n_bins: 32
+    dropout: 0.1
+    emb_dim_max: 8
+    lr: 0.001
+    weight_decay: 0.0003
+    batch_size: 2048
+    max_epochs: 40
+    fixed_epochs: 12   # 검증 셋으로 고르지 않고 12 epoch를 다 돈 마지막 가중치 (src/nn.py)
+    onehot_max_unique: 30

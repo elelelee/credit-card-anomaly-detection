@@ -49,3 +49,7 @@ runs:
   - "r339avg@nr=+339-realmlp-mega4-seeds"
   - "r339avg_r273@l1c_rs0=+339-realmlp-mega4-seeds,+273-realmlp-valcat-ep4"
   - "r339avg_r273@nr=+339-realmlp-mega4-seeds,+273-realmlp-valcat-ep4"
+  - "t350@l1c_rs0=+350-tabm-valcat-fixed12"
+  - "t350@nr=+350-tabm-valcat-fixed12"
+  - "r351@l1c_rs0=+351-realmlp-mega2-valkey"
+  - "r351@nr=+351-realmlp-mega2-valkey"

@@ -1,0 +1,56 @@
+{
+  "exp_id": "350-tabm-valcat-fixed12",
+  "oof_auc": 0.94351,
+  "fold_auc": [
+    0.94475,
+    0.94652,
+    0.9515,
+    0.94527,
+    0.93966
+  ],
+  "fold_std": 0.00379,
+  "minutes": 9.65,
+  "iters": [
+    12,
+    12,
+    12,
+    12,
+    12
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94351,
+      "minutes": 9.65
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94367,
+      0.94985,
+      0.94707,
+      0.93954,
+      0.94047
+    ]
+  },
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      12,
+      12,
+      12,
+      12,
+      12
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 12.6,
+    "test_spearman_vs_ref": 0.98044
+  }
+}
