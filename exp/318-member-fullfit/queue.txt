@@ -229,3 +229,37 @@
 [q11] exp/322-stack-210-refit-test/run.log end 19:36 rc=1
 [q11] 322-stack-210-refit-test failed
 [q12] exp/322-stack-210-refit-test/run.log start 19:39 winpid 15456 avail 8411MB
+[q12] stop 344MB at 19:46 - exp/322-stack-210-refit-test/run.log
+성공: PID 15456인 프로세스(PID 8132인 자식 프로세스)가 종료되었습니다.
+[q12] exp/322-stack-210-refit-test/run.log end 19:46 rc=1
+[q12] exp/322-stack-210-refit-test/run.log start 19:46 winpid 14116 avail 9728MB
+[q12] stop 204MB at 19:49 - exp/322-stack-210-refit-test/run.log
+성공: PID 12972인 프로세스(PID 14116인 자식 프로세스)가 종료되었습니다.
+성공: PID 14116인 프로세스(PID 28048인 자식 프로세스)가 종료되었습니다.
+[q12] exp/322-stack-210-refit-test/run.log end 19:49 rc=1
+[q12] exp/322-stack-210-refit-test/run.log start 19:49 winpid 29880 avail 9792MB
+[q12] stop 120MB at 19:51 - exp/322-stack-210-refit-test/run.log
+성공: PID 32392인 프로세스(PID 29880인 자식 프로세스)가 종료되었습니다.
+성공: PID 29880인 프로세스(PID 28048인 자식 프로세스)가 종료되었습니다.
+[q12] exp/322-stack-210-refit-test/run.log end 19:51 rc=1
+[q12] exp/322-stack-210-refit-test/run.log start 19:51 winpid 39756 avail 9915MB
+[q12] stop 0MB at 19:53 - exp/322-stack-210-refit-test/run.log
+성공: PID 25352인 프로세스(PID 39756인 자식 프로세스)가 종료되었습니다.
+성공: PID 39756인 프로세스(PID 28048인 자식 프로세스)가 종료되었습니다.
+[q12] exp/322-stack-210-refit-test/run.log end 19:53 rc=1
+[q12] exp/322-stack-210-refit-test/run.log start 19:53 winpid 3464 avail 10102MB
+[q12] stop 4MB at 19:55 - exp/322-stack-210-refit-test/run.log
+성공: PID 23944인 프로세스(PID 3464인 자식 프로세스)가 종료되었습니다.
+성공: PID 3464인 프로세스(PID 28048인 자식 프로세스)가 종료되었습니다.
+[q12] exp/322-stack-210-refit-test/run.log end 19:55 rc=1
+[q12] exp/322-stack-210-refit-test/run.log start 19:55 winpid 16948 avail 10138MB
+[q12] stop 59MB at 19:56 - exp/322-stack-210-refit-test/run.log
+성공: PID 8388인 프로세스(PID 16948인 자식 프로세스)가 종료되었습니다.
+성공: PID 16948인 프로세스(PID 28048인 자식 프로세스)가 종료되었습니다.
+[q12] exp/322-stack-210-refit-test/run.log end 19:56 rc=1
+[q12] 322-stack-210-refit-test failed 19:56
+[q13] 322-stack-210-refit-test start 21:42 winpid 12516 avail 6992MB commit 45%
+[q13] 322-stack-210-refit-test end 21:59 rc=0
+[q13] 323-zone-risk-322 start 21:59 winpid 7684 avail 8323MB commit 45%
+[q13] 323-zone-risk-322 end 21:59 rc=0
+[q13] all done 21:59
