@@ -33,5 +33,24 @@
       0.92233,
       0.92677
     ]
+  },
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      6,
+      6,
+      6,
+      6,
+      6
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 42.8,
+    "test_spearman_vs_ref": 0.973
   }
 }
