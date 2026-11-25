@@ -1,0 +1,8 @@
+exp_id: 331-zone-risk-330
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 326과 같은 사기 0건 구간 후처리를 330(멤버 8개 스택 329 + 공개 스택 둘)에 붙인다. 326과 짝 비교용, 제출하지 않음
+base: 330-stack-fwd8-public-stacks
+zones:
+- col: merchant_risk_score
+  side: low

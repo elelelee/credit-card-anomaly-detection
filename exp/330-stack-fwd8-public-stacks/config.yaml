@@ -1,0 +1,10 @@
+exp_id: 330-stack-fwd8-public-stacks
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 325와 같은 3단계(nested logit 가중 평균)에서 우리 스택 320(멤버 75개)을 멤버 8개로 줄인 329로 바꿈.
+# 사용자 질문(2026-11-25): 멤버를 줄이면 326 블렌드도 달라지는가
+method: weight_logit
+members:
+- 329-stack-prune-fwd8
+- 324-public-stacks/gpj-wide-lm-stack
+- 324-public-stacks/davut-wall-all

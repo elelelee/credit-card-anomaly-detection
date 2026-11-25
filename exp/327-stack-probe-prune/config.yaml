@@ -1,0 +1,24 @@
+exp_id: 327-stack-probe-prune
+pipeline: 01-gbdt
+# 진단: 1단계 멤버를 줄이면 나아지는가 (사용자 질문 2026-11-25 "1단계 멤버가 너무 많은 거 같은데 좀 줄일 필요가 있을까").
+# 274·320의 멤버 풀(우리 71개 + 공개 LM 넷)에서 줄이는 규칙 넷을 메타 하나로 잰다. 고르는 일은 바깥 fold마다 학습 fold
+# 안에서만 한다(src/prune_probe.py). base 두 줄은 316의 base@nr(0.95143)·base@l1c_rs0(0.95182)와 같은 계산이어야 한다(확인용)
+base: 320-stack-274-refit-test
+meta: lr_pool_l1c
+runs:
+  - "base@nr=all"
+  - "top10@nr=topk:10"
+  - "top20@nr=topk:20"
+  - "top40@nr=topk:40"
+  - "clus995@nr=clus:0.995"
+  - "clus99@nr=clus:0.99"
+  - "clus98@nr=clus:0.98"
+  - "l1sel003@nr=l1sel:0.003"
+  - "l1sel01@nr=l1sel:0.01"
+  - "fwd30@nr=fwd:30"
+  - "base@l1c_rs0=all"
+  - "top20@l1c_rs0=topk:20"
+  - "top40@l1c_rs0=topk:40"
+  - "clus99@l1c_rs0=clus:0.99"
+  - "clus98@l1c_rs0=clus:0.98"
+  - "fwd30@l1c_rs0=fwd:30"
