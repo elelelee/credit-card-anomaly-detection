@@ -1,0 +1,15 @@
+exp_id: 353-stack-probe-75-mlp4
+pipeline: 01-gbdt
+# 진단: 넘치게 학습한 RealMLP(339, 273과 함께)가 329의 8개 풀에서 낸 몫(333: 두 메타 +0.00010~+0.00011)이 75개 풀(320 = 274의 refit test 판)에서도 남는지.
+# 329 항목의 주의 — 8개 풀에서는 75개 풀에서 다른 멤버(192·180·134 등 신경망)가 대신하던 몫이 새 멤버의 몫처럼 보일 수 있다 — 를 직접 잰다.
+# 같은 방식의 공개판(238 mlp4)은 274 풀에서 두 메타 모두 +0.00009였다(276)
+base: 320-stack-274-refit-test
+meta: lr_pool_l1c
+n_jobs: 1
+runs:
+  - "base@nr="
+  - "r339@nr=+339-realmlp-mega4-seeds"
+  - "r339_r273@nr=+339-realmlp-mega4-seeds,+273-realmlp-valcat-ep4"
+  - "base@l1c_rs0="
+  - "r339@l1c_rs0=+339-realmlp-mega4-seeds"
+  - "r339_r273@l1c_rs0=+339-realmlp-mega4-seeds,+273-realmlp-valcat-ep4"

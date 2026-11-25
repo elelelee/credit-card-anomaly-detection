@@ -1,0 +1,60 @@
+{
+  "exp_id": "353-stack-probe-75-mlp4",
+  "base": "320-stack-274-refit-test",
+  "runs": {
+    "base@nr": {
+      "oof_auc": 0.95143
+    },
+    "r339@nr": {
+      "oof_auc": 0.95155,
+      "vs_base": 0.00011,
+      "vs_base_fold": [
+        0.00031,
+        0.0001,
+        9e-05,
+        2e-05,
+        5e-05
+      ],
+      "vs_base_up": 5
+    },
+    "r339_r273@nr": {
+      "oof_auc": 0.9515,
+      "vs_base": 7e-05,
+      "vs_base_fold": [
+        0.00029,
+        6e-05,
+        7e-05,
+        -2e-05,
+        1e-05
+      ],
+      "vs_base_up": 4
+    },
+    "base@l1c_rs0": {
+      "oof_auc": 0.95182
+    },
+    "r339@l1c_rs0": {
+      "oof_auc": 0.95191,
+      "vs_base": 9e-05,
+      "vs_base_fold": [
+        0.0002,
+        0.00013,
+        0.00011,
+        6e-05,
+        -1e-05
+      ],
+      "vs_base_up": 4
+    },
+    "r339_r273@l1c_rs0": {
+      "oof_auc": 0.95193,
+      "vs_base": 0.00011,
+      "vs_base_fold": [
+        0.00021,
+        0.00016,
+        0.00011,
+        8e-05,
+        -2e-05
+      ],
+      "vs_base_up": 4
+    }
+  }
+}
