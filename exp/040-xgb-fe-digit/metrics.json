@@ -1,0 +1,36 @@
+{
+  "exp_id": "040-xgb-fe-digit",
+  "oof_auc": 0.94759,
+  "fold_auc": [
+    0.94627,
+    0.94919,
+    0.95227,
+    0.94749,
+    0.94288
+  ],
+  "fold_std": 0.00311,
+  "minutes": 1.72,
+  "iters": [
+    1216,
+    1346,
+    1249,
+    1551,
+    1149
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94759,
+      "minutes": 1.72
+    }
+  ],
+  "n_features": 28,
+  "group_gain_share": {
+    "raw": 0.98488,
+    "digit": 0.01512
+  },
+  "group_n_features": {
+    "digit": 4,
+    "raw": 24
+  }
+}

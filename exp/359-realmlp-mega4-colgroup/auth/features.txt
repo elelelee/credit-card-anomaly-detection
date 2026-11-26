@@ -1,0 +1,11 @@
+cvv_retry_count
+prior_disputes
+auth_method
+is_foreign_transaction
+is_new_merchant
+used_vpn
+ip_country_mismatch
+billing_shipping_mismatch
+is_ai_generated_scam_attempt
+vc_int_cvv
+vc_int_disp

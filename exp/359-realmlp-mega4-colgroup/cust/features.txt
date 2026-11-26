@@ -1,0 +1,14 @@
+distance_from_home_km
+card_age_months
+customer_age
+time_of_day_hour
+day_of_week
+card_type
+device_type
+vc_int_dist
+vc_int_age
+vc_int_cardage
+vc_int_hour
+vc_int_dow
+vc_dec_dist
+vn_dec_dist

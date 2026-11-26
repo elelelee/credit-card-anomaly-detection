@@ -1,0 +1,56 @@
+{
+  "exp_id": "159-xgb-fe-prune",
+  "oof_auc": 0.94898,
+  "fold_auc": [
+    0.94771,
+    0.94993,
+    0.95368,
+    0.9488,
+    0.94499
+  ],
+  "fold_std": 0.00285,
+  "minutes": 1.9,
+  "iters": [
+    636,
+    684,
+    716,
+    710,
+    671
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94898,
+      "minutes": 1.9
+    }
+  ],
+  "n_features": 122,
+  "group_gain_share": {
+    "te": 0.65133,
+    "count": 0.10679,
+    "unsup": 0.10377,
+    "flag": 0.04829,
+    "raw": 0.02178,
+    "resid": 0.01911,
+    "grpstat": 0.01614,
+    "ratio": 0.01035,
+    "rowstat": 0.00731,
+    "arith": 0.0072,
+    "freq": 0.0061,
+    "digit_all": 0.00183
+  },
+  "group_n_features": {
+    "arith": 3,
+    "count": 4,
+    "digit_all": 2,
+    "flag": 2,
+    "freq": 4,
+    "grpstat": 7,
+    "ratio": 2,
+    "raw": 24,
+    "resid": 4,
+    "rowstat": 4,
+    "te": 59,
+    "unsup": 7
+  }
+}

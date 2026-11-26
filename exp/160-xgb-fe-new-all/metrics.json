@@ -1,0 +1,82 @@
+{
+  "exp_id": "160-xgb-fe-new-all",
+  "oof_auc": 0.94853,
+  "fold_auc": [
+    0.94769,
+    0.94942,
+    0.95338,
+    0.94855,
+    0.94386
+  ],
+  "fold_std": 0.00306,
+  "minutes": 10.87,
+  "iters": [
+    744,
+    789,
+    707,
+    670,
+    670
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94853,
+      "minutes": 10.87
+    }
+  ],
+  "n_features": 777,
+  "group_gain_share": {
+    "cknn": 0.43581,
+    "te": 0.19749,
+    "te_row": 0.15673,
+    "resid2": 0.05909,
+    "pmi": 0.02675,
+    "count": 0.01753,
+    "te_z": 0.01625,
+    "unsup": 0.01284,
+    "te_ms": 0.01246,
+    "resid": 0.01118,
+    "grpstat": 0.00849,
+    "raw": 0.00749,
+    "arith": 0.00693,
+    "gap": 0.00617,
+    "rowstat": 0.00593,
+    "ratio": 0.00361,
+    "digitx": 0.00333,
+    "digit_all": 0.00292,
+    "latent": 0.0023,
+    "origx": 0.00182,
+    "noise": 0.00163,
+    "freq": 0.00137,
+    "flag": 0.00103,
+    "cyc": 0.00072,
+    "digit": 0.00014
+  },
+  "group_n_features": {
+    "arith": 51,
+    "cknn": 18,
+    "count": 55,
+    "cyc": 9,
+    "digit": 4,
+    "digit_all": 26,
+    "digitx": 37,
+    "flag": 13,
+    "freq": 6,
+    "gap": 36,
+    "grpstat": 32,
+    "latent": 9,
+    "noise": 5,
+    "origx": 19,
+    "pmi": 50,
+    "ratio": 7,
+    "raw": 24,
+    "resid": 12,
+    "resid2": 29,
+    "rowstat": 42,
+    "te": 146,
+    "te_ms": 50,
+    "te_row": 23,
+    "te_z": 52,
+    "unsup": 22
+  }
+}

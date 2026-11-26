@@ -1,0 +1,44 @@
+{
+  "exp_id": "165-nested-es/015-xgb-esll",
+  "oof_auc": 0.9458,
+  "fold_auc": [
+    0.94391,
+    0.94792,
+    0.9505,
+    0.94605,
+    0.94095
+  ],
+  "fold_std": 0.00328,
+  "minutes": 0.61,
+  "iters": [
+    374,
+    465,
+    391,
+    342,
+    401
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.9458,
+      "minutes": 0.61
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94557,
+      0.94996,
+      0.94905,
+      0.94306,
+      0.94138
+    ]
+  },
+  "n_features": 24,
+  "group_gain_share": {
+    "raw": 1.0
+  },
+  "group_n_features": {
+    "raw": 24
+  }
+}

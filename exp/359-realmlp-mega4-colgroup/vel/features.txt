@@ -1,0 +1,12 @@
+hours_since_last_txn
+txn_count_last_24h
+velocity_score
+vc_int_hrs
+vc_int_vel
+vc_int_txn
+vc_dec_hrs
+vn_dec_hrs
+vc_dec_vel
+vn_dec_vel
+vc_q500_hrs
+vc_q1000_hrs

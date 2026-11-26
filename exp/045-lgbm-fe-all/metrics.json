@@ -1,0 +1,66 @@
+{
+  "exp_id": "045-lgbm-fe-all",
+  "oof_auc": 0.94833,
+  "fold_auc": [
+    0.94623,
+    0.9491,
+    0.95381,
+    0.94868,
+    0.94411
+  ],
+  "fold_std": 0.00325,
+  "minutes": 11.29,
+  "iters": [
+    777,
+    741,
+    973,
+    989,
+    816
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94833,
+      "minutes": 11.29
+    }
+  ],
+  "n_features": 545,
+  "group_gain_share": {
+    "orig": 0.61034,
+    "te": 0.24045,
+    "count": 0.02655,
+    "unsup": 0.02282,
+    "raw": 0.01495,
+    "arith": 0.01394,
+    "flag": 0.01392,
+    "resid": 0.01302,
+    "grpstat": 0.01194,
+    "rowstat": 0.01003,
+    "ratio": 0.00481,
+    "digit_all": 0.00467,
+    "digitx": 0.00446,
+    "freq": 0.00393,
+    "noise": 0.00234,
+    "cyc": 0.00158,
+    "digit": 0.00024
+  },
+  "group_n_features": {
+    "arith": 51,
+    "count": 55,
+    "cyc": 9,
+    "digit": 4,
+    "digit_all": 26,
+    "digitx": 37,
+    "flag": 13,
+    "freq": 6,
+    "grpstat": 32,
+    "noise": 5,
+    "orig": 54,
+    "ratio": 7,
+    "raw": 24,
+    "resid": 12,
+    "rowstat": 42,
+    "te": 146,
+    "unsup": 22
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "exp_id": "156-xgb-te-msmooth",
+  "oof_auc": 0.94883,
+  "fold_auc": [
+    0.94797,
+    0.94951,
+    0.95404,
+    0.94859,
+    0.94434
+  ],
+  "fold_std": 0.00312,
+  "minutes": 3.7,
+  "iters": [
+    580,
+    589,
+    753,
+    516,
+    686
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94883,
+      "minutes": 3.7
+    }
+  ],
+  "n_features": 541,
+  "group_gain_share": {
+    "te": 0.6856,
+    "count": 0.07158,
+    "unsup": 0.06345,
+    "flag": 0.0622,
+    "te_ms": 0.02304,
+    "resid": 0.02,
+    "grpstat": 0.01791,
+    "arith": 0.01607,
+    "rowstat": 0.01195,
+    "raw": 0.00911,
+    "ratio": 0.00479,
+    "digitx": 0.00411,
+    "freq": 0.00376,
+    "digit_all": 0.00342,
+    "noise": 0.00206,
+    "cyc": 0.00079,
+    "digit": 0.00016
+  },
+  "group_n_features": {
+    "arith": 51,
+    "count": 55,
+    "cyc": 9,
+    "digit": 4,
+    "digit_all": 26,
+    "digitx": 37,
+    "flag": 13,
+    "freq": 6,
+    "grpstat": 32,
+    "noise": 5,
+    "ratio": 7,
+    "raw": 24,
+    "resid": 12,
+    "rowstat": 42,
+    "te": 146,
+    "te_ms": 50,
+    "unsup": 22
+  }
+}

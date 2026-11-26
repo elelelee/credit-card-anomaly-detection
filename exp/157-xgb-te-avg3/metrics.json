@@ -1,0 +1,64 @@
+{
+  "exp_id": "157-xgb-te-avg3",
+  "oof_auc": 0.94874,
+  "fold_auc": [
+    0.94778,
+    0.94957,
+    0.95369,
+    0.9483,
+    0.94456
+  ],
+  "fold_std": 0.00296,
+  "minutes": 3.43,
+  "iters": [
+    598,
+    709,
+    728,
+    663,
+    564
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94874,
+      "minutes": 3.43
+    }
+  ],
+  "n_features": 491,
+  "group_gain_share": {
+    "te": 0.78598,
+    "unsup": 0.06116,
+    "count": 0.04087,
+    "resid": 0.0183,
+    "grpstat": 0.01656,
+    "arith": 0.01599,
+    "flag": 0.01275,
+    "ratio": 0.01223,
+    "rowstat": 0.0122,
+    "raw": 0.00828,
+    "freq": 0.00439,
+    "digitx": 0.0043,
+    "digit_all": 0.00363,
+    "noise": 0.00212,
+    "cyc": 0.00099,
+    "digit": 0.00025
+  },
+  "group_n_features": {
+    "arith": 51,
+    "count": 55,
+    "cyc": 9,
+    "digit": 4,
+    "digit_all": 26,
+    "digitx": 37,
+    "flag": 13,
+    "freq": 6,
+    "grpstat": 32,
+    "noise": 5,
+    "ratio": 7,
+    "raw": 24,
+    "resid": 12,
+    "rowstat": 42,
+    "te": 146,
+    "unsup": 22
+  }
+}

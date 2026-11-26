@@ -1,0 +1,44 @@
+{
+  "exp_id": "165-nested-es/014-lgbm-esll",
+  "oof_auc": 0.94552,
+  "fold_auc": [
+    0.94351,
+    0.94738,
+    0.95001,
+    0.9462,
+    0.94085
+  ],
+  "fold_std": 0.00316,
+  "minutes": 2.56,
+  "iters": [
+    291,
+    245,
+    289,
+    331,
+    239
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94552,
+      "minutes": 2.56
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94502,
+      0.94876,
+      0.94873,
+      0.94286,
+      0.94131
+    ]
+  },
+  "n_features": 24,
+  "group_gain_share": {
+    "raw": 1.0
+  },
+  "group_n_features": {
+    "raw": 24
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "exp_id": "165-nested-es/022-lgbm-shallow",
+  "oof_auc": 0.9469,
+  "fold_auc": [
+    0.94548,
+    0.94862,
+    0.95141,
+    0.94741,
+    0.942
+  ],
+  "fold_std": 0.00315,
+  "minutes": 5.53,
+  "iters": [
+    1030,
+    887,
+    1082,
+    1170,
+    1178
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.9469,
+      "minutes": 5.53
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94705,
+      0.94972,
+      0.95172,
+      0.94283,
+      0.94265
+    ]
+  },
+  "n_features": 24,
+  "group_gain_share": {
+    "raw": 1.0
+  },
+  "group_n_features": {
+    "raw": 24
+  }
+}

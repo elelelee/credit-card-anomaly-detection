@@ -1,0 +1,66 @@
+{
+  "exp_id": "169-xgb-fe-resid2",
+  "oof_auc": 0.94847,
+  "fold_auc": [
+    0.94755,
+    0.94959,
+    0.95334,
+    0.94848,
+    0.94381
+  ],
+  "fold_std": 0.00308,
+  "minutes": 4.06,
+  "iters": [
+    538,
+    586,
+    707,
+    526,
+    839
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94847,
+      "minutes": 4.06
+    }
+  ],
+  "n_features": 520,
+  "group_gain_share": {
+    "te": 0.64362,
+    "resid2": 0.1462,
+    "unsup": 0.04891,
+    "arith": 0.04118,
+    "count": 0.03537,
+    "flag": 0.01677,
+    "resid": 0.01544,
+    "grpstat": 0.01318,
+    "rowstat": 0.00895,
+    "ratio": 0.00874,
+    "raw": 0.00753,
+    "digitx": 0.00422,
+    "freq": 0.00376,
+    "digit_all": 0.00334,
+    "noise": 0.00186,
+    "cyc": 0.00073,
+    "digit": 0.0002
+  },
+  "group_n_features": {
+    "arith": 51,
+    "count": 55,
+    "cyc": 9,
+    "digit": 4,
+    "digit_all": 26,
+    "digitx": 37,
+    "flag": 13,
+    "freq": 6,
+    "grpstat": 32,
+    "noise": 5,
+    "ratio": 7,
+    "raw": 24,
+    "resid": 12,
+    "resid2": 29,
+    "rowstat": 42,
+    "te": 146,
+    "unsup": 22
+  }
+}

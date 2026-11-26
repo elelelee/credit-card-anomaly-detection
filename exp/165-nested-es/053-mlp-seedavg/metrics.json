@@ -1,0 +1,59 @@
+{
+  "exp_id": "165-nested-es/053-mlp-seedavg",
+  "oof_auc": 0.94296,
+  "fold_auc": [
+    0.94169,
+    0.94438,
+    0.948,
+    0.94266,
+    0.93823
+  ],
+  "fold_std": 0.00321,
+  "minutes": 8.15,
+  "iters": [
+    9,
+    10,
+    14,
+    9,
+    8
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94128,
+      "minutes": 2.26
+    },
+    {
+      "seed": 43,
+      "oof_auc": 0.94107,
+      "minutes": 1.47
+    },
+    {
+      "seed": 44,
+      "oof_auc": 0.94169,
+      "minutes": 1.42
+    },
+    {
+      "seed": 45,
+      "oof_auc": 0.94191,
+      "minutes": 1.52
+    },
+    {
+      "seed": 46,
+      "oof_auc": 0.94122,
+      "minutes": 1.48
+    }
+  ],
+  "seed_avg": 5,
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.9416,
+      0.94536,
+      0.94731,
+      0.93697,
+      0.93681
+    ]
+  },
+  "seed_std": 0.00035
+}

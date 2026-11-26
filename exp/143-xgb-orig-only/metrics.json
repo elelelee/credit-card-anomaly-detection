@@ -1,0 +1,34 @@
+{
+  "exp_id": "143-xgb-orig-only",
+  "oof_auc": 0.93189,
+  "fold_auc": [
+    0.92875,
+    0.93239,
+    0.93928,
+    0.93346,
+    0.92614
+  ],
+  "fold_std": 0.00448,
+  "minutes": 0.16,
+  "iters": [
+    144,
+    170,
+    223,
+    170,
+    144
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.93189,
+      "minutes": 0.16
+    }
+  ],
+  "n_features": 24,
+  "group_gain_share": {
+    "raw": 1.0
+  },
+  "group_n_features": {
+    "raw": 24
+  }
+}

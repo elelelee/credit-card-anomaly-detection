@@ -1,0 +1,38 @@
+{
+  "exp_id": "010-lgbm-fe",
+  "oof_auc": 0.94545,
+  "fold_auc": [
+    0.94323,
+    0.94657,
+    0.94982,
+    0.9462,
+    0.94168
+  ],
+  "fold_std": 0.00283,
+  "minutes": 2.21,
+  "iters": [
+    163,
+    232,
+    200,
+    169,
+    221
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94545,
+      "minutes": 2.21
+    }
+  ],
+  "n_features": 37,
+  "group_gain_share": {
+    "ratio": 0.47542,
+    "raw": 0.45895,
+    "freq": 0.06562
+  },
+  "group_n_features": {
+    "freq": 6,
+    "ratio": 7,
+    "raw": 24
+  }
+}

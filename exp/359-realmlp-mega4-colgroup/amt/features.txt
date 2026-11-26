@@ -1,0 +1,11 @@
+amount_usd
+account_balance_usd
+merchant_risk_score
+merchant_category
+channel
+vc_int_amt
+vc_int_bal
+vc_int_mrisk
+vc_dec_amt
+vn_dec_amt
+vc_q7_mrisk
