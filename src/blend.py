@@ -833,6 +833,8 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir, metas_only=False):
       level3에 그중 하나를 적으면 그 조합이 실험의 출력이 된다
     - reuse: [exp_id, ...] — 그 실험에 이름·정의(보는 멤버 순서, digit·te·raw, model, meta_features·meta_te)가 같은 메타가 있으면
       다시 학습하지 않고 저장된 meta_<name>_oof.npy·_pred.npy를 쓴다(float32로 저장된 값)
+    - meta_test_from: {메타 이름: exp_id} — 그 메타의 test 예측만 그 실험에 저장된 같은 이름 메타의 것으로 바꾼다.
+      메타 OOF가 같아야 한다(다르면 멈춘다). 멤버 test를 바꾼 몫이 메타마다 얼마인지 떼어 볼 때 쓴다(`361`)
 
     metas_only: true면 메타 산출물만 저장하고 3단계 없이 (None, None, {"metas": summary})를 돌려준다.
     main의 --only로 느린 메타 몇 개를 프로세스마다 나눠 돌린 뒤, 같은 config를 다시 돌려 자기 디렉토리 재사용으로 3단계를 낸다
@@ -918,6 +920,17 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir, metas_only=False):
         m_preds.append(p)
     if metas_only:
         return None, None, {"metas": summary}
+    for name, rid in (cfg.get("meta_test_from") or {}).items():
+        # 이 메타의 test만 다른 실험에 저장된 같은 메타의 것으로 바꾼다. OOF가 같아야 한다(같은 적합에 test 입력만 다른 판)
+        i = names.index(name)
+        src = ROOT / "exp" / rid
+        d = float(np.abs(np.load(src / f"meta_{name}_oof.npy").astype(np.float64) - m_oofs[i]).max())
+        if d > 1e-6:
+            raise ValueError(f"meta_test_from {name}: {rid}의 메타 OOF가 이 실험과 다르다 (최대 차 {d:.2e})")
+        m_preds[i] = np.load(src / f"meta_{name}_pred.npy").astype(np.float64)
+        np.save(exp_dir / f"meta_{name}_pred.npy", m_preds[i].astype(np.float32))
+        summary[name]["test_from"] = rid
+        print(f"메타 {name}: test 예측을 {rid}의 것으로 바꿈 (OOF 최대 차 {d:.1e})", flush=True)
     M, Mt = np.stack(m_oofs), np.stack(m_preds)
     kind = cfg.get("level3", "weight_logit")
     modes = list(cfg.get("level3_search", []))  # 메타 조합 탐색(search_metas) mode 목록. 결과는 info["level3_search"]에 남긴다

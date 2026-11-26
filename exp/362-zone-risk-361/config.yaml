@@ -1,0 +1,8 @@
+exp_id: 362-zone-risk-361
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 321과 같은 사기 0건 구간 후처리를 361-stack-320-nr-oldtest에 붙인다
+base: 361-stack-320-nr-oldtest
+zones:
+- col: merchant_risk_score
+  side: low
