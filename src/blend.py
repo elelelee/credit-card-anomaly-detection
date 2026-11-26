@@ -508,14 +508,15 @@ def _lr_info(lr, transform, C, n_members, n_base, fold_coef, extra, te, jobs):
     return info
 
 
-def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_names=None):
+def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_names=None, lr_skip_extra=()):
     """비선형·혼합 메타 모델. 입력은 stack_lr과 같다: 멤버 logit + extra(meta_onehot) + 메타 fold마다 nested te(MetaTE).
 
     meta: config의 meta_model dict. type:
     - xgb: XGBoost 메타 (GPU). params.max_depth로 상호작용 차수를 정한다(1이면 입력마다 계단 함수의 합, 상호작용 없음)
     - lgbm: LightGBM 메타 (CPU). 잎 우선 성장이라 params.num_leaves로 크기를 정한다
     - cat: CatBoost 메타 (GPU). 같은 깊이의 노드가 같은 분할을 쓰는 대칭 트리
-    - xgb_resid: stack_lr과 같은 LR 메타(C)의 logit을 base_margin으로 두고 XGBoost가 그 위의 보정만 배운다
+    - xgb_resid: stack_lr과 같은 LR 메타(C)의 logit을 base_margin으로 두고 XGBoost가 그 위의 보정만 배운다.
+      raw: true인 메타는 lr_start_raw: false를 적어 출발점 LR에서 원본 피처를 뺀다(새 실험은 이렇게 쓴다)
     - mlp: torch MLP 메타 (GPU). 입력은 메타 학습 행 기준으로 표준화. seeds 개수만큼 학습해 확률을 평균한다
     - rank_lr: 선형 메타를 logloss 대신 쌍 순위 손실로 학습한다 — 양성 하나마다 음성 pairs_per_pos개를 뽑아
       softplus(−(sᵢ − sⱼ))의 평균 + l2·‖w‖²/2를 GPU L-BFGS로 푼다(입력은 학습 행 기준 표준화, 절편 없음).
@@ -544,7 +545,12 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
 
     # xgb_resid의 출발점 LR이 쓰는 열. meta.lr_members(exp_id 목록)가 있으면 그 멤버 logit + extra + te만 쓰고,
     # 나머지 멤버 logit은 보정 트리만 받는다 — 선형 결합으로는 못 쓰는 멤버 신호를 따로 재는 용도
+    # lr_skip_extra(extra 안의 열 번호)는 출발점 LR에서 뺀다. 원본 피처(meta_raw)는 눈금이 제각각이고 범주가 정수 코드라
+    # 트리 전용이다 — LR에 넣으면 lbfgs가 1000번을 다 돌고도 수렴하지 못해 fold마다 2분 넘게 걸린다.
+    # multi_meta는 메타 model에 lr_start_raw: false가 있을 때만 뺀다(없으면 이전 기록과 같은 동작 — 재현용)
     lr_cols = np.arange(Z.shape[1] + (len(te.cols) if te is not None else 0))
+    if len(lr_skip_extra):
+        lr_cols = np.setdiff1d(lr_cols, n_mem + np.asarray(lr_skip_extra))
     if meta.get("lr_members"):
         drop = {i for i, n in enumerate(member_names) if n not in set(meta["lr_members"])}
         lr_cols = np.array([i for i in lr_cols if i not in drop])
@@ -880,6 +886,8 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir, metas_only=False):
             continue
         idx = [members.index(m) for m in sub]
         parts = ([digit] if (meta.get("digit", True) and digit is not None) else []) + ([raw] if meta.get("raw") else [])             + ([lmcol] if meta.get("lmcol") else [])
+        n_digit = digit[0].shape[1] if (meta.get("digit", True) and digit is not None) else 0
+        raw_pos = list(range(n_digit, n_digit + raw[0].shape[1])) if meta.get("raw") else []  # extra 안의 원본 피처 열
         dis_info = None
         if meta.get("disagree"):  # 이 메타가 보는 멤버들 사이의 불일치 피처 (disagree_features). true면 기본값
             dk = meta["disagree"] if isinstance(meta["disagree"], dict) else {}
@@ -903,7 +911,7 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir, metas_only=False):
                 detail["dis_fold_coef"] = {k: v for k, v in info["meta_feature_fold_coef"].items() if k.startswith("dis_")}
         else:
             o, p, info = stack_meta(oofs[idx], preds[idx], y, fold, model, C=model.get("C", 1.0), extra=extra, te=te,
-                                    member_names=sub)
+                                    member_names=sub, lr_skip_extra=raw_pos if model.get("lr_start_raw") is False else ())
             detail = {k: info[k] for k in ("fold_best", "full_fit_best", "gain_share", "top_inputs") if k in info}
             if "coef" in info:
                 detail["coef_top"] = {m: c for m, c in sorted(zip(sub, info["coef"]), key=lambda kv: -abs(kv[1]))[:6]}
