@@ -1,8 +1,10 @@
-# 370(멤버 10개, 메타 LR 5개)에서 2단계 메타 후보를 307의 27개(LR 12·GBDT 11·잔차 트리 2·쌍 순위 1·MLP 1)로 되돌린 전체 스택.
-# 사용자 지적(2026-11-26): 멤버 풀이 바뀌면 메타 5개만 다시 맞추는 것이 아니라 메타 후보 탐색(3단계 caruana)도 다시 해야 한다.
-# 27개 탐색은 75개 풀(307)에서 한 것이 마지막이고, 풀을 8개(329)·10개(344·370)로 줄인 뒤에는 LR 5개만 다시 맞췄다.
-# 멤버·메타 입력은 370과 같다. LR 5개는 370에서 재사용한다. 격자 382의 칸을 넣은 새 풀 스택의 대조가 된다
-exp_id: 386-stack-370pool-metas27
+# 370(멤버 10개, 메타 LR 5개)에서 2단계 메타 후보를 다시 연 전체 스택. 후보는 307의 27개에서 lgbm_raw_l31을 뺀 26개
+# (LR 12·GBDT 10·잔차 트리 2·쌍 순위 1·MLP 1). 사용자 지적(2026-11-26): 멤버 풀이 바뀌면 메타 5개만 다시 맞추는 것이 아니라
+# 메타 후보 탐색(3단계 caruana)도 다시 해야 한다. 27개 탐색은 75개 풀(307)이 마지막이었고 8·10개 풀에서는 LR 5개만 다시 맞췄다.
+# lgbm_raw_l31은 사용자 결정으로 뺐다(lgbm_raw와 잎 수만 다르다). 잔차 트리 둘은 lr_start_raw: false — 출발점 LR에서 원본 피처를 뺀다.
+# 처음 실행은 27개·이전 출발점이었다: metrics_metas27.json, blend_metas27.log, oof_metas27.npy, meta_<이름>_oldstart_*.npy
+# 멤버·메타 입력은 370과 같고 LR 5개는 370에서 재사용한다. 격자 382의 칸을 넣은 새 풀 스택의 대조가 된다
+exp_id: 386-stack-370pool-metas26
 pipeline: 01-gbdt
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
 members:
@@ -125,6 +127,7 @@ metas:
       subsample: 0.8
       colsample_bytree: 0.8
       reg_lambda: 1.0
+    lr_start_raw: false
 - name: mlp_pool
   model:
     type: mlp
@@ -158,6 +161,7 @@ metas:
       colsample_bytree: 0.8
       reg_lambda: 1.0
       monotone_members: true
+    lr_start_raw: false
 - name: lr_pool_l2s
   model:
     type: lr
@@ -256,18 +260,6 @@ metas:
       subsample: 0.8
       colsample_bytree: 0.8
       reg_lambda: 1.0
-- name: lgbm_raw_l31
-  raw: true
-  model:
-    type: lgbm
-    early_stopping_rounds: 200
-    params:
-      num_leaves: 31
-      learning_rate: 0.02
-      min_child_samples: 500
-      subsample: 0.8
-      colsample_bytree: 0.5
-      reg_lambda: 5.0
 - name: xgb_raw_d6
   raw: true
   model:
