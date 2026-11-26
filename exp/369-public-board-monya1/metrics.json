@@ -1,0 +1,13 @@
+{
+ "exp_id": "369-public-board-monya1",
+ "oof_auc": null,
+ "note": "public submission file, no train-side predictions",
+ "rows": 299984,
+ "source_sha256": "4c0ac048ac30dbec8eda0b067c029e5561c028ab60e87e18c40acd8dbd51e871",
+ "test_spearman": {
+  "326": 0.97743,
+  "211": 0.97467,
+  "346": 0.97309,
+  "269": 0.96908
+ }
+}
