@@ -1,0 +1,32 @@
+# 격자 390: 신경망 구조 10 × 입력 3(raw 원본 24열 · fe 파생 + TE에서 고른 122열 · valcat 원본 + 값 범주), seed 3개 평균.
+# 이 칸: deepfm × raw. 구조 설정은 그 구조를 처음 돌린 실험의 것 그대로다
+exp_id: 390-nn-grid-seedavg/deepfm-raw
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+test_refit: true
+data: train
+features: raw
+seeds:
+- 42
+- 43
+- 44
+seed_avg: true
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: deepfm
+    k: 16
+    n_bins: 32
+    discrete_max: 32
+    hidden:
+    - 256
+    - 128
+    dropout: 0.3
+    lr: 0.002
+    weight_decay: 1.0e-05
+    batch_size: 4096
+    max_epochs: 40
+    onehot_max_unique: 30

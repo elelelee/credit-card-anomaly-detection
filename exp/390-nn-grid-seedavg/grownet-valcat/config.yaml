@@ -1,0 +1,36 @@
+# 격자 390: 신경망 구조 10 × 입력 3(raw 원본 24열 · fe 파생 + TE에서 고른 122열 · valcat 원본 + 값 범주), seed 3개 평균.
+# 이 칸: grownet × valcat. 구조 설정은 그 구조를 처음 돌린 실험의 것 그대로다
+exp_id: 390-nn-grid-seedavg/grownet-valcat
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+test_refit: true
+data: train
+features:
+- raw
+- valcat
+seeds:
+- 42
+- 43
+- 44
+seed_avg: true
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: grownet
+    hidden:
+    - 64
+    - 64
+    dropout: 0.0
+    n_stages: 30
+    epochs_per_stage: 1
+    correct_epochs: 1
+    boost_rate: 1.0
+    stage_loss: newton
+    emb_dim_max: 8
+    lr: 0.002
+    weight_decay: 1.0e-05
+    batch_size: 4096
+    onehot_max_unique: 30
