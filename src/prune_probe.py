@@ -14,6 +14,10 @@ config 키:
     l1sel:<C>      — 학습 행에 L1 LR(liblinear, C, random_state 0, 메타 입력 전부)을 맞춰 계수가 0이 아닌 멤버를 남긴다
     fwd:<N>        — 앞으로 고르기(중복 허용, Caruana). 정규 분위수 순위 입력의 합을 학습 행 표본(사기 전부 + 정상 15만)
                      AUC가 가장 오르게 한 걸음씩 N걸음 더하고, 한 번이라도 뽑힌 멤버를 남긴다
+    mfwd:<N>[:<eps>] — 메타에 직접 넣어 가며 앞으로 고르기(중복 없음). 학습 행 표본(사기 전부 + 정상 15만)을 안쪽 3-fold로
+                     나누고, 멤버 logit 입력의 로지스틱 회귀(규제 거의 없음, IRLS)를 안쪽 fold에 맞춰 모은 안쪽 OOF AUC가 가장
+                     오르는 멤버를 한 걸음에 하나씩 넣는다. 가장 큰 오름이 eps(기본 1e-5) 아래면 멈추고, 많아야 N걸음이다.
+                     메타의 다른 입력(자릿수 원-핫·TE)은 그것만으로 맞춘 안쪽 OOF logit 한 열로 줄여 모든 fit에 넣는다(근사)
   남긴 멤버로 메타를 학습 행에 맞춰 fold k를 예측한다. 모든 fold의 예측을 모은 것이 대표 점수(nested OOF AUC)다.
   같은 규칙을 전체 행에 적용한 목록(`full_selected`)도 남긴다 — 줄인 멤버로 스택 전체를 다시 쌓을 때 쓴다
 - n_sample: clus의 상관 표본 행 수 (기본 100000)
@@ -44,6 +48,69 @@ def fast_auc(y, s):
     r = rankdata(s)
     npos = int(y.sum())
     return (r[y == 1].sum() - npos * (npos + 1) / 2) / (npos * (len(y) - npos))
+
+
+def irls(X, y, w0=None, ridge=1e-4, iters=30):
+    """로지스틱 회귀의 뉴턴 풀이(열 수가 적을 때 lbfgs보다 훨씬 빠르다). X에는 절편 열이 들어 있어야 한다."""
+    w = np.zeros(X.shape[1]) if w0 is None else w0.copy()
+    for _ in range(iters):
+        p = 1 / (1 + np.exp(-np.clip(X @ w, -30, 30)))
+        g = X.T @ (p - y) + ridge * w
+        H = (X * (p * (1 - p))[:, None]).T @ X + ridge * np.eye(X.shape[1])
+        step = np.linalg.solve(H, g)
+        w -= step
+        if np.abs(step).max() < 1e-7:
+            break
+    return w
+
+
+def meta_forward(rows, Z, y, extra, te_tr, names, rng, max_steps, eps):
+    """메타에 직접 넣어 가며 앞으로 고른다 (mfwd). 고른 순서와 걸음별 안쪽 OOF AUC를 함께 돌려준다."""
+    from sklearn.linear_model import LogisticRegression
+
+    yr = y[rows]
+    pos = np.where(yr == 1)[0]
+    neg = rng.choice(np.where(yr == 0)[0], min(150_000, int((yr == 0).sum())), replace=False)
+    sp = np.r_[pos, neg]  # rows 안의 위치
+    sub, ys = rows[sp], np.r_[np.ones(len(pos)), np.zeros(len(neg))]
+    inner = np.r_[rng.permutation(len(pos)) % 3, rng.permutation(len(neg)) % 3]  # 층화 안쪽 3-fold
+    parts = ([extra[0][sub]] if extra is not None else []) + ([te_tr[sp]] if te_tr is not None else [])
+    cols = [np.ones(len(sub))]
+    if parts:  # 메타의 다른 입력은 안쪽 OOF logit 한 열로 줄인다
+        E, e = np.hstack(parts), np.zeros(len(sub))
+        for j in range(3):
+            lr = LogisticRegression(C=1.0, max_iter=500).fit(E[inner != j], ys[inner != j])
+            e[inner == j] = lr.decision_function(E[inner == j])
+        cols.append(e)
+        del E
+    B, Zs = np.column_stack(cols), Z[sub]
+    masks = [(inner != j, inner == j) for j in range(3)]
+
+    def score(Xm, w0s):
+        pred, ws = np.zeros(len(sub)), []
+        for (tr, va), w0 in zip(masks, w0s):
+            w = irls(Xm[tr], ys[tr], w0)
+            pred[va] = Xm[va] @ w
+            ws.append(w)
+        return fast_auc(ys, pred), ws
+
+    cur_auc, cur_w = score(B, [None] * 3)
+    chosen, trace, X = [], [round(float(cur_auc), 6)], B
+    for _ in range(max_steps):
+        best = None
+        for i in range(len(names)):
+            if i in chosen:
+                continue
+            a, ws = score(np.column_stack([X, Zs[:, i]]), [np.r_[w, 0.0] for w in cur_w])
+            if best is None or a > best[0]:
+                best = (a, i, ws)
+        if best is None or best[0] - cur_auc < eps:
+            break
+        cur_auc, cur_w = best[0], best[2]
+        chosen.append(best[1])
+        X = np.column_stack([X, Zs[:, best[1]]])
+        trace.append(round(float(cur_auc), 6))
+    return chosen, trace
 
 
 def select(rule, rows, O, Z, y, extra, te_tr, names, rng, n_sample, l1):
@@ -92,6 +159,11 @@ def select(rule, rows, O, Z, y, extra, te_tr, names, rng, n_sample, l1):
             cur += Q[best]
             picked.append(best)
         return np.unique(picked)
+    if kind == "mfwd":
+        a = arg.split(":")
+        chosen, trace = meta_forward(rows, Z, y, extra, te_tr, names, rng, int(a[0]), float(a[1]) if len(a) > 1 else 1e-5)
+        print(f"  mfwd 순서: {[names[i] for i in chosen]} · 안쪽 AUC {trace}", flush=True)
+        return np.sort(chosen)
     raise ValueError(f"알 수 없는 규칙: {rule}")
 
 
@@ -113,6 +185,7 @@ def main(config_path):
     te = MetaTE(bcfg["meta_te"]["cols"], y, fold, bcfg["meta_te"].get("smooth", 200.0)) if bcfg.get("meta_te") else None
     n_sample = int(cfg.get("n_sample", 100_000))
     Zcache = {}
+    selcache = {}  # (규칙, fold) → 고른 멤버. 고르기는 메타와 무관하므로 같은 규칙의 다른 메타 run이 다시 쓴다
 
     out_path = exp_dir / "probe.jsonl"
     records = [json.loads(x) for x in out_path.read_text(encoding="utf-8").splitlines()] if out_path.exists() else []
@@ -137,7 +210,10 @@ def main(config_path):
         for k in range(K):
             tr, va = np.where(fold != k)[0], np.where(fold == k)[0]
             te_tr, te_va = te.fold(k) if te is not None else (None, None)
-            S = select(rule, tr, O, Zcache["logit"], y, extra, te_tr, names, np.random.default_rng(k), n_sample, l1)
+            if (rule, k) not in selcache:
+                selcache[rule, k] = select(rule, tr, O, Zcache["logit"], y, extra, te_tr, names,
+                                           np.random.default_rng(k), n_sample, l1)
+            S = selcache[rule, k]
             kept_by_fold.append(S)
             parts_tr, parts_va = [Z[np.ix_(tr, S)]], [Z[np.ix_(va, S)]]
             if extra is not None:
@@ -153,7 +229,10 @@ def main(config_path):
         # 같은 규칙을 전체 행에 적용한 목록(스택을 다시 쌓을 때 쓴다). te는 전체 행 OOF 판
         allrows = np.arange(len(y))
         te_all = te.full()[0] if te is not None else None
-        full = select(rule, allrows, O, Zcache["logit"], y, extra, te_all, names, np.random.default_rng(99), n_sample, l1)
+        if (rule, "full") not in selcache:
+            selcache[rule, "full"] = select(rule, allrows, O, Zcache["logit"], y, extra, te_all, names,
+                                            np.random.default_rng(99), n_sample, l1)
+        full = selcache[rule, "full"]
         auc = competition_metric(y, oof)
         fa = [competition_metric(y[fold == k], oof[fold == k]) for k in range(K)]
         fl = [logloss(y[fold == k], oof[fold == k]) for k in range(K)]

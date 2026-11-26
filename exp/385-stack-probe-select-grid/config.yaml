@@ -1,8 +1,10 @@
-exp_id: 385-stack-probe-fwd-grid
+exp_id: 385-stack-probe-select-grid
 pipeline: 01-gbdt
 # 진단: 멤버 고르기를 다시 한다. 329의 8개는 320의 75개에서 앞으로 고르기(327 fwd30)로 골랐고, RealMLP 둘은 그 뒤에 더했다.
 # 여기서는 후보를 75개 + 고정 epoch RealMLP 둘(365·368) + 격자 382의 15칸(모델 4 × 입력 4, seed 3개 평균) = 92개로 넓혀
-# 같은 규칙(fwd:30)을 fold마다 학습 fold 안에서 돌린다. 전체 행 목록(full_selected)은 전체 스택을 다시 쌓는 데 쓴다.
+# 고르는 규칙 넷을 fold마다 학습 fold 안에서 돌린다. 전체 행 목록(full_selected)은 전체 스택을 다시 쌓는 데 쓴다.
+# 규칙: mfwd(메타에 직접 넣어 가며 고르기 — 사용자 지적 2026-11-26 "모델에 직접 넣어가면서 고르거나 유사성과 이질성 기준으로"),
+# clus(예측 순위 상관으로 묶어 묶음마다 하나), l1sel(L1 메타가 계수를 남긴 멤버), fwd(순위 평균 AUC — 329를 고른 규칙, 비교용)
 # 비교 기준은 370 풀(10개)의 같은 메타 점수다(384의 base@nr·base@l1c_rs0) — 92개 전부를 넣은 all은 돌리지 않는다
 base: 320-stack-274-refit-test
 meta: lr_pool_l1c
@@ -25,5 +27,13 @@ base_add:
   - 382-grid-seedavg/hgb-fe
   - 382-grid-seedavg/hgb-fen
 runs:
+  - "mfwd15@nr=mfwd:15"
+  - "clus99@nr=clus:0.99"
+  - "clus98@nr=clus:0.98"
+  - "l1sel003@nr=l1sel:0.003"
   - "fwd30@nr=fwd:30"
+  - "mfwd15@l1c_rs0=mfwd:15"
+  - "clus99@l1c_rs0=clus:0.99"
+  - "clus98@l1c_rs0=clus:0.98"
+  - "l1sel003@l1c_rs0=l1sel:0.003"
   - "fwd30@l1c_rs0=fwd:30"
