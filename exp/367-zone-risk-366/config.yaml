@@ -1,0 +1,8 @@
+exp_id: 367-zone-risk-366
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 346(= 344 + 후처리, LB 0.95235)과 같은 사기 0건 구간 후처리를 366(339 → 365로 바꾼 스택)에 붙인다. 346과 짝 비교하는 판(제출은 사용자 결정)
+base: 366-stack-fwd8-mlp4-fixedfit
+zones:
+- col: merchant_risk_score
+  side: low

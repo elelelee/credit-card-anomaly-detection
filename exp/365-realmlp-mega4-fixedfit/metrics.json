@@ -1,0 +1,54 @@
+{
+  "exp_id": "365-realmlp-mega4-fixedfit",
+  "oof_auc": 0.94568,
+  "fold_auc": [
+    0.94592,
+    0.94646,
+    0.95096,
+    0.9464,
+    0.93912
+  ],
+  "fold_std": 0.0038,
+  "minutes": 44.94,
+  "iters": [
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94498,
+      "minutes": 15.97
+    },
+    {
+      "seed": 43,
+      "oof_auc": 0.94526,
+      "minutes": 14.34
+    },
+    {
+      "seed": 44,
+      "oof_auc": 0.94525,
+      "minutes": 14.63
+    }
+  ],
+  "seed_avg": 3,
+  "seed_std": 0.00016,
+  "test_refit": {
+    "mode": "fixed",
+    "iters": [
+      4,
+      4,
+      4
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "minutes": 10.46,
+    "test_spearman_vs_ref": 0.99651
+  }
+}
