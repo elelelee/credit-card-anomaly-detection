@@ -1,0 +1,56 @@
+{
+  "exp_id": "357-realmlp-mega5",
+  "oof_auc": 0.93531,
+  "fold_auc": [
+    0.93513,
+    0.93494,
+    0.94134,
+    0.93694,
+    0.92921
+  ],
+  "fold_std": 0.0039,
+  "minutes": 15.41,
+  "iters": [
+    5,
+    5,
+    5,
+    5,
+    5
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.93531,
+      "minutes": 15.41
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.93175,
+      0.94097,
+      0.93631,
+      0.93164,
+      0.93386
+    ]
+  },
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      5,
+      5,
+      5,
+      5,
+      5
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 18.95,
+    "test_spearman_vs_ref": 0.98489
+  }
+}

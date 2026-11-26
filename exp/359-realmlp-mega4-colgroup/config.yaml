@@ -1,0 +1,8 @@
+exp_id: 359-realmlp-mega4-colgroup
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 원본 24개 컬럼을 174와 같은 4묶음으로 나누고, 묶음마다 그 묶음에서만 만들어진 열(raw + valcat)로 336의 넘치게 학습한 RealMLP를 학습한다.
+# 멤버마다 exp/359-realmlp-mega4-colgroup/<묶음>/config.yaml — 336에 source_cols만 더했다. 묶음을 넘나드는 valcat 조합 키 둘은 빠진다
+es_holdout: 0.1
+test_refit: true
+members: [auth, vel, amt, cust]

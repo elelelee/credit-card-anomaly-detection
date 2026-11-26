@@ -1,0 +1,57 @@
+{
+  "exp_id": "359-realmlp-mega4-colgroup/amt",
+  "full_fit_ref": "359-realmlp-mega4-colgroup/amt",
+  "oof_copied_from": "359-realmlp-mega4-colgroup/amt",
+  "oof_auc": 0.76347,
+  "mode": "holdout",
+  "iters": [
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 10.64,
+  "test_spearman_vs_ref": 0.99491,
+  "test_logit_quantiles": {
+    "full": [
+      -8.333,
+      -6.315,
+      -4.646,
+      -3.294,
+      -2.0,
+      -0.886
+    ],
+    "ref_fold_avg": [
+      -8.388,
+      -6.383,
+      -4.673,
+      -3.286,
+      -1.992,
+      -0.886
+    ],
+    "oof": [
+      -8.437,
+      -6.462,
+      -4.698,
+      -3.276,
+      -1.938,
+      -0.82
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

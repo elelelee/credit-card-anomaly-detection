@@ -1,0 +1,57 @@
+{
+  "exp_id": "359-realmlp-mega4-colgroup/vel",
+  "full_fit_ref": "359-realmlp-mega4-colgroup/vel",
+  "oof_copied_from": "359-realmlp-mega4-colgroup/vel",
+  "oof_auc": 0.72434,
+  "mode": "holdout",
+  "iters": [
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 4.21,
+  "test_spearman_vs_ref": 0.99736,
+  "test_logit_quantiles": {
+    "full": [
+      -7.919,
+      -5.981,
+      -4.34,
+      -3.349,
+      -2.415,
+      -1.947
+    ],
+    "ref_fold_avg": [
+      -7.997,
+      -5.985,
+      -4.351,
+      -3.344,
+      -2.4,
+      -1.949
+    ],
+    "oof": [
+      -8.018,
+      -6.039,
+      -4.365,
+      -3.339,
+      -2.381,
+      -1.913
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

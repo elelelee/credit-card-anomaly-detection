@@ -1,0 +1,56 @@
+{
+  "exp_id": "359-realmlp-mega4-colgroup/amt",
+  "oof_auc": 0.76347,
+  "fold_auc": [
+    0.76818,
+    0.76157,
+    0.76443,
+    0.77225,
+    0.75162
+  ],
+  "fold_std": 0.00699,
+  "minutes": 8.84,
+  "iters": [
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.76347,
+      "minutes": 8.84
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.76857,
+      0.77112,
+      0.77732,
+      0.76124,
+      0.7577
+    ]
+  },
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 10.64,
+    "test_spearman_vs_ref": 0.99491
+  }
+}
