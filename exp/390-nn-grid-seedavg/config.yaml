@@ -1,5 +1,5 @@
 # 격자 390: 신경망 구조 × 입력, seed 3개 평균 (사용자 지적 2026-11-26 — 신경망 계열은 구조마다 입력 한 가지·seed 1개로 한 번씩만 돌렸다).
-# 구조 15: mlp(PLE)·tabm·dcn·deepfm·node·tabnet·grownet·gnn(kNN 그래프)·ftt·mnca + 사용자 요청으로 resnet·mlpplr·tabicl·xrfm·tabr.
+# 구조 14: mlp(PLE)·tabm·dcn·deepfm·node·tabnet·grownet·gnn(kNN 그래프)·ftt·mnca + 사용자 요청으로 resnet·mlpplr·tabicl·xrfm. tabr은 한 칸에 9시간이라 2026-11-27 사용자 결정으로 뺐다(설정은 ef55ab4에 있다).
 # 입력: raw·fe·valcat. 트리 쪽 격자는 382다. 모든 칸: test는 train 전체 refit · seed 42·43·44 평균 · 검증 셋으로 고르는 구조는 es_holdout 0.1
 exp_id: 390-nn-grid-seedavg
 pipeline: 03-nn
@@ -46,6 +46,3 @@ members:
 - 390-nn-grid-seedavg/xrfm-raw
 - 390-nn-grid-seedavg/xrfm-fe
 - 390-nn-grid-seedavg/xrfm-valcat
-- 390-nn-grid-seedavg/tabr-raw
-- 390-nn-grid-seedavg/tabr-fe
-- 390-nn-grid-seedavg/tabr-valcat
