@@ -1,6 +1,6 @@
 """03-nn: 범주 임베딩 신경망. train.py의 fit_predict(kind="nn")가 부른다.
 
-구조는 config params의 arch로 고른다: mlp(기본) | tabm | ftt(FT-Transformer) | dcn(DCN-v2) | deepfm | node | tabnet | grownet | mnca.
+구조는 config params의 arch로 고른다: mlp(기본) | tabm | ftt(FT-Transformer) | dcn(DCN-v2) | deepfm | node | tabnet | grownet | mnca | sae.
 학습 루프·전처리는 공통이다. grownet은 단계별 부스팅 루프(fit_predict_grownet), mnca는 학습 행을 후보로 쓰는 루프(fit_predict_mnca)를 따로 쓴다.
 
 입력 전처리는 학습 fold에서만 맞춘다:
@@ -44,6 +44,74 @@ class MLP(torch.nn.Module):
             xn = torch.relu(torch.einsum("bnt,ntd->bnd", self.ple(xn), self.num_w) + self.num_b).flatten(1)
         parts = [xn] + [emb(xc[:, i]) for i, emb in enumerate(self.embs)]
         return self.net(torch.cat(parts, dim=1)).squeeze(1)
+
+
+class SAE(torch.nn.Module):
+    """지도 오토인코더 + MLP. Jane Street Market Prediction(2021) 1위 구조를 범주 임베딩 입력으로 옮긴 것.
+
+    입력 벡터(수치 + 범주 임베딩, BatchNorm)를 흐린 뒤 인코더가 code로 줄이고, 디코더가 흐리기 전 값을 복원한다
+    (수치는 MSE, 범주는 열마다 cross entropy의 평균). 디코더 은닉에 보조 분류기를 달고, 본 MLP는 [흐리지 않은 입력, code]를 받는다.
+    세 손실(본 분류 + w_ae·보조 분류 + w_rec·복원)을 한 번에 학습한다 — fold 학습 행만 쓰므로 누출이 없다.
+    noise: none | gauss(입력 벡터에 N(0, noise_std)) | swap(칸마다 확률 noise_p로 같은 배치 다른 행의 값으로 바꾼다 — 수치·범주 모두.
+    값을 그대로 둔 채 어느 칸이 바뀌었는지 모르고 원래 값을 맞혀야 한다). w_rec = w_ae = 0, noise none이면 code 가지가 달린 보통 MLP다.
+    예측(forward)은 흐리지 않은 입력으로 본 MLP의 logit만 낸다."""
+
+    def __init__(self, n_num, cards, emb_dim_max, code_dim, dec_hidden, hidden, dropout, noise, noise_std, noise_p, w_rec, w_ae):
+        super().__init__()
+        self.embs = torch.nn.ModuleList(
+            [torch.nn.Embedding(n, min(emb_dim_max, (n + 1) // 2)) for n in cards])
+        self.n_num, self.cards = n_num, list(cards)
+        self.noise, self.noise_std, self.noise_p, self.w_rec, self.w_ae = noise, noise_std, noise_p, w_rec, w_ae
+        d_in = n_num + sum(e.embedding_dim for e in self.embs)
+        act = torch.nn.SiLU
+        self.bn_in = torch.nn.BatchNorm1d(d_in)
+        self.enc = torch.nn.Sequential(torch.nn.Linear(d_in, code_dim), torch.nn.BatchNorm1d(code_dim), act())
+        self.dec = torch.nn.Sequential(torch.nn.Dropout(dropout), torch.nn.Linear(code_dim, dec_hidden),
+                                       torch.nn.BatchNorm1d(dec_hidden), act())
+        self.rec_num = torch.nn.Linear(dec_hidden, n_num) if n_num else None
+        self.rec_cat = torch.nn.Linear(dec_hidden, sum(cards)) if cards else None
+        self.ae_head = torch.nn.Sequential(torch.nn.Dropout(dropout), torch.nn.Linear(dec_hidden, 1))
+        layers, d = [], d_in + code_dim
+        for h in hidden:
+            layers += [torch.nn.Linear(d, h), torch.nn.BatchNorm1d(h), act(), torch.nn.Dropout(dropout)]
+            d = h
+        layers.append(torch.nn.Linear(d, 1))
+        self.net = torch.nn.Sequential(*layers)
+
+    def _input(self, xn, xc):
+        return self.bn_in(torch.cat([xn] + [emb(xc[:, i]) for i, emb in enumerate(self.embs)], dim=1))
+
+    def forward(self, xn, xc):
+        x = self._input(xn, xc)
+        return self.net(torch.cat([x, self.enc(x)], dim=1)).squeeze(1)
+
+    def train_loss(self, xn, xc, y, bce):
+        x = self._input(xn, xc)
+        if self.noise == "gauss":
+            xz = x + self.noise_std * torch.randn_like(x)
+        elif self.noise == "swap":
+            perm = torch.randperm(len(xn), device=xn.device)
+            xn_z = torch.where(torch.rand(xn.shape, device=xn.device) < self.noise_p, xn[perm], xn)
+            xc_z = torch.where(torch.rand(xc.shape, device=xc.device) < self.noise_p, xc[perm], xc)
+            xz = self._input(xn_z, xc_z)
+        elif self.noise in (None, "none"):
+            xz = x
+        else:
+            raise ValueError(f"알 수 없는 noise: {self.noise}")
+        code = self.enc(xz)
+        loss = bce(self.net(torch.cat([x, code], dim=1)).squeeze(1), y)
+        if self.w_ae or self.w_rec:
+            h = self.dec(code)
+            if self.w_ae:
+                loss = loss + self.w_ae * bce(self.ae_head(h).squeeze(1), y)
+            if self.w_rec:
+                rec = torch.nn.functional.mse_loss(self.rec_num(h), xn) if self.rec_num is not None else 0.0
+                if self.rec_cat is not None:
+                    ce = [torch.nn.functional.cross_entropy(lg, xc[:, i])
+                          for i, lg in enumerate(self.rec_cat(h).split(self.cards, dim=1))]
+                    rec = rec + torch.stack(ce).mean()
+                loss = loss + self.w_rec * rec
+        return loss
 
 
 def quantile_edges(xn, n_bins, seed, max_rows=200_000, discrete_max=0):
@@ -617,6 +685,10 @@ def build_model(p, n_num, cards, tn, seed):
     if arch == "tabnet":
         return TabNet(n_num, cards, p.get("emb_dim_max", 8), p.get("n_d", 32), p.get("n_a", 32), p.get("n_steps", 4),
                       p.get("gamma", 1.5))
+    if arch == "sae":
+        return SAE(n_num, cards, p.get("emb_dim_max", 8), p.get("code_dim", 64), p.get("dec_hidden", 256),
+                   p.get("hidden", [512, 256]), p.get("dropout", 0.2), p.get("noise", "gauss"), p.get("noise_std", 0.1),
+                   p.get("noise_p", 0.15), p.get("w_rec", 1.0), p.get("w_ae", 1.0))
     raise ValueError(f"알 수 없는 arch: {arch}")
 
 
@@ -680,6 +752,8 @@ def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=No
     sub = rng.choice(len(tn), size=min(100_000, len(tn)), replace=False)  # 학습셋 곡선용 표본
 
     model = build_model(p, n_num, cards, tn, seed).to(dev)
+    if margins is not None and hasattr(model, "train_loss"):
+        raise ValueError("sae에는 출력 offset(GLM 시작)을 넣지 않았다")
     m_tr, m_va, m_te = margins if margins is not None else (None, None, None)
     if margins is not None:
         _zero_head(model)
@@ -721,7 +795,10 @@ def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=No
         for i in range(0, len(perm), bs):
             idx = perm[i:i + bs]
             opt.zero_grad()
-            loss_fn(add(model(tn_t[idx], tc_t[idx]), None if mtr_t is None else mtr_t[idx]), ty_t[idx]).backward()
+            if hasattr(model, "train_loss"):  # sae: 본 분류 + 보조 분류 + 복원 손실을 모델이 직접 계산한다
+                model.train_loss(tn_t[idx], tc_t[idx], ty_t[idx], bce).backward()
+            else:
+                loss_fn(add(model(tn_t[idx], tc_t[idx]), None if mtr_t is None else mtr_t[idx]), ty_t[idx]).backward()
             opt.step()
         p_tr, p_va = predict(tn[sub], tc[sub], None if m_tr is None else m_tr[sub]), predict(vn, vc, m_va)
         hist["train_auc"].append(competition_metric(y_tr[sub], p_tr))
