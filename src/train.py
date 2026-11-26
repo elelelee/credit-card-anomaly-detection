@@ -37,6 +37,10 @@ GBDT는 fold 평균 피처 중요도(gain)를 importance.csv로 남기고, 그�
   점수를 매기는 fold는 학습에도 멈춤 시점에도 쓰지 않고 예측에만 쓴다. 0이면 그 fold로 멈춘다 — OOF가 조금 낙관적이다.
   2026-11-17부터 nested가 규칙이다: 검증 셋으로 멈춤 시점을 고르는 모델(VALID_SELECT)은 이 키를 반드시 적는다.
   새 실험은 0.1, 기록된 이전 실험을 그대로 재현할 때만 0. 검증 셋을 고르는 데 쓰지 않는 모델은 이 키를 무시하고 학습 행을 다 쓴다
+- fixed_fit: true — 검증 셋으로 아무것도 고르지 않는 설정(RealMLP use_early_stopping·use_best_epoch 둘 다 false, nn fixed_epochs)에
+  적는다. 종류가 VALID_SELECT여도 holdout을 떼지 않는다(떼면 학습 행만 준다): fold 학습은 학습 fold 전체, test_refit은 train 전체.
+  검증 자리에는 학습 행 일부를 둔다(라이브러리가 검증 셋을 요구해서이고 기록용일 뿐이다) — 점수를 매기는 fold는 예측에만 쓴다.
+  es_holdout은 적지 않는다. 고정한 epoch 수는 미리 정한 값이어야 하고 바깥 OOF로 비교해 고르지 않는다 (2026-11-26, 사용자 결정)
 - refit: true — es_holdout과 함께(xgb·lgbm). holdout으로 정한 반복 수를 ÷(1−es_holdout)로 늘려 학습 fold 전체로 멈춤 없이
   다시 학습하고, 그 모델로 fold k와 test를 예측한다. 멈춤 시점은 여전히 학습 fold 안에서만 정하므로 nested이고, 학습 행은 줄지 않는다.
   곡선·반복 수·holdout AUC는 holdout 학습의 것이다
@@ -60,6 +64,21 @@ import curves  # noqa: E402
 from data import ROOT, load_features, load_folds, load_stack_features, load_test_ids  # noqa: E402
 from features import add_features, select_features  # noqa: E402
 from metric import competition_metric  # noqa: E402
+
+
+def selects_on_valid(mcfg):
+    """검증 셋으로 멈춤 시점·best epoch를 고르는 설정인가. 종류가 VALID_SELECT여도 고정 epoch·마지막 epoch 설정은 고르는 것이 없다."""
+    kind, p = mcfg["type"], mcfg.get("params") or {}
+    if kind not in VALID_SELECT:
+        return False
+    if kind == "realmlp" and p.get("use_best_epoch") is False and p.get("use_early_stopping") is False:
+        return False
+    if kind == "nn" and p.get("fixed_epochs"):
+        return False
+    return True
+
+
+FIXED_VA_ROWS = 20000  # fixed_fit: 검증 자리에 두는 학습 행 수(기록용)
 
 
 def _fill_num_nan(frames, cat_cols):
@@ -665,6 +684,7 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
     fold_auc, iters, fold_curves, gains, band_auc, hold_auc = [], [], [], [], [], []
     # 검증 셋으로 고르는 것이 없는 모델은 holdout을 떼지 않는다(떼면 학습 행만 줄어든다)
     hold = float(cfg.get("es_holdout", 0) or 0) if cfg["model"]["type"] in VALID_SELECT else 0.0
+    fixed = bool(cfg.get("fixed_fit"))  # 고르는 것이 없는 설정: holdout 없이 학습 fold 전체로 (main이 es_holdout 없음을 확인한다)
     # refit: true — nested 멈춤 뒤 학습 fold 전체 재학습 (xgb·lgbm). 선택은 holdout으로만 하고 학습 행은 줄이지 않는다
     refit = bool(cfg.get("refit")) and hold > 0
     if refit and cfg["model"]["type"] not in ("xgb", "lgbm"):
@@ -728,6 +748,14 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
                 del X_tr
             del X_fit, X_hold, X_both
             p_va, p_te = p_both[:n_va], p_both[n_va:]
+        elif fixed:  # 학습 fold 전체로 학습한다. 검증 자리에는 학습 행 일부(기록용)를 두고 fold k는 test와 함께 예측만 한다
+            n_va = len(X_va)
+            X_both = pd.concat([X_va, X_te_k], ignore_index=True)
+            del X_va, X_te_k
+            _, p_both, it, cv = fit_predict(cfg["model"], seed, X_tr, y[tr_idx], X_tr.iloc[:FIXED_VA_ROWS],
+                                            y[tr_idx][:FIXED_VA_ROWS], X_both, cat_cols, out=out)
+            del X_tr, X_both
+            p_va, p_te = p_both[:n_va], p_both[n_va:]
         else:
             p_va, p_te, it, cv = fit_predict(cfg["model"], seed, X_tr, y[tr_idx], X_va, y[va_idx], X_te_k, cat_cols,
                                              out=out)
@@ -742,7 +770,7 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
         pred += p_te / n_folds
         if "glm_margin" in out:  # GLM 시작 부스팅: 시작점(GLM 단독)의 OOF도 모아 부스팅이 더한 몫을 본다
             g_va, g_te = out["glm_margin"]
-            if hold > 0:  # X_te 자리에 (fold k 행 + test)를 넘겼다
+            if hold > 0 or fixed:  # X_te 자리에 (fold k 행 + test)를 넘겼다
                 g_va, g_te = g_te[:n_va], g_te[n_va:]
             if glm_oof is None:
                 glm_oof, glm_pred, glm_auc = np.zeros(len(X)), np.zeros(len(X_te)), []
@@ -861,7 +889,7 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None,
             z = np.load(cf)
             p_te, it = z["p"], (None if int(z["it"]) < 0 else int(z["it"]))
             print(f"full_fit seed {s}: 남겨 둔 예측을 쓴다 ({cf.name})", flush=True)
-        elif kind in FULL_FIT_HOLDOUT:  # 멈춤용 holdout을 train 전체에서 뗀다 (fold 학습의 안쪽 holdout과 같은 방식)
+        elif kind in FULL_FIT_HOLDOUT and not cfg.get("fixed_fit"):  # 멈춤용 holdout을 train 전체에서 뗀다 (fold 학습의 안쪽 holdout과 같은 방식)
             rng = np.random.default_rng(s * 100 + 99)
             h = np.zeros(len(y), bool)
             for c in (0, 1):
@@ -870,7 +898,8 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None,
             fi, hi = np.flatnonzero(~h), np.flatnonzero(h)
             _, p_te, it, _ = fit_predict(mcfg, s, X_full.iloc[fi], y[fi], X_full.iloc[hi], y[hi], X_te_full, cat_cols, out={})
         else:  # 검증 자리에는 학습 행 일부를 둔다(멈춤이 없으므로 곡선 기록용일 뿐이다)
-            _, p_te, it, _ = fit_predict(mcfg, s, X_full, y, X_full.iloc[:5000], y[:5000], X_te_full, cat_cols, out={})
+            n_ph = FIXED_VA_ROWS if cfg.get("fixed_fit") else 5000
+            _, p_te, it, _ = fit_predict(mcfg, s, X_full, y, X_full.iloc[:n_ph], y[:n_ph], X_te_full, cat_cols, out={})
         if not cf.exists():
             cache.mkdir(exist_ok=True)
             np.savez(cf, p=np.asarray(p_te), it=-1 if it is None else int(it))
@@ -885,7 +914,8 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None,
     np.save(exp_dir / "pred.npy", pred.astype(np.float32))
     lg = lambda p: np.log(np.clip(p, 1e-7, 1 - 1e-7) / (1 - np.clip(p, 1e-7, 1 - 1e-7)))  # noqa: E731
     q = [0.01, 0.1, 0.5, 0.9, 0.99, 0.999]
-    mode = "iters" if kind in FULL_FIT_ITERS else "holdout" if kind in FULL_FIT_HOLDOUT else "plain"
+    mode = ("iters" if kind in FULL_FIT_ITERS else "fixed" if cfg.get("fixed_fit")
+            else "holdout" if kind in FULL_FIT_HOLDOUT else "plain")
     metrics = dict(exp_id=cfg["exp_id"], full_fit_ref=ref, oof_copied_from=ref, oof_auc=round(competition_metric(y[:n], oof), 5),
                    mode=mode, iters=n_it, seeds=seeds, minutes=round((time.time() - t0) / 60, 2),
                    test_spearman_vs_ref=round(float(spearmanr(pred, old).correlation), 5),
@@ -916,7 +946,13 @@ def main(config_path):
     # 한 실험 아래 멤버 여러 개를 두는 경우(exp/<exp_id>/<멤버>/config.yaml) exp_id는 'exp/' 아래 경로 전체다
     rel = exp_dir.relative_to(ROOT / "exp").as_posix() if exp_dir.is_relative_to(ROOT / "exp") else exp_dir.name
     assert exp_id in (exp_dir.name, rel), f"config의 exp_id({exp_id})와 디렉토리명({rel})이 다르다"
-    if cfg["model"]["type"] in VALID_SELECT and "es_holdout" not in cfg:  # 2026-11-17 규칙: nested가 기본
+    if cfg.get("fixed_fit"):  # 2026-11-26: 고르는 것이 없는 설정은 holdout 없이 학습 행을 다 쓴다
+        if selects_on_valid(cfg["model"]):
+            raise ValueError("fixed_fit: true는 검증 셋으로 고르는 것이 없는 설정에만 쓴다 "
+                             "(realmlp use_early_stopping·use_best_epoch 둘 다 false, nn fixed_epochs)")
+        if cfg.get("es_holdout") or cfg.get("refit"):
+            raise ValueError("fixed_fit: true에는 es_holdout·refit을 적지 않는다 (고르는 것이 없어 holdout을 떼지 않는다)")
+    elif cfg["model"]["type"] in VALID_SELECT and "es_holdout" not in cfg:  # 2026-11-17 규칙: nested가 기본
         raise ValueError(f"{cfg['model']['type']}는 검증 셋으로 멈춤 시점을 고르므로 config에 es_holdout을 적어야 한다. "
                          "새 실험은 es_holdout: 0.1(nested). 기록된 이전 실험을 그대로 재현할 때만 es_holdout: 0")
     # 2026-11-25 규칙: test 예측은 fold 모델 평균이 아니라 전체 train refit (319). 1단계 학습은 이 키를 반드시 적는다
