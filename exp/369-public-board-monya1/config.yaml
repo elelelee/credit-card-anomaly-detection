@@ -9,7 +9,7 @@ source:
   dir: data/raw/public/kernel__monya1__s6e11-zero-fraud-zones-and-rank-extrapolation
   file: submission.csv
   sha256: 4c0ac048ac30dbec8eda0b067c029e5561c028ab60e87e18c40acd8dbd51e871
-  public_score: 미확인 (이전 판 V4는 0.95725 — dennis6886 재현 노트북, sha256 0431623428f15063…)
+  public_score: 0.95726 (우리 제출 58932556, 2026-11-26. 이전 판 V4는 0.95725 — dennis6886 재현 노트북, sha256 0431623428f15063…)
   license: 명시 없음(공개 노트북 출력)
 # 그 노트북이 파일을 만든 방법 (순위 비율 공간, 노트북 소스에서 읽음)
 recipe:
