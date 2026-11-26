@@ -1,0 +1,300 @@
+# 386과 같은 전체 스택(메타 후보 + 3단계 caruana)을 다른 멤버 풀에 맞춘 판. 풀: L1 규제 LR(C 0.003)의 계수가 0이 아닌 멤버를 남기는 규칙(l1sel:0.003)이 후보 92개에서 전체 행으로 고른 13개 (`385-stack-probe-select-grid`의 l1sel003@nr).
+# 사용자 지적(2026-11-26): 멤버는 순위 평균이나 메타 하나로 거르지 않고, 풀 후보마다 메타를 전부 맞춘 스택끼리 비교한다. 대조는 386(지금 풀 10개).
+# 메타 정의·메타 입력·3단계는 386과 같다. 풀이 달라 메타는 전부 다시 맞춘다(reuse 없음)
+# 이 풀에는 other 묶음(SVM 등) 멤버가 없어 그 묶음만 보는 lr_other를 뺐다 — 메타 후보는 386의 26개에서 하나 적은 25개
+exp_id: 392-stack-l1sel13-metas25
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members:
+- 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+- 318-member-fullfit/198-numparts-members__093-xgb-te-joint
+- 318-member-fullfit/206-xgb-glm-numparts
+- 317-glm-boost-fullfit/boost
+- 317-glm-boost-fullfit/boost_c
+- 317-glm-boost-fullfit/boost_raw
+- 196-public-lm/lm-megayak
+- 196-public-lm/gpt2-masaya
+- 196-public-lm/gpt2-goodpjw-s2026
+- 196-public-lm/lm-goodpjw-s7
+- 365-realmlp-mega4-fixedfit
+- 382-grid-seedavg/xgb-fen
+- 382-grid-seedavg/hgb-fen
+member_groups:
+  gbdt_raw: []
+  gbdt_fe:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/198-numparts-members__093-xgb-te-joint
+  - 318-member-fullfit/206-xgb-glm-numparts
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 317-glm-boost-fullfit/boost_raw
+  - 382-grid-seedavg/xgb-fen
+  - 382-grid-seedavg/hgb-fen
+  nn_raw:
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  nn_fe:
+  - 365-realmlp-mega4-fixedfit
+  other_raw: []
+  other_fe: []
+metas:
+- name: lr_rawin
+  groups:
+  - gbdt_raw
+  - nn_raw
+  - other_raw
+  model:
+    type: lr
+    C: 1.0
+- name: lr_pool_nr
+  model:
+    type: lr
+    C: 1.0
+    transform: normal_rank
+- name: lr_pool_l1
+  model:
+    type: lr
+    C: 0.01
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: lr_pool_l1a
+  model:
+    type: lr
+    C: 0.003
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: lr_pool_l1c
+  model:
+    type: lr
+    C: 0.03
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: lr_pool
+  model:
+    type: lr
+    C: 1.0
+- name: lr_gbdt
+  groups:
+  - gbdt_raw
+  - gbdt_fe
+  model:
+    type: lr
+    C: 1.0
+- name: lr_nn
+  groups:
+  - nn_raw
+  - nn_fe
+  model:
+    type: lr
+    C: 1.0
+- name: lr_fein
+  groups:
+  - gbdt_fe
+  - nn_fe
+  - other_fe
+  model:
+    type: lr
+    C: 1.0
+- name: xgb_raw
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: resid_raw
+  raw: true
+  model:
+    type: xgb_resid
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.02
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+    lr_start_raw: false
+- name: mlp_pool
+  model:
+    type: mlp
+    seeds: 3
+    params:
+      hidden:
+      - 64
+      - 32
+      dropout: 0.1
+      lr: 0.001
+      weight_decay: 0.0001
+      batch_size: 4096
+      max_epochs: 60
+      patience: 6
+- name: rank_pool
+  model:
+    type: rank_lr
+    params:
+      pairs_per_pos: 50
+      l2: 0.0001
+- name: mono_raw
+  raw: true
+  model:
+    type: xgb_resid
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.02
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+      monotone_members: true
+    lr_start_raw: false
+- name: lr_pool_l2s
+  model:
+    type: lr
+    C: 0.01
+- name: lr_pool_l1d
+  model:
+    type: lr
+    C: 0.1
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+- name: xgb_mem
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: xgb_d1
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 1
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: xgb_raw_reg
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 2
+      learning_rate: 0.02
+      min_child_weight: 200
+      subsample: 0.8
+      colsample_bytree: 0.3
+      reg_lambda: 5.0
+- name: lgbm_raw
+  raw: true
+  model:
+    type: lgbm
+    early_stopping_rounds: 200
+    params:
+      num_leaves: 8
+      learning_rate: 0.03
+      min_child_samples: 200
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: cat_raw
+  raw: true
+  model:
+    type: cat
+    early_stopping_rounds: 200
+    params:
+      max_depth: 4
+      learning_rate: 0.05
+      reg_lambda: 3.0
+- name: lgbm_mem
+  model:
+    type: lgbm
+    early_stopping_rounds: 200
+    params:
+      num_leaves: 8
+      learning_rate: 0.03
+      min_child_samples: 200
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: cat_mem
+  model:
+    type: cat
+    early_stopping_rounds: 200
+    params:
+      max_depth: 6
+      learning_rate: 0.05
+      reg_lambda: 3.0
+- name: xgb_only
+  digit: false
+  te: false
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 2
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+- name: xgb_raw_d6
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 6
+      learning_rate: 0.02
+      min_child_weight: 200
+      subsample: 0.8
+      colsample_bytree: 0.5
+      reg_lambda: 5.0
+method: multi_meta
+C: 1.0
+meta_features:
+- digit
+meta_te:
+  cols:
+  - amount_usd
+  - hours_since_last_txn
+  - distance_from_home_km
+  - account_balance_usd
+  - velocity_score
+  - merchant_risk_score
+  - txn_count_last_24h
+  - cvv_retry_count
+  - prior_disputes
+  - customer_age
+  - card_age_months
+  - time_of_day_hour
+  - day_of_week
+  - merchant_category
+  - card_type
+  - auth_method
+  - channel
+  - device_type
+  smooth: 200
+level3_search:
+- caruana
+level3: caruana
+reuse: []

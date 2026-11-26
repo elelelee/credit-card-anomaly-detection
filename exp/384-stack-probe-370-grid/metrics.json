@@ -1,0 +1,372 @@
+{
+  "exp_id": "384-stack-probe-370-grid",
+  "base": "370-stack-fwd8-mlp-fixedfit2",
+  "runs": {
+    "base@l1c_rs0": {
+      "oof_auc": 0.95192
+    },
+    "base@nr": {
+      "oof_auc": 0.95165
+    },
+    "xgb-raw@l1c_rs0": {
+      "oof_auc": 0.95192,
+      "vs_base": -1e-05,
+      "vs_base_fold": [
+        1e-05,
+        -3e-05,
+        1e-05,
+        0.0,
+        -1e-05
+      ],
+      "vs_base_up": 3
+    },
+    "xgb-raw@nr": {
+      "oof_auc": 0.9516,
+      "vs_base": -5e-05,
+      "vs_base_fold": [
+        -1e-05,
+        -7e-05,
+        -4e-05,
+        -3e-05,
+        -4e-05
+      ],
+      "vs_base_up": 0
+    },
+    "xgb-fe@l1c_rs0": {
+      "oof_auc": 0.95193,
+      "vs_base": 0.0,
+      "vs_base_fold": [
+        0.0,
+        0.0,
+        1e-05,
+        0.0,
+        0.0
+      ],
+      "vs_base_up": 5
+    },
+    "xgb-fe@nr": {
+      "oof_auc": 0.95158,
+      "vs_base": -7e-05,
+      "vs_base_fold": [
+        -2e-05,
+        -8e-05,
+        -1e-05,
+        -0.00013,
+        -1e-05
+      ],
+      "vs_base_up": 0
+    },
+    "xgb-fen@l1c_rs0": {
+      "oof_auc": 0.95193,
+      "vs_base": 0.0,
+      "vs_base_fold": [
+        1e-05,
+        0.0,
+        1e-05,
+        -0.0,
+        -0.0
+      ],
+      "vs_base_up": 3
+    },
+    "xgb-fen@nr": {
+      "oof_auc": 0.95164,
+      "vs_base": -2e-05,
+      "vs_base_fold": [
+        1e-05,
+        1e-05,
+        -3e-05,
+        -5e-05,
+        0.0
+      ],
+      "vs_base_up": 3
+    },
+    "xgb-valcat@l1c_rs0": {
+      "oof_auc": 0.95192,
+      "vs_base": 0.0,
+      "vs_base_fold": [
+        1e-05,
+        1e-05,
+        -0.0,
+        -1e-05,
+        0.0
+      ],
+      "vs_base_up": 3
+    },
+    "xgb-valcat@nr": {
+      "oof_auc": 0.95161,
+      "vs_base": -4e-05,
+      "vs_base_fold": [
+        5e-05,
+        3e-05,
+        -6e-05,
+        -9e-05,
+        -8e-05
+      ],
+      "vs_base_up": 2
+    },
+    "lgbm-raw@l1c_rs0": {
+      "oof_auc": 0.95192,
+      "vs_base": 0.0,
+      "vs_base_fold": [
+        1e-05,
+        -1e-05,
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "vs_base_up": 3
+    },
+    "lgbm-raw@nr": {
+      "oof_auc": 0.9516,
+      "vs_base": -5e-05,
+      "vs_base_fold": [
+        -3e-05,
+        -5e-05,
+        -5e-05,
+        -4e-05,
+        -2e-05
+      ],
+      "vs_base_up": 0
+    },
+    "lgbm-valcat@l1c_rs0": {
+      "oof_auc": 0.95193,
+      "vs_base": 0.0,
+      "vs_base_fold": [
+        3e-05,
+        0.0,
+        0.0,
+        -2e-05,
+        1e-05
+      ],
+      "vs_base_up": 4
+    },
+    "lgbm-valcat@nr": {
+      "oof_auc": 0.95162,
+      "vs_base": -3e-05,
+      "vs_base_fold": [
+        3e-05,
+        -2e-05,
+        -2e-05,
+        -0.00011,
+        3e-05
+      ],
+      "vs_base_up": 2
+    },
+    "cat-raw@l1c_rs0": {
+      "oof_auc": 0.95194,
+      "vs_base": 1e-05,
+      "vs_base_fold": [
+        5e-05,
+        -5e-05,
+        3e-05,
+        2e-05,
+        1e-05
+      ],
+      "vs_base_up": 4
+    },
+    "cat-raw@nr": {
+      "oof_auc": 0.95163,
+      "vs_base": -2e-05,
+      "vs_base_fold": [
+        1e-05,
+        -0.00011,
+        -1e-05,
+        6e-05,
+        -1e-05
+      ],
+      "vs_base_up": 2
+    },
+    "cat-fe@l1c_rs0": {
+      "oof_auc": 0.95195,
+      "vs_base": 3e-05,
+      "vs_base_fold": [
+        9e-05,
+        -3e-05,
+        3e-05,
+        3e-05,
+        3e-05
+      ],
+      "vs_base_up": 4
+    },
+    "cat-fe@nr": {
+      "oof_auc": 0.95167,
+      "vs_base": 1e-05,
+      "vs_base_fold": [
+        7e-05,
+        -2e-05,
+        -0.0,
+        2e-05,
+        5e-05
+      ],
+      "vs_base_up": 3
+    },
+    "cat-fen@l1c_rs0": {
+      "oof_auc": 0.95196,
+      "vs_base": 3e-05,
+      "vs_base_fold": [
+        6e-05,
+        -1e-05,
+        3e-05,
+        3e-05,
+        5e-05
+      ],
+      "vs_base_up": 4
+    },
+    "cat-fen@nr": {
+      "oof_auc": 0.95165,
+      "vs_base": 0.0,
+      "vs_base_fold": [
+        5e-05,
+        -5e-05,
+        -1e-05,
+        4e-05,
+        9e-05
+      ],
+      "vs_base_up": 3
+    },
+    "cat-valcat@l1c_rs0": {
+      "oof_auc": 0.95194,
+      "vs_base": 2e-05,
+      "vs_base_fold": [
+        3e-05,
+        -4e-05,
+        2e-05,
+        3e-05,
+        4e-05
+      ],
+      "vs_base_up": 4
+    },
+    "cat-valcat@nr": {
+      "oof_auc": 0.95159,
+      "vs_base": -6e-05,
+      "vs_base_fold": [
+        -1e-05,
+        -9e-05,
+        -7e-05,
+        -7e-05,
+        -0.0
+      ],
+      "vs_base_up": 0
+    },
+    "hgb-raw@l1c_rs0": {
+      "oof_auc": 0.95191,
+      "vs_base": -1e-05,
+      "vs_base_fold": [
+        1e-05,
+        -5e-05,
+        0.0,
+        -1e-05,
+        -1e-05
+      ],
+      "vs_base_up": 2
+    },
+    "hgb-raw@nr": {
+      "oof_auc": 0.95164,
+      "vs_base": -1e-05,
+      "vs_base_fold": [
+        0.0001,
+        -0.00011,
+        -1e-05,
+        -1e-05,
+        -1e-05
+      ],
+      "vs_base_up": 1
+    },
+    "lgbm-fe@l1c_rs0": {
+      "oof_auc": 0.95193,
+      "vs_base": 1e-05,
+      "vs_base_fold": [
+        1e-05,
+        0.0,
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "vs_base_up": 4
+    },
+    "lgbm-fe@nr": {
+      "oof_auc": 0.95164,
+      "vs_base": -1e-05,
+      "vs_base_fold": [
+        4e-05,
+        3e-05,
+        1e-05,
+        -5e-05,
+        -4e-05
+      ],
+      "vs_base_up": 3
+    },
+    "lgbm-fen@l1c_rs0": {
+      "oof_auc": 0.95193,
+      "vs_base": 1e-05,
+      "vs_base_fold": [
+        1e-05,
+        0.0,
+        1e-05,
+        -0.0,
+        0.0
+      ],
+      "vs_base_up": 4
+    },
+    "lgbm-fen@nr": {
+      "oof_auc": 0.95161,
+      "vs_base": -4e-05,
+      "vs_base_fold": [
+        -1e-05,
+        2e-05,
+        -7e-05,
+        -6e-05,
+        2e-05
+      ],
+      "vs_base_up": 2
+    },
+    "hgb-fe@l1c_rs0": {
+      "oof_auc": 0.95193,
+      "vs_base": 1e-05,
+      "vs_base_fold": [
+        1e-05,
+        0.0,
+        0.0,
+        -0.0,
+        -0.0
+      ],
+      "vs_base_up": 3
+    },
+    "hgb-fe@nr": {
+      "oof_auc": 0.95163,
+      "vs_base": -2e-05,
+      "vs_base_fold": [
+        2e-05,
+        -7e-05,
+        -3e-05,
+        1e-05,
+        -1e-05
+      ],
+      "vs_base_up": 2
+    },
+    "hgb-fen@l1c_rs0": {
+      "oof_auc": 0.95192,
+      "vs_base": 0.0,
+      "vs_base_fold": [
+        -3e-05,
+        0.0,
+        0.0,
+        1e-05,
+        -0.0
+      ],
+      "vs_base_up": 3
+    },
+    "hgb-fen@nr": {
+      "oof_auc": 0.95164,
+      "vs_base": -1e-05,
+      "vs_base_fold": [
+        -0.0,
+        1e-05,
+        -1e-05,
+        -4e-05,
+        -1e-05
+      ],
+      "vs_base_up": 1
+    }
+  }
+}

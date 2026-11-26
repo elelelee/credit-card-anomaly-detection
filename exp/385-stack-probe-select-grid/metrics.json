@@ -1,0 +1,106 @@
+{
+  "exp_id": "385-stack-probe-select-grid",
+  "base": "320-stack-274-refit-test",
+  "runs": {
+    "mfwd15@nr": {
+      "oof_auc": 0.95163,
+      "n_kept_fold": [
+        12,
+        9,
+        10,
+        12,
+        12
+      ]
+    },
+    "clus99@nr": {
+      "oof_auc": 0.95151,
+      "n_kept_fold": [
+        72,
+        72,
+        72,
+        73,
+        70
+      ]
+    },
+    "clus98@nr": {
+      "oof_auc": 0.95131,
+      "n_kept_fold": [
+        49,
+        50,
+        51,
+        50,
+        50
+      ]
+    },
+    "l1sel003@nr": {
+      "oof_auc": 0.95163,
+      "n_kept_fold": [
+        16,
+        13,
+        11,
+        12,
+        10
+      ]
+    },
+    "fwd30@nr": {
+      "oof_auc": 0.95159,
+      "n_kept_fold": [
+        10,
+        7,
+        8,
+        11,
+        8
+      ]
+    },
+    "mfwd15@l1c_rs0": {
+      "oof_auc": 0.95193,
+      "n_kept_fold": [
+        12,
+        9,
+        10,
+        12,
+        12
+      ]
+    },
+    "clus99@l1c_rs0": {
+      "oof_auc": 0.95191,
+      "n_kept_fold": [
+        72,
+        72,
+        72,
+        73,
+        70
+      ]
+    },
+    "clus98@l1c_rs0": {
+      "oof_auc": 0.9518,
+      "n_kept_fold": [
+        49,
+        50,
+        51,
+        50,
+        50
+      ]
+    },
+    "l1sel003@l1c_rs0": {
+      "oof_auc": 0.95191,
+      "n_kept_fold": [
+        16,
+        13,
+        11,
+        12,
+        10
+      ]
+    },
+    "fwd30@l1c_rs0": {
+      "oof_auc": 0.95192,
+      "n_kept_fold": [
+        10,
+        7,
+        8,
+        11,
+        8
+      ]
+    }
+  }
+}
