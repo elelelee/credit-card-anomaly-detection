@@ -1,0 +1,28 @@
+# 격자 390: 신경망 구조 × 입력 3(raw 원본 24열 · fe 파생 + TE에서 고른 122열 · valcat 원본 + 값 범주), seed 3개 평균.
+# 이 칸: tabr × valcat. 사용자 요청(2026-11-26)으로 더한 구조다. 구조 설정은 그 구조를 처음 돌린 실험의 것 그대로다
+exp_id: 390-nn-grid-seedavg/tabr-valcat
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+test_refit: true
+fold_cache: true
+data: train
+features:
+- raw
+- valcat
+seeds:
+- 42
+- 43
+- 44
+seed_avg: true
+model:
+  type: tabr
+  cls: RealTabR_D_Classifier
+  params:
+    val_metric_name: cross_entropy
+    patience: 5
+    n_epochs: 40
+    freeze_contexts_after_n_epochs: 3
+    ls_eps: 0.0
+    memory_efficient: true
+    candidate_encoding_batch_size: 32768

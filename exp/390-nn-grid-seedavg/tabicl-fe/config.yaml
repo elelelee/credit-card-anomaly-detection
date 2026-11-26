@@ -1,0 +1,39 @@
+# 격자 390: 신경망 구조 × 입력 3(raw 원본 24열 · fe 파생 + TE에서 고른 122열 · valcat 원본 + 값 범주), seed 3개 평균.
+# 이 칸: tabicl × fe. 사용자 요청(2026-11-26)으로 더한 구조다. 구조 설정은 그 구조를 처음 돌린 실험의 것 그대로다
+exp_id: 390-nn-grid-seedavg/tabicl-fe
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+test_refit: true
+data: train
+features:
+- raw
+- ratio
+- freq
+- digit
+- digit_all
+- digitx
+- arith
+- cyc
+- flag
+- count
+- grpstat
+- resid
+- unsup
+- rowstat
+- noise
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds:
+- 42
+- 43
+- 44
+seed_avg: true
+model:
+  type: tabicl
+  params:
+    ctx_neg: 20000
+    n_bags: 4
+    n_estimators: 1
