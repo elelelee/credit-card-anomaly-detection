@@ -1,0 +1,19 @@
+exp_id: 372-blend-346-yash-wide
+pipeline: 01-gbdt
+# 사용자 요청(2026-11-26): "346하고 리더보드 점수 보면서 고치지 않은 노트북(Strike 9 제외)들을 섞어서 제출해봐"
+# Zohrab Ahundov의 노트북은 Kaggle API가 접근을 거부해(403) 받지 못했다. Yash Teotia의 CV로 고른 파일만 섞는다
+# 가중치는 고정값. 대리 OOF(Yash 파일 대신 그 절반인 goodpjw2008 wide LM stack)에서 우리 몫 0~0.2는 같은 점수(±0.00001),
+# 0.3부터 내려간다(0.5에서 -0.00012). 섞는 쪽에서 가장 큰 값 0.2를 쓴다
+members:
+- name: 346
+  exp: 346-zone-risk-344
+  weight: 0.2
+- name: yash-wide-x2
+  # Yash Teotia "Beginner → Expert" 노트북 출력 submission_wide_x2.csv (= submission.csv, public LB 0.95306, nested CV 0.95262)
+  # 공개 모델 278개 스택과 goodpjw2008 wide LM stack의 순위 logit 평균. sha256 2ad5c085a7e60ab9…
+  file: data/raw/public/kernel__yashteotia__s6e11-beginner-expert-lb-0-95306/submission_wide_x2.csv
+  weight: 0.8
+  oof_proxy: 324-public-stacks/gpj-wide-lm-stack
+zones:
+- col: merchant_risk_score
+  side: low
