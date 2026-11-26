@@ -1,0 +1,46 @@
+{
+  "exp_id": "368-realmlp-valcat-ep4-fixedfit",
+  "oof_auc": 0.94993,
+  "fold_auc": [
+    0.94949,
+    0.95095,
+    0.95507,
+    0.9502,
+    0.94439
+  ],
+  "fold_std": 0.00342,
+  "minutes": 14.78,
+  "iters": [
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94993,
+      "minutes": 14.78
+    }
+  ],
+  "test_refit": {
+    "mode": "fixed",
+    "iters": [
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 17.83,
+    "test_spearman_vs_ref": 0.99927
+  }
+}

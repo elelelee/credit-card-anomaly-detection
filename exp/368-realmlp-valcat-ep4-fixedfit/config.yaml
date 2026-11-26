@@ -1,0 +1,41 @@
+exp_id: 368-realmlp-valcat-ep4-fixedfit
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 273(yekenot 설정 4 epoch 고정·마지막 epoch, seed 42)에서 이것만 변경: es_holdout 0.1 → fixed_fit: true.
+# 고르는 것이 없는 설정이라 holdout 없이 fold는 학습 fold 전체(80%), test는 train 전체(100%) refit seed 5개 평균 (365와 같은 변경)
+fixed_fit: true
+test_refit: true
+data: train
+features: [raw, valcat]
+seeds: [42]
+model:
+  type: realmlp
+  params:
+    n_ens: 16
+    n_epochs: 4
+    batch_size: 288
+    use_early_stopping: false
+    use_best_epoch: false
+    val_metric_name: 1-auc_ovr
+    lr: 0.073
+    wd: 0.038
+    sq_mom: 0.988
+    lr_sched: flat_anneal
+    wd_sched: cos_log_15
+    first_layer_lr_factor: 0.25
+    embedding_size: 5
+    max_one_hot_cat_size: 16
+    hidden_sizes: [512, 256, 128]
+    act: silu
+    p_drop: 0.05
+    p_drop_sched: pow5
+    plr_hidden_1: 16
+    plr_hidden_2: 8
+    plr_act_name: gelu
+    plr_lr_factor: 0.1151
+    plr_sigma: 0.75
+    ls_eps: 0.01
+    ls_eps_sched: sqrt_cos
+    add_front_scale: false
+    bias_init_mode: neg-uniform-dynamic-2
+    tfms: [one_hot, median_center, robust_scale, smooth_clip, embedding, l2_normalize]

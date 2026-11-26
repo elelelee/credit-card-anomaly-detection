@@ -1,0 +1,8 @@
+exp_id: 371-zone-risk-370
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 346·367과 같은 사기 0건 구간 후처리를 370(RealMLP 둘을 모두 holdout 없이 다시 학습한 스택)에 붙인다. 제출은 사용자 결정
+base: 370-stack-fwd8-mlp-fixedfit2
+zones:
+- col: merchant_risk_score
+  side: low
