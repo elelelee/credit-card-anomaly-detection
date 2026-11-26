@@ -1,0 +1,5 @@
+exp_id: 382-grid-seedavg
+pipeline: 01-gbdt
+# 모델 × 입력 격자. 그동안 XGBoost만 seed 평균·numparts 키를 받았고 CatBoost·HGB·LightGBM은 seed 1개·일부 입력으로만 비교됐다.
+# 모든 칸을 같은 조건으로 돌려 370 풀에서 몫을 다시 잰다. hgb × valcat은 sklearn HGB의 범주 수준 한도(255) 때문에 뺐다
+members: [xgb-raw, xgb-fe, xgb-fen, xgb-valcat, lgbm-raw, lgbm-fe, lgbm-fen, lgbm-valcat, cat-raw, cat-fe, cat-fen, cat-valcat, hgb-raw, hgb-fe, hgb-fen]

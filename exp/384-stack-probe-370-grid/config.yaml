@@ -1,0 +1,33 @@
+exp_id: 384-stack-probe-370-grid
+pipeline: 01-gbdt
+# 진단: 370 풀(10개)에서 메타 하나로, 격자 382(모델 4 × 입력 4, seed 3개 평균, 15칸)의 칸을 하나씩 더해 몫을 잰다.
+# 입력: raw(원본 24열), fe(파생 15그룹 + TE), fen(fe + numparts), valcat(원본 + 값 범주).
+# 문턱은 두 메타 모두 +0.00007 초과·4/5 fold 이상
+base: 370-stack-fwd8-mlp-fixedfit2
+meta: lr_pool_l1c
+n_jobs: 1
+runs:
+  - "base@l1c_rs0="
+  - "base@nr="
+  - "xgb-raw@l1c_rs0=+382-grid-seedavg/xgb-raw"
+  - "xgb-raw@nr=+382-grid-seedavg/xgb-raw"
+  - "xgb-fe@l1c_rs0=+382-grid-seedavg/xgb-fe"
+  - "xgb-fe@nr=+382-grid-seedavg/xgb-fe"
+  - "xgb-fen@l1c_rs0=+382-grid-seedavg/xgb-fen"
+  - "xgb-fen@nr=+382-grid-seedavg/xgb-fen"
+  - "xgb-valcat@l1c_rs0=+382-grid-seedavg/xgb-valcat"
+  - "xgb-valcat@nr=+382-grid-seedavg/xgb-valcat"
+  - "lgbm-raw@l1c_rs0=+382-grid-seedavg/lgbm-raw"
+  - "lgbm-raw@nr=+382-grid-seedavg/lgbm-raw"
+  - "lgbm-valcat@l1c_rs0=+382-grid-seedavg/lgbm-valcat"
+  - "lgbm-valcat@nr=+382-grid-seedavg/lgbm-valcat"
+  - "cat-raw@l1c_rs0=+382-grid-seedavg/cat-raw"
+  - "cat-raw@nr=+382-grid-seedavg/cat-raw"
+  - "cat-fe@l1c_rs0=+382-grid-seedavg/cat-fe"
+  - "cat-fe@nr=+382-grid-seedavg/cat-fe"
+  - "cat-fen@l1c_rs0=+382-grid-seedavg/cat-fen"
+  - "cat-fen@nr=+382-grid-seedavg/cat-fen"
+  - "cat-valcat@l1c_rs0=+382-grid-seedavg/cat-valcat"
+  - "cat-valcat@nr=+382-grid-seedavg/cat-valcat"
+  - "hgb-raw@l1c_rs0=+382-grid-seedavg/hgb-raw"
+  - "hgb-raw@nr=+382-grid-seedavg/hgb-raw"

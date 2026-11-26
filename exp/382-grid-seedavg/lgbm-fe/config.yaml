@@ -1,0 +1,27 @@
+exp_id: 382-grid-seedavg/lgbm-fe
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 382 격자: 트리 계열 4개 × 입력 4종을 같은 조건(seed 3개 확률 평균, 안쪽 10%로 멈춤, train 전체 refit)으로 돌린다 (사용자 지시 2026-11-26).
+# 이 칸: 모델 lgbm(설정은 165-nested-es/022-lgbm-shallow의 것) × 입력 파생 피처 15묶음 + target encoding (047의 입력)
+es_holdout: 0.1
+test_refit: true
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+seeds: [42, 43, 44]
+seed_avg: true
+model:
+  type: lgbm
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 8000
+    learning_rate: 0.05
+    num_leaves: 7
+    min_child_samples: 200
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+    n_jobs: 8

@@ -1,0 +1,26 @@
+exp_id: 382-grid-seedavg/xgb-fen
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 382 격자: 트리 계열 4개 × 입력 4종을 같은 조건(seed 3개 확률 평균, 안쪽 10%로 멈춤, train 전체 refit)으로 돌린다 (사용자 지시 2026-11-26).
+# 이 칸: 모델 xgb(설정은 165-nested-es/047-xgb-fe-noorig의 것) × 입력 파생 피처 15묶음 + target encoding + numparts 키 (198/179의 입력)
+es_holdout: 0.1
+test_refit: true
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+  key_groups: [numparts]
+seeds: [42, 43, 44]
+seed_avg: true
+model:
+  type: xgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    n_estimators: 10000
+    learning_rate: 0.05
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0

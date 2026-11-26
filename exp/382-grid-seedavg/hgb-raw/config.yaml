@@ -1,0 +1,19 @@
+exp_id: 382-grid-seedavg/hgb-raw
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 382 격자: 트리 계열 4개 × 입력 4종을 같은 조건(seed 3개 확률 평균, 안쪽 10%로 멈춤, train 전체 refit)으로 돌린다 (사용자 지시 2026-11-26).
+# 이 칸: 모델 hgb(설정은 165-nested-es/121-hgb-fe-l2의 것) × 입력 원본 24열
+es_holdout: 0.1
+test_refit: true
+data: train
+features: raw
+seeds: [42, 43, 44]
+seed_avg: true
+model:
+  type: hgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    learning_rate: 0.05
+    max_iter: 10000
+    l2_regularization: 1.0

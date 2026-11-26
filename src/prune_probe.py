@@ -4,6 +4,7 @@
 config 키:
 - base: 기준 스택 실험 (members·meta_features·meta_te·metas를 거기서 읽는다. stack_probe.py와 같다)
 - meta: 기준 스택의 L1 메타 이름 (l1c 계열 설정의 출처, 기본 lr_pool_l1c)
+- base_drop, base_add: 기준 스택의 멤버 목록에서 빼고 더할 후보 (없으면 그대로. stack_probe.py와 같다)
 - runs: ["<tag>@<메타>=<규칙>", ...]. 메타 이름은 stack_probe.meta_setting과 같다(nr, l1c_rs0 등).
   규칙(고르는 데 쓰는 행은 바깥 fold k를 뺀 학습 행뿐이다):
     all            — 줄이지 않음. 같은 메타의 짝 비교 기준이 된다
@@ -102,7 +103,9 @@ def main(config_path):
     exp_dir = config_path.parent
     bcfg = yaml.safe_load((ROOT / "exp" / cfg["base"] / "config.yaml").read_text(encoding="utf-8"))
     l1 = next(m for m in bcfg["metas"] if m["name"] == cfg.get("meta", "lr_pool_l1c"))
-    names = list(bcfg["members"])
+    drop = set(cfg.get("base_drop") or [])
+    names = [m for m in bcfg["members"] if m not in drop] + list(cfg.get("base_add") or [])
+    assert len(set(names)) == len(names), "후보 멤버가 겹친다"
     y, fold = load_target()
     K = int(fold.max()) + 1
     O = np.stack([np.load(ROOT / "exp" / m / "oof.npy").astype(np.float64) for m in names])
