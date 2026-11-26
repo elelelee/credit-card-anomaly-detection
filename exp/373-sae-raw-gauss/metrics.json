@@ -1,0 +1,56 @@
+{
+  "exp_id": "373-sae-raw-gauss",
+  "oof_auc": 0.93943,
+  "fold_auc": [
+    0.93919,
+    0.9402,
+    0.94433,
+    0.93812,
+    0.9355
+  ],
+  "fold_std": 0.00289,
+  "minutes": 3.26,
+  "iters": [
+    8,
+    11,
+    9,
+    5,
+    7
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.93943,
+      "minutes": 3.26
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94029,
+      0.94235,
+      0.94487,
+      0.93461,
+      0.93368
+    ]
+  },
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      7,
+      8,
+      8,
+      6,
+      8
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 3.97,
+    "test_spearman_vs_ref": 0.98293
+  }
+}

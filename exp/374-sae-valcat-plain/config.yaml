@@ -1,0 +1,31 @@
+exp_id: 374-sae-valcat-plain
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 375의 대조: 같은 망(arch sae)에서 잡음·복원 손실·보조 분류기를 모두 끈 판 — code 가지가 달린 보통 MLP에 값 임베딩 입력(valcat).
+# 375와의 차이가 지도 오토인코더(잡음 + 복원 + 보조 분류)의 몫이다
+es_holdout: 0.1
+test_refit: true
+data: train
+features: [raw, valcat]
+seeds: [42]
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: sae
+    noise: none
+    noise_std: 0.1
+    noise_p: 0.15
+    w_rec: 0.0
+    w_ae: 0.0
+    code_dim: 64
+    dec_hidden: 256
+    hidden: [512, 256]
+    dropout: 0.2
+    emb_dim_max: 16
+    lr: 0.001
+    weight_decay: 0.0003
+    batch_size: 2048
+    max_epochs: 40
+    onehot_max_unique: 30

@@ -1,0 +1,56 @@
+{
+  "exp_id": "380-sae-fe-plain",
+  "oof_auc": 0.94427,
+  "fold_auc": [
+    0.94398,
+    0.9447,
+    0.94947,
+    0.94535,
+    0.93961
+  ],
+  "fold_std": 0.00315,
+  "minutes": 4.12,
+  "iters": [
+    3,
+    5,
+    4,
+    3,
+    3
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94427,
+      "minutes": 4.12
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94306,
+      0.94528,
+      0.94652,
+      0.93956,
+      0.93973
+    ]
+  },
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      3,
+      4,
+      3,
+      6,
+      2
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 3.03,
+    "test_spearman_vs_ref": 0.97482
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "exp_id": "379-stack-probe-370-sae",
+  "base": "370-stack-fwd8-mlp-fixedfit2",
+  "runs": {
+    "base@l1c_rs0": {
+      "oof_auc": 0.95192
+    },
+    "base@nr": {
+      "oof_auc": 0.95165
+    },
+    "a373@l1c_rs0": {
+      "oof_auc": 0.9519,
+      "vs_base": -2e-05,
+      "vs_base_fold": [
+        -2e-05,
+        -3e-05,
+        1e-05,
+        0.0,
+        -4e-05
+      ],
+      "vs_base_up": 2
+    },
+    "a373@nr": {
+      "oof_auc": 0.95158,
+      "vs_base": -7e-05,
+      "vs_base_fold": [
+        -1e-05,
+        -4e-05,
+        0.0,
+        -5e-05,
+        -0.00019
+      ],
+      "vs_base_up": 1
+    },
+    "a374@l1c_rs0": {
+      "oof_auc": 0.95194,
+      "vs_base": 2e-05,
+      "vs_base_fold": [
+        -2e-05,
+        3e-05,
+        4e-05,
+        3e-05,
+        1e-05
+      ],
+      "vs_base_up": 4
+    },
+    "a374@nr": {
+      "oof_auc": 0.95165,
+      "vs_base": -1e-05,
+      "vs_base_fold": [
+        -3e-05,
+        9e-05,
+        3e-05,
+        2e-05,
+        -0.00011
+      ],
+      "vs_base_up": 3
+    },
+    "a375@l1c_rs0": {
+      "oof_auc": 0.95192,
+      "vs_base": 0.0,
+      "vs_base_fold": [
+        -2e-05,
+        -1e-05,
+        -2e-05,
+        1e-05,
+        5e-05
+      ],
+      "vs_base_up": 2
+    },
+    "a375@nr": {
+      "oof_auc": 0.95157,
+      "vs_base": -8e-05,
+      "vs_base_fold": [
+        -1e-05,
+        1e-05,
+        -0.00012,
+        -0.0,
+        -0.00015
+      ],
+      "vs_base_up": 1
+    },
+    "a373_375@l1c_rs0": {
+      "oof_auc": 0.9519,
+      "vs_base": -2e-05,
+      "vs_base_fold": [
+        -5e-05,
+        -3e-05,
+        -3e-05,
+        2e-05,
+        -0.0
+      ],
+      "vs_base_up": 1
+    },
+    "a373_375@nr": {
+      "oof_auc": 0.95162,
+      "vs_base": -3e-05,
+      "vs_base_fold": [
+        -1e-05,
+        -2e-05,
+        -1e-05,
+        -1e-05,
+        -1e-05
+      ],
+      "vs_base_up": 0
+    },
+    "a380@l1c_rs0": {
+      "oof_auc": 0.95192,
+      "vs_base": 0.0,
+      "vs_base_fold": [
+        -1e-05,
+        -1e-05,
+        1e-05,
+        1e-05,
+        1e-05
+      ],
+      "vs_base_up": 3
+    },
+    "a380@nr": {
+      "oof_auc": 0.95163,
+      "vs_base": -2e-05,
+      "vs_base_fold": [
+        0.0,
+        -8e-05,
+        -0.0,
+        -3e-05,
+        2e-05
+      ],
+      "vs_base_up": 2
+    },
+    "a381@l1c_rs0": {
+      "oof_auc": 0.95193,
+      "vs_base": 1e-05,
+      "vs_base_fold": [
+        0.0,
+        0.0,
+        0.0,
+        -0.0,
+        -0.0
+      ],
+      "vs_base_up": 3
+    },
+    "a381@nr": {
+      "oof_auc": 0.95165,
+      "vs_base": -0.0,
+      "vs_base_fold": [
+        3e-05,
+        1e-05,
+        0.0,
+        -1e-05,
+        2e-05
+      ],
+      "vs_base_up": 4
+    }
+  }
+}

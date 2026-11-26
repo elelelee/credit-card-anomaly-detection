@@ -1,0 +1,32 @@
+exp_id: 375-sae-valcat-swap
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 지도 오토인코더 + MLP를 값 임베딩 입력(valcat)으로: 잡음은 칸마다 15%를 같은 배치 다른 행의 값으로 바꾸고(수치·범주 모두),
+# 디코더가 원래 값을 맞힌다(범주는 열마다 cross entropy) — 행을 값 토큰의 나열로 보고 값과 라벨을 함께 맞히는 작은 마스크 모델.
+# 374(같은 망, 오토인코더 끔)에서 noise·w_rec·w_ae만 켰다
+es_holdout: 0.1
+test_refit: true
+data: train
+features: [raw, valcat]
+seeds: [42]
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: sae
+    noise: swap
+    noise_std: 0.1
+    noise_p: 0.15
+    w_rec: 0.1
+    w_ae: 1.0
+    code_dim: 64
+    dec_hidden: 256
+    hidden: [512, 256]
+    dropout: 0.2
+    emb_dim_max: 16
+    lr: 0.001
+    weight_decay: 0.0003
+    batch_size: 2048
+    max_epochs: 40
+    onehot_max_unique: 30

@@ -1,0 +1,56 @@
+{
+  "exp_id": "374-sae-valcat-plain",
+  "oof_auc": 0.92498,
+  "fold_auc": [
+    0.9218,
+    0.92112,
+    0.93386,
+    0.92934,
+    0.92085
+  ],
+  "fold_std": 0.00527,
+  "minutes": 1.74,
+  "iters": [
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.92498,
+      "minutes": 1.74
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.92194,
+      0.93055,
+      0.93475,
+      0.92781,
+      0.92393
+    ]
+  },
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      3,
+      4,
+      2,
+      4,
+      3
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 2.38,
+    "test_spearman_vs_ref": 0.84856
+  }
+}

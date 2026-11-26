@@ -1,0 +1,56 @@
+{
+  "exp_id": "375-sae-valcat-swap",
+  "oof_auc": 0.93027,
+  "fold_auc": [
+    0.93246,
+    0.93185,
+    0.93906,
+    0.92837,
+    0.92258
+  ],
+  "fold_std": 0.00539,
+  "minutes": 3.88,
+  "iters": [
+    3,
+    3,
+    3,
+    2,
+    3
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.93027,
+      "minutes": 3.88
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.92951,
+      0.93833,
+      0.93517,
+      0.92685,
+      0.93218
+    ]
+  },
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      3,
+      2,
+      4,
+      3,
+      2
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 4.96,
+    "test_spearman_vs_ref": 0.87509
+  }
+}

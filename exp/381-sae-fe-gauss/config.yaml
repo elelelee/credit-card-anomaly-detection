@@ -1,0 +1,36 @@
+exp_id: 381-sae-fe-gauss
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+# 지도 오토인코더 + MLP에 068·062와 같은 파생 피처 + target encoding 입력(122열). 380(같은 망, 오토인코더 끔)에서 noise·w_rec·w_ae만 켰다.
+# 가우시안 잡음 std 0.1, 복원은 수치 MSE + 범주 열 cross entropy. 설정값은 373과 같고 바깥 OOF로 고르지 않았다
+es_holdout: 0.1
+test_refit: true
+data: train
+features: [raw, ratio, freq, digit, digit_all, digitx, arith, cyc, flag, count, grpstat, resid, unsup, rowstat, noise]
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds: [42]
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: sae
+    noise: gauss
+    noise_std: 0.1
+    noise_p: 0.15
+    w_rec: 0.1
+    w_ae: 1.0
+    code_dim: 64
+    dec_hidden: 256
+    hidden: [512, 256]
+    dropout: 0.2
+    emb_dim_max: 16
+    lr: 0.001
+    weight_decay: 0.0003
+    batch_size: 2048
+    max_epochs: 40
+    onehot_max_unique: 30

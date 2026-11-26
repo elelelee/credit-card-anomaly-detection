@@ -1,0 +1,56 @@
+{
+  "exp_id": "381-sae-fe-gauss",
+  "oof_auc": 0.94386,
+  "fold_auc": [
+    0.94356,
+    0.94535,
+    0.95057,
+    0.94324,
+    0.93774
+  ],
+  "fold_std": 0.00412,
+  "minutes": 6.5,
+  "iters": [
+    4,
+    4,
+    7,
+    5,
+    6
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94386,
+      "minutes": 6.5
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94497,
+      0.94571,
+      0.94737,
+      0.93895,
+      0.93792
+    ]
+  },
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      5,
+      5,
+      6,
+      5,
+      5
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 6.2,
+    "test_spearman_vs_ref": 0.9717
+  }
+}
