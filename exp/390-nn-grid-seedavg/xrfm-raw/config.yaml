@@ -5,6 +5,7 @@ pipeline: 03-nn
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
 es_holdout: 0.1
 test_refit: true
+fold_cache: true
 data: train
 features: raw
 seeds:

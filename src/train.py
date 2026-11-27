@@ -829,7 +829,7 @@ def importance_table(gains, col_group):
 FULL_FIT_ITERS = {"xgb": "n_estimators", "lgbm": "n_estimators", "cat": "iterations"}  # 반복 수 키
 # 검증 셋으로 epoch·반복을 고르지만 반복 수를 옮겨 쓰지 않는 모델: train 전체에서 es_holdout만큼(없으면 0.1) 사기 비율을 맞춰 떼어
 # 멈춤만 정하고 나머지로 학습한다 (fold 학습 72% → 90%). seed마다 떼는 행이 다르다
-FULL_FIT_HOLDOUT = {"nn", "realmlp", "tabr", "pytabkit", "hgb", "xrfm"}
+FULL_FIT_HOLDOUT = {"nn", "realmlp", "tabr", "pytabkit", "hgb", "xrfm", "gnn"}
 FULL_FIT_PLAIN = {"et", "rf", "lr", "knn", "iforest", "ae", "ridge", "lasso", "enet", "svm", "nb", "svm_rbf", "tabicl", "qda"}
 
 
@@ -921,7 +921,9 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None,
                 idx_c = np.flatnonzero(y == c)
                 h[rng.choice(idx_c, int(round(hold_f * len(idx_c))), replace=False)] = True
             fi, hi = np.flatnonzero(~h), np.flatnonzero(h)
-            _, p_te, it, _ = fit_predict(mcfg, s, X_full.iloc[fi], y[fi], X_full.iloc[hi], y[hi], X_te_full, cat_cols, out={})
+            # gnn은 그래프 노드 번호가 필요하다: train 행 0..n-1 가운데 fit·holdout, 예측할 행은 test(n..)뿐이다
+            o = {"rows": (fi, hi, len(X_full) + np.arange(len(X_te_full)))} if kind == "gnn" else {}
+            _, p_te, it, _ = fit_predict(mcfg, s, X_full.iloc[fi], y[fi], X_full.iloc[hi], y[hi], X_te_full, cat_cols, out=o)
         else:  # 검증 자리에는 학습 행 일부를 둔다(멈춤이 없으므로 곡선 기록용일 뿐이다)
             n_ph = FIXED_VA_ROWS if cfg.get("fixed_fit") else 5000
             _, p_te, it, _ = fit_predict(mcfg, s, X_full, y, X_full.iloc[:n_ph], y[:n_ph], X_te_full, cat_cols, out={})
@@ -1072,7 +1074,11 @@ def main(config_path):
     # 캐시는 fold 학습이 끝난 뒤 같은 실행에서만 생기고 끝나면 지워지므로, 해시가 맞으면 남은 OOF도 이 config의 것이다
     if cfg.get("test_refit") and not (exp_dir / "metrics_refit.json").exists():
         left = sorted((exp_dir / "full_fit_cache").glob(f"{_refit_key(_refit_cfg(cfg, fold))}_seed*.npz"))
-        if left and all((exp_dir / f).exists() for f in ("metrics.json", "oof.npy", "pred_foldavg.npy")):
+        have = all((exp_dir / f).exists() for f in ("metrics.json", "oof.npy", "pred_foldavg.npy"))
+        # refit seed가 하나도 안 남았어도(refit 첫 seed에서 멈춤) fold 결과가 지금 config의 것이면 이어 간다.
+        # 남은 seed 파일이 없으면 해시로 확인할 수 없으므로, config.yaml을 metrics.json보다 나중에 고치지 않았는지로 본다
+        same = bool(left) or (have and config_path.stat().st_mtime < (exp_dir / "metrics.json").stat().st_mtime)
+        if have and same:
             print(f"fold 학습은 끝나 있다. 남겨 둔 refit seed {len(left)}개를 쓰고 남은 seed만 학습한다", flush=True)
             shutil.copy(exp_dir / "pred_foldavg.npy", exp_dir / "pred.npy")  # full_fit이 참조 test로 읽는 것은 fold 평균이다
             metrics = json.loads((exp_dir / "metrics.json").read_text(encoding="utf-8"))

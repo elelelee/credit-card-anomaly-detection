@@ -4,6 +4,7 @@ exp_id: 390-nn-grid-seedavg/tabicl-valcat
 pipeline: 03-nn
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
 test_refit: true
+fold_cache: true
 data: train
 features:
 - raw
