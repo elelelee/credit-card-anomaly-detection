@@ -222,6 +222,9 @@ def fit_predict_gnn(cfg, seed, X_fit, y_fit, X_hold, y_hold, X_both, cat_cols, r
     assert np.array_equal(np.sort(np.concatenate(ids)), np.arange(N)), "fit·holdout·(fold k + test)이 전체 행을 한 번씩 덮어야 한다"
     max_u, d = p.get("onehot_max_unique", 30), p.get("d", 64)
     lf = [c for c in X_fit.columns if c not in cat_cols and label_free(c)]
+    if graph != "none" and len(lf) < d:  # 라벨 미사용 열이 d보다 적으면 PCA가 줄일 것이 없다. 열 수만큼만 쓴다(회전이라 거리는 그대로)
+        print(f"    그래프 공간: 라벨 미사용 열이 {len(lf)}개라 d를 {d} → {len(lf)}로 줄인다", flush=True)
+        d = len(lf)
     F, F_in = _global_space(frames, ids, lf, d, max_u) if graph != "none" else (None, np.zeros((N, 1), np.float32))
 
     # 자기 행 인코딩: 모든 열(target encoding 포함). 변환은 fit 행으로 맞춘다(src/nn.py와 같은 전처리)

@@ -833,6 +833,32 @@ FULL_FIT_HOLDOUT = {"nn", "realmlp", "tabr", "pytabkit", "hgb", "xrfm"}
 FULL_FIT_PLAIN = {"et", "rf", "lr", "knn", "iforest", "ae", "ridge", "lasso", "enet", "svm", "nb", "svm_rbf", "tabicl", "qda"}
 
 
+def _refit_key(cfg):
+    """full_fit_cache 파일 이름에 넣는 config 해시. config가 바뀌면 남은 예측을 쓰지 않게 한다."""
+    return hashlib.sha1(json.dumps({k: v for k, v in cfg.items() if not k.startswith("_")}, sort_keys=True,
+                                   default=str).encode()).hexdigest()[:12]
+
+
+def _refit_cfg(cfg, fold):
+    """test_refit이 full_fit에 넘기는 config. seed가 하나면 모델 수를 fold 평균(K개)에 맞춘다 (319)."""
+    seeds = cfg.get("seeds", [42])
+    rs = seeds if len(seeds) > 1 else [seeds[0] + i for i in range(int(fold.max()) + 1)]
+    return {**cfg, "full_fit": {"ref": cfg["exp_id"]}, "seeds": rs}
+
+
+def _test_refit(cfg, exp_dir, metrics, X, y, fold, X_te, cat_cols, te, keep, n, y_held):
+    """fold 학습 뒤 전체 train refit으로 pred.npy를 바꾼다. 부르기 전에 pred.npy는 fold 평균 test여야 한다."""
+    exp_id = cfg["exp_id"]
+    rm = full_fit(_refit_cfg(cfg, fold), exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held,
+                  out_name="metrics_refit.json")
+    metrics["test_refit"] = {k: rm[k] for k in ("mode", "iters", "seeds", "minutes", "test_spearman_vs_ref")}
+    if "pseudo_test" in rm:
+        metrics["test_refit"]["pseudo_test"] = rm["pseudo_test"]
+    (exp_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
+    if exp_dir.parent == ROOT / "exp":
+        pd.DataFrame({"id": load_test_ids(), "is_fraud": np.load(exp_dir / "pred.npy")}).to_csv(ROOT / "sub" / f"{exp_id}.csv", index=False)
+
+
 def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None, out_name="metrics.json"):
     """config full_fit: {ref: <exp_id>} — 전체 train refit. 5-fold는 다시 돌리지 않는다. 모델 종류마다:
 
@@ -880,8 +906,7 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None,
     hold_f = float(rcfg.get("es_holdout") or 0.1)
     # seed 하나가 끝날 때마다 test 예측을 남긴다. 중단 뒤 다시 돌리면 남은 seed만 새 프로세스로 학습한다(181 xRFM: seed를 넘어가며
     # RAM이 쌓여 두 번째 seed에서 매번 멈췄다). 파일 이름에 config 해시를 넣어 config가 바뀌면 남은 것을 쓰지 않는다. 끝나면 지운다
-    key = hashlib.sha1(json.dumps({k: v for k, v in cfg.items() if not k.startswith("_")}, sort_keys=True,
-                                  default=str).encode()).hexdigest()[:12]
+    key = _refit_key(cfg)
     cache = exp_dir / "full_fit_cache"
     for s in seeds:
         cf = cache / f"{key}_seed{s}.npz"
@@ -1042,6 +1067,17 @@ def main(config_path):
     if cfg.get("full_fit"):
         return full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held)
 
+    # test_refit 도중에 중단된 실행 잇기: fold 학습이 끝나 metrics.json·oof.npy·pred_foldavg.npy가 있고, 같은 config로 만든
+    # refit seed 예측(full_fit_cache/<config 해시>_seed<s>.npz)이 하나라도 남아 있으면 fold 학습을 다시 하지 않고 남은 seed만 학습한다.
+    # 캐시는 fold 학습이 끝난 뒤 같은 실행에서만 생기고 끝나면 지워지므로, 해시가 맞으면 남은 OOF도 이 config의 것이다
+    if cfg.get("test_refit") and not (exp_dir / "metrics_refit.json").exists():
+        left = sorted((exp_dir / "full_fit_cache").glob(f"{_refit_key(_refit_cfg(cfg, fold))}_seed*.npz"))
+        if left and all((exp_dir / f).exists() for f in ("metrics.json", "oof.npy", "pred_foldavg.npy")):
+            print(f"fold 학습은 끝나 있다. 남겨 둔 refit seed {len(left)}개를 쓰고 남은 seed만 학습한다", flush=True)
+            shutil.copy(exp_dir / "pred_foldavg.npy", exp_dir / "pred.npy")  # full_fit이 참조 test로 읽는 것은 fold 평균이다
+            metrics = json.loads((exp_dir / "metrics.json").read_text(encoding="utf-8"))
+            return _test_refit(cfg, exp_dir, metrics, X, y, fold, X_te, cat_cols, te, keep, n, y_held)
+
     seeds = cfg.get("seeds", [42])
     # seed_avg: true면 대표값이 첫 seed가 아니라 모든 seed의 확률 평균이다 (OOF·test 모두). 학습 곡선·중요도는 첫 seed
     seed_avg = bool(cfg.get("seed_avg", False))
@@ -1123,17 +1159,8 @@ def main(config_path):
     if cfg.get("_fold_cache"):
         shutil.rmtree(cfg["_fold_cache"], ignore_errors=True)
     if cfg.get("test_refit"):  # fold 평균 test는 pred_foldavg.npy로 남기고, pred.npy를 전체 train refit 예측으로 바꾼다
-        n_folds = int(fold.max()) + 1
-        rs = seeds if len(seeds) > 1 else [seeds[0] + i for i in range(n_folds)]  # 모델 수를 fold 평균(K개)에 맞춘다
         shutil.copy(exp_dir / "pred.npy", exp_dir / "pred_foldavg.npy")
-        rm = full_fit({**cfg, "full_fit": {"ref": exp_id}, "seeds": rs}, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n,
-                      y_held, out_name="metrics_refit.json")
-        metrics["test_refit"] = {k: rm[k] for k in ("mode", "iters", "seeds", "minutes", "test_spearman_vs_ref")}
-        if "pseudo_test" in rm:
-            metrics["test_refit"]["pseudo_test"] = rm["pseudo_test"]
-        (exp_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
-        if exp_dir.parent == ROOT / "exp":
-            pd.DataFrame({"id": load_test_ids(), "is_fraud": np.load(exp_dir / "pred.npy")}).to_csv(ROOT / "sub" / f"{exp_id}.csv", index=False)
+        _test_refit(cfg, exp_dir, metrics, X, y, fold, X_te, cat_cols, te, keep, n, y_held)
 
 
 if __name__ == "__main__":
