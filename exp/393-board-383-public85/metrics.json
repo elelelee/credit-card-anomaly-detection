@@ -1,0 +1,485 @@
+{
+  "exp_id": "393-board-383-public85",
+  "oof_auc": null,
+  "note": "public 점수로 만든 파일. OOF가 없다",
+  "base": "383",
+  "base_public": 0.95855,
+  "n_scored": 85,
+  "n_pos_prior": 1005.5,
+  "k": 0.0010115003060935616,
+  "eta": 0.5,
+  "step": {
+    "eta": 0.5,
+    "forecast": 10.0,
+    "prior_only": -1.8,
+    "one_minus_spearman_e4": 2.2,
+    "move_median": 0.0018,
+    "move_p99": 0.0228
+  },
+  "eta_grid": [
+    {
+      "eta": 0.25,
+      "forecast": 6.4,
+      "prior_only": -0.5,
+      "one_minus_spearman_e4": 1.0,
+      "move_median": 0.001,
+      "move_p99": 0.017
+    },
+    {
+      "eta": 0.5,
+      "forecast": 10.0,
+      "prior_only": -1.8,
+      "one_minus_spearman_e4": 2.2,
+      "move_median": 0.0018,
+      "move_p99": 0.0228
+    },
+    {
+      "eta": 0.75,
+      "forecast": 12.5,
+      "prior_only": -3.8,
+      "one_minus_spearman_e4": 3.7,
+      "move_median": 0.0027,
+      "move_p99": 0.0285
+    },
+    {
+      "eta": 1.0,
+      "forecast": 14.2,
+      "prior_only": -6.7,
+      "one_minus_spearman_e4": 5.7,
+      "move_median": 0.0035,
+      "move_p99": 0.0343
+    }
+  ],
+  "loo": {
+    "rmse_prior": 54.2,
+    "rmse_loo": 2.1,
+    "files": {
+      "378": {
+        "actual": -8.0,
+        "prior": -2.6,
+        "loo": -7.9
+      },
+      "areebbb_0p95552": {
+        "actual": -303.0,
+        "prior": -255.3,
+        "loo": -303.0
+      },
+      "hosen_PM8r8b_0p95510": {
+        "actual": -345.0,
+        "prior": -302.6,
+        "loo": -346.5
+      },
+      "maly-forecast_0p95537": {
+        "actual": -318.0,
+        "prior": -268.7,
+        "loo": -317.7
+      },
+      "maly-round2_0p95539": {
+        "actual": -316.0,
+        "prior": -267.8,
+        "loo": -316.0
+      },
+      "maly-round3_0p95540": {
+        "actual": -315.0,
+        "prior": -266.6,
+        "loo": -314.6
+      },
+      "maly-round4_0p95541": {
+        "actual": -314.0,
+        "prior": -264.9,
+        "loo": -313.5
+      },
+      "maly-round5_0p95551": {
+        "actual": -304.0,
+        "prior": -256.7,
+        "loo": -304.1
+      },
+      "maly-round6_0p95557": {
+        "actual": -298.0,
+        "prior": -248.8,
+        "loo": -297.4
+      },
+      "maly-step_l_moved_0p95": {
+        "actual": -328.0,
+        "prior": -279.7,
+        "loo": -327.8
+      },
+      "maly-v42_0p95565": {
+        "actual": -290.0,
+        "prior": -240.0,
+        "loo": -290.1
+      },
+      "maly-v43_0p95567": {
+        "actual": -288.0,
+        "prior": -238.2,
+        "loo": -288.5
+      },
+      "sriram_orthogonal_0p95": {
+        "actual": -287.0,
+        "prior": -236.0,
+        "loo": -286.8
+      },
+      "step-j_0p95508": {
+        "actual": -347.0,
+        "prior": -300.9,
+        "loo": -346.9
+      },
+      "step-k_0p95519": {
+        "actual": -336.0,
+        "prior": -289.3,
+        "loo": -336.4
+      },
+      "step-l_0p95527": {
+        "actual": -328.0,
+        "prior": -279.8,
+        "loo": -328.1
+      },
+      "step-m_0p95531": {
+        "actual": -324.0,
+        "prior": -274.3,
+        "loo": -324.0
+      },
+      "step-n_0p95533": {
+        "actual": -322.0,
+        "prior": -272.5,
+        "loo": -321.9
+      },
+      "step-o_0p95536": {
+        "actual": -319.0,
+        "prior": -269.8,
+        "loo": -318.8
+      },
+      "step-p_0p95539": {
+        "actual": -316.0,
+        "prior": -268.1,
+        "loo": -316.6
+      },
+      "step-q_0p95540": {
+        "actual": -315.0,
+        "prior": -267.4,
+        "loo": -315.5
+      },
+      "step-r_0p95546": {
+        "actual": -309.0,
+        "prior": -262.6,
+        "loo": -309.1
+      },
+      "step-b": {
+        "actual": -409.0,
+        "prior": -367.0,
+        "loo": -410.6
+      },
+      "step-c": {
+        "actual": -405.0,
+        "prior": -358.9,
+        "loo": -402.8
+      },
+      "step-d": {
+        "actual": -373.0,
+        "prior": -330.9,
+        "loo": -373.8
+      },
+      "step-e": {
+        "actual": -368.0,
+        "prior": -323.8,
+        "loo": -368.1
+      },
+      "step-f": {
+        "actual": -366.0,
+        "prior": -321.5,
+        "loo": -365.3
+      },
+      "step-g": {
+        "actual": -357.0,
+        "prior": -313.7,
+        "loo": -357.8
+      },
+      "step-h": {
+        "actual": -351.0,
+        "prior": -305.2,
+        "loo": -351.1
+      },
+      "step-s": {
+        "actual": -307.0,
+        "prior": -260.9,
+        "loo": -307.8
+      },
+      "step-t": {
+        "actual": -302.0,
+        "prior": -253.8,
+        "loo": -301.1
+      },
+      "step-u": {
+        "actual": -300.0,
+        "prior": -251.0,
+        "loo": -298.9
+      },
+      "step-v": {
+        "actual": -297.0,
+        "prior": -248.1,
+        "loo": -297.3
+      },
+      "step-w": {
+        "actual": -296.0,
+        "prior": -247.0,
+        "loo": -296.6
+      },
+      "step-x": {
+        "actual": -295.0,
+        "prior": -246.0,
+        "loo": -295.6
+      },
+      "step-z": {
+        "actual": -293.0,
+        "prior": -242.8,
+        "loo": -292.9
+      },
+      "step-aa": {
+        "actual": -288.0,
+        "prior": -236.7,
+        "loo": -287.2
+      },
+      "step-ab": {
+        "actual": -286.0,
+        "prior": -235.3,
+        "loo": -286.2
+      },
+      "step-ad": {
+        "actual": -273.0,
+        "prior": -221.8,
+        "loo": -273.0
+      },
+      "ladder": {
+        "actual": -423.0,
+        "prior": -382.7,
+        "loo": -428.3
+      },
+      "ladder-cv": {
+        "actual": -476.0,
+        "prior": -420.8,
+        "loo": -471.2
+      },
+      "377": {
+        "actual": -35.0,
+        "prior": -19.6,
+        "loo": -35.2
+      },
+      "376": {
+        "actual": -78.0,
+        "prior": -51.8,
+        "loo": -78.8
+      },
+      "369": {
+        "actual": -129.0,
+        "prior": -91.3,
+        "loo": -126.0
+      },
+      "AG": {
+        "actual": -168.0,
+        "prior": -128.6,
+        "loo": -170.1
+      },
+      "AE": {
+        "actual": -258.0,
+        "prior": -209.1,
+        "loo": -257.7
+      },
+      "AC": {
+        "actual": -285.0,
+        "prior": -233.4,
+        "loo": -284.9
+      },
+      "I": {
+        "actual": -351.0,
+        "prior": -304.1,
+        "loo": -350.4
+      },
+      "yash-wide-x2": {
+        "actual": -549.0,
+        "prior": -491.3,
+        "loo": -548.9
+      },
+      "372": {
+        "actual": -549.0,
+        "prior": -491.0,
+        "loo": -549.1
+      },
+      "364": {
+        "actual": -620.0,
+        "prior": -554.9,
+        "loo": -619.3
+      },
+      "362": {
+        "actual": -660.0,
+        "prior": -595.1,
+        "loo": -659.4
+      },
+      "346": {
+        "actual": -620.0,
+        "prior": -559.5,
+        "loo": -620.7
+      },
+      "332": {
+        "actual": -642.0,
+        "prior": -581.2,
+        "loo": -643.6
+      },
+      "331": {
+        "actual": -537.0,
+        "prior": -482.4,
+        "loo": -536.5
+      },
+      "326": {
+        "actual": -531.0,
+        "prior": -476.8,
+        "loo": -532.0
+      },
+      "323": {
+        "actual": -663.0,
+        "prior": -595.0,
+        "loo": -664.0
+      },
+      "321": {
+        "actual": -665.0,
+        "prior": -599.7,
+        "loo": -664.2
+      },
+      "275": {
+        "actual": -683.0,
+        "prior": -615.8,
+        "loo": -681.3
+      },
+      "269": {
+        "actual": -715.0,
+        "prior": -649.5,
+        "loo": -717.1
+      },
+      "235": {
+        "actual": -758.0,
+        "prior": -694.1,
+        "loo": -757.7
+      },
+      "224": {
+        "actual": -855.0,
+        "prior": -786.8,
+        "loo": -855.8
+      },
+      "221": {
+        "actual": -756.0,
+        "prior": -692.8,
+        "loo": -756.6
+      },
+      "211": {
+        "actual": -618.0,
+        "prior": -553.3,
+        "loo": -618.1
+      },
+      "208": {
+        "actual": -700.0,
+        "prior": -635.0,
+        "loo": -701.5
+      },
+      "206": {
+        "actual": -823.0,
+        "prior": -752.7,
+        "loo": -813.5
+      },
+      "200": {
+        "actual": -699.0,
+        "prior": -633.3,
+        "loo": -697.2
+      },
+      "197": {
+        "actual": -721.0,
+        "prior": -654.6,
+        "loo": -722.1
+      },
+      "193": {
+        "actual": -754.0,
+        "prior": -700.5,
+        "loo": -762.6
+      },
+      "189": {
+        "actual": -832.0,
+        "prior": -766.4,
+        "loo": -829.6
+      },
+      "187": {
+        "actual": -823.0,
+        "prior": -761.9,
+        "loo": -823.9
+      },
+      "167": {
+        "actual": -826.0,
+        "prior": -763.6,
+        "loo": -825.1
+      },
+      "140": {
+        "actual": -832.0,
+        "prior": -767.0,
+        "loo": -827.4
+      },
+      "132": {
+        "actual": -814.0,
+        "prior": -753.4,
+        "loo": -816.9
+      },
+      "122": {
+        "actual": -808.0,
+        "prior": -747.6,
+        "loo": -806.4
+      },
+      "080": {
+        "actual": -948.0,
+        "prior": -888.0,
+        "loo": -953.1
+      },
+      "069": {
+        "actual": -825.0,
+        "prior": -763.5,
+        "loo": -826.8
+      },
+      "067": {
+        "actual": -832.0,
+        "prior": -769.0,
+        "loo": -830.3
+      },
+      "063": {
+        "actual": -844.0,
+        "prior": -779.8,
+        "loo": -842.0
+      },
+      "043": {
+        "actual": -832.0,
+        "prior": -773.1,
+        "loo": -834.0
+      },
+      "042": {
+        "actual": -867.0,
+        "prior": -813.5,
+        "loo": -868.8
+      },
+      "039": {
+        "actual": -970.0,
+        "prior": -909.2,
+        "loo": -968.8
+      },
+      "033": {
+        "actual": -1071.0,
+        "prior": -1001.6,
+        "loo": -1071.6
+      },
+      "030": {
+        "actual": -1090.0,
+        "prior": -1020.0,
+        "loo": -1090.0
+      },
+      "006": {
+        "actual": -1140.0,
+        "prior": -1069.3,
+        "loo": -1135.8
+      }
+    }
+  },
+  "zone_rows": 16730
+}

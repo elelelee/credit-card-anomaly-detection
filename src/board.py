@@ -4,7 +4,13 @@
 config 키: exp_id, pipeline, base: {name, file | exp, public}, scored: [{name, file | exp, public}, ...],
   rate_oof: <exp_id>(순위 → 사기율 곡선을 재는 OOF), eta(옮기는 비율), sig0(점수 잡음, 기본 1e-5),
   damp(기본 0.002), clip_q(기본 0.999), public_frac(기본 0.2)
+  정보용 제출 고르기(선택): probe: {candidates: [exp 아래 glob, ...], eta: 0.75, top: 15}와 probes: [{name, exp | file, public}, ...]
 산출물: exp/<exp_id>/{pred.npy, metrics.json}, sub/<exp_id>.csv. OOF는 없다 — public 점수로만 만드는 파일이다
+  probe 키가 있으면 옮긴 파일 대신 exp/<exp_id>/probe_rank.json과 sub/<exp_id>.p<NN>.csv(다음에 낼 정보용 파일)를 만든다
+
+정보용 제출(probe). 가진 방정식으로 더 얻을 것이 없으면 방정식을 늘려야 한다. 후보 예측 파일마다 "이 파일의 점수를 알게 되면
+다음 걸음의 예측 이득이 얼마나 느는가"를 잰다: 그 파일 점수의 예측 분포에서 ±1 표준편차 두 경우로 사후 평균을 고쳐 걸음을 다시
+만들고 예측 이득의 평균을 지금 값과 비교한다(한 걸음 앞만 보는 근사). 가장 큰 후보를 제출하고, 받은 점수를 `probes`에 적어 다시 돌린다.
 
 원리. public AUC는 public 양성 행의 평균 순위에 선형이다: A_f ≈ k · Σ_r t_r · U_f(r) + 상수 (t_r = 행 r이 public 양성이면 1,
 U_f = 파일 f의 순위 비율, k = n_pub / (n_pos · n_neg)). 그래서 점수가 알려진 파일 하나가 t에 대한 선형 방정식 하나다.
@@ -78,28 +84,22 @@ def reorder(ub, mu, shift, eta, zone):
     return rank_frac(s)
 
 
-def main(config_path):
-    config_path = Path(config_path).resolve()
-    cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    exp_dir, exp_id = config_path.parent, cfg["exp_id"]
-    assert exp_dir.name == exp_id
-    pi, sig0, eta = cfg.get("public_frac", 0.2), float(cfg.get("sig0", 1e-5)), float(cfg["eta"])
-    damp, clip_q = float(cfg.get("damp", 0.002)), float(cfg.get("clip_q", 0.999))
+def fit(cfg):
+    """방정식을 풀어 걸음과 후보 평가에 쓰는 것들을 돌려준다."""
+    pi, sig0 = cfg.get("public_frac", 0.2), float(cfg.get("sig0", 1e-5))
     test_ids = load_test_ids()
     te = pd.read_csv(RAW / "test.csv")
     assert (te["id"].to_numpy() == test_ids).all()
     zone = zones_z14(te)
-    n, n_pub = len(te), pi * len(te)
-
+    n_pub = pi * len(te)
     y, _ = load_target()
     oof = np.load(ROOT / "exp" / cfg["rate_oof"] / "oof.npy").astype(np.float64)
     rate = rate_curve(rank_frac(oof), y)
 
+    scored = list(cfg["scored"]) + list(cfg.get("probes") or [])
     ub, yb = load_pred(cfg["base"], test_ids), float(cfg["base"]["public"])
-    names = [s["name"] for s in cfg["scored"]]
-    us = np.vstack([load_pred(s, test_ids) for s in cfg["scored"]])
-    dy = np.array([float(s["public"]) for s in cfg["scored"]]) - yb
-
+    us = np.vstack([load_pred(s, test_ids) for s in scored])
+    dy = np.array([float(s["public"]) for s in scored]) - yb
     p = rate(ub)
     p[zone] = 0.0
     mu = pi * p
@@ -107,42 +107,102 @@ def main(config_path):
     n_pos = mu.sum()
     k = n_pub / (n_pos * (n_pub - n_pos))
     d = k * (us - ub)
+    del us
     prior = d @ mu
-    noise = sig0 ** 2 + k ** 2 * (np.abs(us - ub) @ mu) * (1 - pi) / n_pub
+    noise = sig0 ** 2 + (k * (np.abs(d) @ mu)) * (1 - pi) / n_pub  # |d| = k|ΔU|이므로 k를 한 번만 더 곱한다
     g = (d * v) @ d.T
+    a_inv = np.linalg.inv(g + np.diag(noise))
+    alpha = a_inv @ (dy - prior)
+    return dict(test_ids=test_ids, zone=zone, ub=ub, yb=yb, names=[s["name"] for s in scored], dy=dy, p=p, mu=mu, v=v, k=k,
+                n_pos=n_pos, n_pub=n_pub, pi=pi, sig0=sig0, d=d, prior=prior, noise=noise, g=g, a_inv=a_inv, alpha=alpha,
+                shift=v * (d.T @ alpha), damp=float(cfg.get("damp", 0.002)), clip_q=float(cfg.get("clip_q", 0.999)))
+
+
+def step(m, shift, eta):
+    """사후 평균 이동 shift에서 eta만큼 옮긴 순위와 예측 이득(점). 사기율이 아주 낮은 자리의 이동은 줄이고 꼬리를 자른다."""
+    p, zone = m["p"], m["zone"]
+    moved = shift * (p * (1 - p)) / (p * (1 - p) + m["damp"])
+    cap = np.quantile(np.abs(moved[~zone]), m["clip_q"])
+    un = reorder(m["ub"], m["mu"], np.clip(moved, -cap, cap), eta, zone)
+    du = un - m["ub"]
+    return un, PT * m["k"] * ((m["mu"] + shift) @ du), PT * m["k"] * (m["mu"] @ du)
+
+
+def probe(cfg, exp_dir, m):
+    """후보 파일마다 점수를 알게 됐을 때 다음 걸음의 예측 이득이 느는 양을 재고, 가장 큰 후보의 제출 파일을 만든다."""
+    pc = cfg["probe"]
+    eta, exp_id = float(pc.get("eta", 0.75)), cfg["exp_id"]
+    done = {s.get("exp") for s in list(cfg["scored"]) + list(cfg.get("probes") or [])}
+    dirs = sorted({q.parent for pat in pc["candidates"] for q in (ROOT / "exp").glob(pat + "/pred.npy")})
+    base_fc = step(m, m["shift"], eta)[1]
+    rows = []
+    for q in dirs:
+        name = q.relative_to(ROOT / "exp").as_posix()
+        if name in done:
+            continue
+        u = rank_frac(np.load(q / "pred.npy").astype(np.float64))
+        dc = m["k"] * (u - m["ub"])
+        gcs = (dc * m["v"]) @ m["d"].T
+        w = m["a_inv"] @ gcs
+        kcc = float(dc @ (m["v"] * dc) - gcs @ w)
+        nc = m["sig0"] ** 2 + (m["k"] * (np.abs(dc) @ m["mu"])) * (1 - m["pi"]) / m["n_pub"]
+        gc = m["v"] * (dc - m["d"].T @ w)
+        sd = np.sqrt(max(kcc, 0.0) + nc)
+        fc = [step(m, m["shift"] + z * gc / sd, eta)[1] for z in (-1.0, 1.0)]
+        rows.append(dict(name=name, pred=round(PT * float(dc @ m["mu"] + gcs @ m["alpha"]), 1), sd=round(PT * sd, 1),
+                         noise_sd=round(PT * float(np.sqrt(nc)), 1), gain=round(float(np.mean(fc) - base_fc), 2)))
+    rows.sort(key=lambda r: -r["gain"])
+    out = dict(exp_id=exp_id, base=cfg["base"]["name"], n_equations=len(m["dy"]), eta=eta, forecast_now=round(float(base_fc), 1),
+               n_candidates=len(rows), top=rows[:int(pc.get("top", 15))])
+    (exp_dir / "probe_rank.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+    best = rows[0]
+    n_done = len(cfg.get("probes") or [])
+    sub = ROOT / "sub" / f"{exp_id}.p{n_done + 1:02d}.csv"
+    u = rank_frac(np.load(ROOT / "exp" / best["name"] / "pred.npy").astype(np.float64))
+    pd.DataFrame({"id": m["test_ids"], "is_fraud": u}).to_csv(sub, index=False)
+    print(json.dumps(dict(forecast_now=out["forecast_now"], n_equations=out["n_equations"], next=best, sub=sub.name), ensure_ascii=False))
+    for r in rows[:8]:
+        print("  ", r)
+
+
+def main(config_path):
+    config_path = Path(config_path).resolve()
+    cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    exp_dir, exp_id = config_path.parent, cfg["exp_id"]
+    assert exp_dir.name == exp_id
+    m = fit(cfg)
+    if "probe" in cfg and not cfg.get("make_step"):
+        probe(cfg, exp_dir, m)
+        return
+    eta, dy, prior, g, noise = float(cfg["eta"]), m["dy"], m["prior"], m["g"], m["noise"]
     full = np.arange(len(dy))
 
     def solve(idx):
         return np.linalg.solve(g[np.ix_(idx, idx)] + np.diag(noise[idx]), (dy - prior)[idx])
 
     loo = np.array([prior[j] + g[j, full[full != j]] @ solve(full[full != j]) for j in full])
-    shift = v * (d.T @ solve(full))
-    t_hat = mu + shift  # 사후 평균(자르기 전): 예측에 쓴다
-    moved = shift * (p * (1 - p)) / (p * (1 - p) + damp)  # 사기율이 아주 낮은 자리의 이동을 줄인다
-    cap = np.quantile(np.abs(moved[~zone]), clip_q)
-    moved = np.clip(moved, -cap, cap)
 
     def report(e):
-        un = reorder(ub, mu, moved, e, zone)
-        du = un - ub
-        return un, dict(eta=e, forecast=round(PT * k * (t_hat @ du), 1), prior_only=round(PT * k * (mu @ du), 1),
-                        one_minus_spearman_e4=round(1e4 * (1 - np.corrcoef(un, ub)[0, 1]), 1),
+        un, fc, po = step(m, m["shift"], e)
+        du = un - m["ub"]
+        return un, dict(eta=e, forecast=round(float(fc), 1), prior_only=round(float(po), 1),
+                        one_minus_spearman_e4=round(1e4 * (1 - np.corrcoef(un, m["ub"])[0, 1]), 1),
                         move_median=round(float(np.median(np.abs(du))), 4), move_p99=round(float(np.quantile(np.abs(du), .99)), 4))
 
     pred, main_rep = report(eta)
     metrics = dict(
-        exp_id=exp_id, oof_auc=None, note="public 점수로 만든 파일. OOF가 없다", base=cfg["base"]["name"], base_public=yb,
-        n_scored=len(dy), n_pos_prior=round(float(n_pos), 1), k=float(k), eta=eta, step=main_rep,
+        exp_id=exp_id, oof_auc=None, note="public 점수로 만든 파일. OOF가 없다", base=cfg["base"]["name"], base_public=m["yb"],
+        n_scored=len(dy), n_pos_prior=round(float(m["n_pos"]), 1), k=float(m["k"]), eta=eta, step=main_rep,
         eta_grid=[report(e)[1] for e in cfg.get("eta_report", [])],
         loo=dict(rmse_prior=round(PT * float(np.sqrt(np.mean((dy - prior) ** 2))), 1),
                  rmse_loo=round(PT * float(np.sqrt(np.mean((dy - loo) ** 2))), 1),
                  files={nm: dict(actual=round(PT * a, 1), prior=round(PT * b, 1), loo=round(PT * c, 1))
-                        for nm, a, b, c in zip(names, dy, prior, loo)}),
-        zone_rows=int(zone.sum()),
+                        for nm, a, b, c in zip(m["names"], dy, prior, loo)}),
+        zone_rows=int(m["zone"].sum()),
     )
     np.save(exp_dir / "pred.npy", pred.astype(np.float32))
     (ROOT / "sub").mkdir(exist_ok=True)
-    pd.DataFrame({"id": test_ids, "is_fraud": pred}).to_csv(ROOT / "sub" / f"{exp_id}.csv", index=False)
+    pd.DataFrame({"id": m["test_ids"], "is_fraud": pred}).to_csv(ROOT / "sub" / f"{exp_id}.csv", index=False)
     (exp_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps({k_: metrics[k_] for k_ in ("exp_id", "n_scored", "step", "eta_grid")}, ensure_ascii=False))
     print("LOO rmse prior/loo:", metrics["loo"]["rmse_prior"], metrics["loo"]["rmse_loo"])

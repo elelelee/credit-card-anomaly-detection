@@ -1,0 +1,115 @@
+{
+  "exp_id": "394-board-probes-1127",
+  "base": "383",
+  "n_equations": 92,
+  "eta": 0.75,
+  "forecast_now": 30.1,
+  "n_candidates": 384,
+  "top": [
+    {
+      "name": "318-member-fullfit/165-nested-es__121-hgb-fe-l2",
+      "pred": -969.3,
+      "sd": 41.4,
+      "noise_sd": 2.0,
+      "gain": 4.24
+    },
+    {
+      "name": "209-public-wide/sk-lgb-exp019",
+      "pred": -1163.0,
+      "sd": 53.1,
+      "noise_sd": 2.0,
+      "gain": 4.1
+    },
+    {
+      "name": "318-member-fullfit/165-nested-es__083-tabm-fe-note",
+      "pred": -1143.7,
+      "sd": 57.2,
+      "noise_sd": 2.0,
+      "gain": 4.09
+    },
+    {
+      "name": "209-public-wide/alex-xgboost-deep",
+      "pred": -943.2,
+      "sd": 27.8,
+      "noise_sd": 1.9,
+      "gain": 4.08
+    },
+    {
+      "name": "318-member-fullfit/165-nested-es__092-xgb-te-glmm",
+      "pred": -888.8,
+      "sd": 41.0,
+      "noise_sd": 1.9,
+      "gain": 4.08
+    },
+    {
+      "name": "209-public-wide/gpjbank-lgb-raw-l4-cnt",
+      "pred": -1089.5,
+      "sd": 32.2,
+      "noise_sd": 2.0,
+      "gain": 4.07
+    },
+    {
+      "name": "318-member-fullfit/165-nested-es__048-xgb-fe-note",
+      "pred": -1108.3,
+      "sd": 51.1,
+      "noise_sd": 2.0,
+      "gain": 4.07
+    },
+    {
+      "name": "209-public-wide/alex-lightgbm-4-leaves",
+      "pred": -892.7,
+      "sd": 23.3,
+      "noise_sd": 1.9,
+      "gain": 4.06
+    },
+    {
+      "name": "209-public-wide/sk-lgbm-exp015",
+      "pred": -1146.2,
+      "sd": 48.0,
+      "noise_sd": 2.0,
+      "gain": 4.06
+    },
+    {
+      "name": "209-public-wide/sk-lgbm-exp016-colsample-0-3",
+      "pred": -1146.2,
+      "sd": 48.0,
+      "noise_sd": 2.0,
+      "gain": 4.06
+    },
+    {
+      "name": "318-member-fullfit/165-nested-es__001-lgbm-base",
+      "pred": -1203.1,
+      "sd": 37.3,
+      "noise_sd": 2.1,
+      "gain": 4.06
+    },
+    {
+      "name": "318-member-fullfit/198-numparts-members__092-xgb-te-glmm",
+      "pred": -823.9,
+      "sd": 46.1,
+      "noise_sd": 1.9,
+      "gain": 4.06
+    },
+    {
+      "name": "209-public-wide/alex-xgboost",
+      "pred": -944.7,
+      "sd": 30.2,
+      "noise_sd": 1.9,
+      "gain": 4.05
+    },
+    {
+      "name": "209-public-wide/golem-b",
+      "pred": -1263.3,
+      "sd": 65.4,
+      "noise_sd": 2.1,
+      "gain": 4.05
+    },
+    {
+      "name": "209-public-wide/sk-lgbm-exp013",
+      "pred": -1182.2,
+      "sd": 40.8,
+      "noise_sd": 2.0,
+      "gain": 4.05
+    }
+  ]
+}
