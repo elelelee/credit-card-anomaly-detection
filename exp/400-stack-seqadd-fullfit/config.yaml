@@ -94,8 +94,12 @@ candidates:
 - 405-public-more/dim-m050-xgb-d1-mste-k3
 # (2바퀴부터 뺌) - 405-public-more/dim-m056-lgbm-mste-k3-j1-bag3
 # (2바퀴부터 뺌) - 405-public-more/dim-m060-lgbm-raw-d2-balint-cat
+# 2026-11-29 07:1x: 로컬에서 끝난 언어 모델 406(판별형 distilgpt2)을 후보에 더한다(사용자 요청 — "우리에게 없는 종류"의 LM을 넣어 본다).
+#   묶음은 공개 LM 넷과 같은 nn_raw. 2바퀴가 끝난 뒤 다시 띄우면 1바퀴의 새 후보로 재고, 남으면 2바퀴가 바뀐 스택에서 다시 돈다
+- 406-lm-disc-distilgpt2
 groups:
   nn_raw:
+  - 406-lm-disc-distilgpt2
   - 390-nn-grid-seedavg/node-raw
   - 390-nn-grid-seedavg/tabnet-raw
   - 390-nn-grid-seedavg/grownet-raw

@@ -582,9 +582,13 @@ def main(config_path, bench=False):
         cf = np.sort(rs.choice(fit, min(20000, len(fit)), replace=False))
         hist = {"valid_auc": [], "valid_logloss": [], "train_auc": [], "train_logloss": []}
 
+        # 기록용 점수는 학습 상태(옵티마이저·기울기)가 GPU에 남은 채로 매기므로 batch를 4분의 1로 줄인다. 스택의 XGBoost 메타와 GPU를
+        # 나눠 쓸 때 406이 이 단계에서 두 번 더 OOM으로 멈췄다(2026-11-29 04:17·06:05). 곡선에만 쓰는 값이라 결과에는 영향이 없다
+        p_rec = dict(p, score_batch=max(2, p.get("score_batch", 1024) // 4))
+
         def on_epoch(ep, _loss):
             for name, rr in (("valid", cv), ("train", cf)):
-                z = logodds(score(model, data, rr, 1, p, 7), prior)
+                z = logodds(score(model, data, rr, 1, p_rec, 7), prior)
                 hist[f"{name}_auc"].append(competition_metric(y[rr], z))
                 hist[f"{name}_logloss"].append(_logloss(y[rr], z))
             log(f"[fold {k}] epoch {ep} 기록용 표본 AUC 검증 {hist['valid_auc'][-1]:.5f} · 학습 {hist['train_auc'][-1]:.5f}")
