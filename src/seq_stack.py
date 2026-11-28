@@ -15,7 +15,8 @@ config 키:
 - candidates: 넣어 보는 순서대로 적은 1단계 멤버 목록
 - groups: {<member_groups 이름>: [후보, ...]} — 후보의 묶음. 묶음으로 멤버를 고르는 메타는 그 묶음을 볼 때만 후보를 본다
 - max_not_up: 안 오른 fold를 몇 개까지 봐줄지(기본 1 — 2개가 되면 그만둔다). 메타와 스택에 같이 쓴다
-- passes: 후보 목록을 도는 최대 바퀴 수(기본 2). 한 바퀴에서 아무 변경도 안 남으면 멈춘다. 스택에 못 남은 후보만 다시 본다
+- passes: 후보 목록을 도는 최대 바퀴 수(기본 2). 한 바퀴에서 아무 변경도 안 남으면 멈춘다. 스택에 못 남은 후보만 다시 본다.
+  마지막으로 넣어 본 스택이 지금 스택과 같은 후보는 건너뛴다(같은 계산의 반복) — 2바퀴는 넣어 본 뒤에 스택이 바뀐 후보만 본다
 - skip_metas: [메타 이름, ...] — 후보를 넣어 보지 않고 지금 판 그대로 두는 메타 (사용자 결정 2026-11-28: GPU 학습이 같이 도는 동안은
     CatBoost 메타를 건너뛰고 나중에 따로 돌린다 — 메타 하나에 7분 반·예약 메모리 10.8GB로 가장 무겁다)
 - only_metas: [메타 이름, ...] — 이 메타에만 후보를 넣어 본다 (건너뛴 메타를 나중에 따로 돌릴 때). phase와 같이 쓴다
@@ -190,7 +191,9 @@ def main(config_path):
         changed = any(t["kept"] for t in trials if t["pass"] == ps and t.get("phase", "main") == phase)
         while True:
             taken = {t["candidate"] for t in trials if t["kept"] and t.get("phase", "main") == phase}
-            batch = [c for c in cfg["candidates"] if (ps, c) not in done and c not in taken][:W]
+            # 마지막으로 넣어 본 스택이 지금 스택과 같은 후보는 다시 보지 않는다 — 같은 계산의 반복이다(2바퀴는 그 뒤 스택이 바뀐 후보만 본다)
+            last_vs = {t["candidate"]: t["vs"] for t in trials if t.get("phase", "main") == phase}
+            batch = [c for c in cfg["candidates"] if (ps, c) not in done and c not in taken and last_vs.get(c) != cur_id][:W]
             if not batch:
                 break
             n0 = max((t["n"] for t in trials), default=0)
