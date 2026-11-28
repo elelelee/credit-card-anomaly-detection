@@ -2,15 +2,18 @@
 # 오르면 남기고 아니면 넘어간다 (사용자 제안 2026-11-28 — 399는 같은 방식을 메타 하나로 잰 것이고, 여기는 전부 맞춘다).
 # 후보: 신경망 격자 390에서 끝난 30칸 + 나무 격자 382의 15칸. 넣어 보는 순서는 지금 스택(386) OOF와 순위 상관이 낮은 칸부터다(라벨을 쓰지 않는 순서).
 # 묶음: 원본 입력 칸은 *_raw, 값 범주·파생 피처 입력 칸은 *_fe. 넘어간 후보는 풀이 바뀐 뒤 한 번 더 본다(passes 2).
-# 문턱: OOF AUC +0.00002 초과·3/5 fold 이상. 오르는지를 바깥 OOF로 보므로 마지막 점수는 유리한 쪽으로 치우친다(src/seq_stack.py 주의)
+# 문턱: OOF AUC +0.00002 초과·4/5 fold 이상 — fold 2개 이상이 안 오르면 넘어간다(사용자 결정 2026-11-28).
+# gate: 지금 스택의 3단계가 고른 메타만 먼저 맞춰, 거기서 이미 fold 2개 이상이 안 오르면 나머지 메타를 맞추지 않고 다음 후보로 간다.
+# 오르는지를 바깥 OOF로 보므로 마지막 점수는 유리한 쪽으로 치우친다(src/seq_stack.py 주의)
 exp_id: 400-stack-seqadd-fullfit
 pipeline: 01-gbdt
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
 base: 386-stack-370pool-metas26
 accept:
   min_gain: 2.0e-05
-  min_folds_up: 3
+  min_folds_up: 4
 passes: 2
+gate: true
 keep_rejected: false
 candidates:
 - 390-nn-grid-seedavg/node-raw

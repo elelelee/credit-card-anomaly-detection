@@ -7,6 +7,10 @@ config 키:
 - candidates: 넣어 보는 순서대로 적은 1단계 멤버 목록
 - groups: {<member_groups 이름>: [후보, ...]} — 후보를 넣을 묶음. 여기 없는 후보는 묶음에 넣지 않는다(풀 전체를 보는 메타만 본다)
 - accept: {min_gain: 오른 것으로 볼 최소 OOF AUC 차(기본 0), min_folds_up: 오른 fold 수의 최소(기본 0)}
+- gate: true면 시도마다 먼저 '지금 스택의 3단계가 고른 메타'만 맞춰 본다 (사용자 결정 2026-11-28: "fold 2번 이상 안 오르면
+    그냥 중단하고 다음 스택"). 그 메타들 가운데 후보가 들어가 예측이 바뀐 것마다 지금 스택의 같은 메타보다 오른 fold 수를 세고,
+    어느 메타도 min_folds_up에 못 미치면 나머지 메타와 3단계를 맞추지 않고 넘어간다. 스택 전체의 fold 점수는 3단계가 다른 fold의
+    메타 예측으로 가중치를 고르기 때문에 메타를 전부 맞춘 뒤에야 나온다 — 그래서 중간 판정은 3단계가 실제로 쓰는 메타의 fold 점수로 한다
 - passes: 후보 목록을 도는 최대 바퀴 수(기본 2). 한 바퀴에서 하나도 안 남으면 멈춘다. 넘어간 후보만 다시 본다
 - keep_rejected: false(기본)면 넘어간 시도의 메타 예측 파일(meta_*·l3_*·oof·pred)을 지운다 — metrics.json·config.yaml·blend.log는 남는다
 시도마다 exp/<exp_id>/t<번호>-<후보>/에 config를 쓰고 src/blend.py를 돌린다. 보는 멤버가 안 바뀐 메타는 지금까지 남긴 스택에서 재사용한다.
@@ -35,6 +39,25 @@ def score(exp_id, y, fold):
     """스택의 OOF AUC(반올림 안 한 값)와 fold별 AUC."""
     o = np.load(ROOT / "exp" / exp_id / "oof.npy").astype(np.float64)
     return float(competition_metric(y, o)), [float(competition_metric(y[fold == k], o[fold == k])) for k in range(int(fold.max()) + 1)]
+
+
+def fold_aucs(path, y, fold):
+    o = np.load(path).astype(np.float64)
+    return o, [float(competition_metric(y[fold == k], o[fold == k])) for k in range(int(fold.max()) + 1)]
+
+
+def gate_metas(stack_id):
+    """그 스택의 3단계(caruana, 전체 행)가 고른 메타 이름."""
+    m = json.loads((ROOT / "exp" / stack_id / "metrics.json").read_text(encoding="utf-8"))
+    return list(m["combine"]["level3_search"]["caruana"]["selected"])
+
+
+def run_blend(tdir, only=None):
+    with open(tdir / "blend.log", "a", encoding="utf-8") as fh:
+        cmd = [sys.executable, str(ROOT / "src" / "blend.py"), str(tdir / "config.yaml")] + (["--only", ",".join(only)] if only else [])
+        rc = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=ROOT).returncode
+    if rc != 0:
+        raise SystemExit(f"{tdir.name}: blend.py가 실패했다 (exit {rc}). {tdir / 'blend.log'}를 본다")
 
 
 def main(config_path):
@@ -75,21 +98,37 @@ def main(config_path):
             tcfg["reuse"] = list(dict.fromkeys([cur_id, cfg["base"]]))
             (tdir / "config.yaml").write_text(yaml.safe_dump(tcfg, allow_unicode=True, sort_keys=False, width=200), encoding="utf-8")
             t0 = time.time()
-            with open(tdir / "blend.log", "w", encoding="utf-8") as fh:
-                rc = subprocess.run([sys.executable, str(ROOT / "src" / "blend.py"), str(tdir / "config.yaml")], stdout=fh,
-                                    stderr=subprocess.STDOUT, cwd=ROOT).returncode
-            if rc != 0:
-                raise SystemExit(f"{tid}: blend.py가 실패했다 (exit {rc}). {tdir / 'blend.log'}를 본다")
-            auc, fa = score(tid, y, fold)
-            d = [a - b for a, b in zip(fa, cur_fold)]
-            up = int(sum(x > 0 for x in d))
-            ok = (auc - cur_auc) > min_gain and up >= min_up
-            rec = dict(n=n, **{"pass": ps}, candidate=cand, trial=tid, vs=cur_id, oof_auc=auc, fold_auc=fa, gain=auc - cur_auc,
-                       fold_gain=d, folds_up=up, accepted=bool(ok), minutes=round((time.time() - t0) / 60, 1))
+            gate, passed = {}, True
+            if cfg.get("gate"):  # 지금 스택의 3단계가 쓰는 메타만 먼저 맞춰 본다
+                names = gate_metas(cur_id)
+                run_blend(tdir, only=names)
+                for g in names:
+                    o_new, f_new = fold_aucs(tdir / f"meta_{g}_oof.npy", y, fold)
+                    o_cur, f_cur = fold_aucs(ROOT / "exp" / cur_id / f"meta_{g}_oof.npy", y, fold)
+                    if np.array_equal(o_new, o_cur):  # 후보가 안 들어가는 메타(재사용)는 판정에서 뺀다
+                        continue
+                    dg = [a - b for a, b in zip(f_new, f_cur)]
+                    gate[g] = dict(gain=float(competition_metric(y, o_new) - competition_metric(y, o_cur)), fold_gain=dg,
+                                   folds_up=int(sum(x > 0 for x in dg)))
+                passed = not gate or any(v["folds_up"] >= min_up for v in gate.values())
+            if passed:
+                run_blend(tdir)
+                auc, fa = score(tid, y, fold)
+                d = [a - b for a, b in zip(fa, cur_fold)]
+                up = int(sum(x > 0 for x in d))
+                ok = (auc - cur_auc) > min_gain and up >= min_up
+                rec = dict(n=n, **{"pass": ps}, candidate=cand, trial=tid, vs=cur_id, stage="full", oof_auc=auc, fold_auc=fa,
+                           gain=auc - cur_auc, fold_gain=d, folds_up=up, accepted=bool(ok), gate=gate)
+                msg = f"{auc - cur_auc:+.6f} ({up}/5) → {'남김' if ok else '넘어감'}"
+            else:
+                auc, fa, ok = None, None, False
+                rec = dict(n=n, **{"pass": ps}, candidate=cand, trial=tid, vs=cur_id, stage="gate", accepted=False, gate=gate)
+                msg = "중간 판정에서 넘어감 · " + ", ".join(f"{g} {v['gain']:+.6f} ({v['folds_up']}/5)" for g, v in gate.items())
+            rec["minutes"] = round((time.time() - t0) / 60, 1)
             trials.append(rec)
             with open(log_path, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            print(f"[{ps}바퀴 {n}] {cand}: {auc - cur_auc:+.6f} ({up}/5) → {'남김' if ok else '넘어감'} · {rec['minutes']}분", flush=True)
+            print(f"[{ps}바퀴 {n}] {cand}: {msg} · {rec['minutes']}분", flush=True)
             if ok:
                 cur_id, cur_cfg, cur_auc, cur_fold, added = tid, tcfg, auc, fa, True
             elif not cfg.get("keep_rejected", False):
