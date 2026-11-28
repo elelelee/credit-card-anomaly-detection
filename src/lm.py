@@ -309,6 +309,11 @@ def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=No
         ep0, b0, step, hist, (tot_loss, tot_tok) = ck["ep"], ck["b"], ck["step"], ck["hist"], ck["tot"]
         if extra is not None:
             extra.update(ck["extra"])
+        # 불러온 모델 사본(distilgpt2 0.3 GB)이 학습 내내 GPU에 남지 않게 한다. 스택의 XGBoost 메타와 GPU를 나눠 쓸 때
+        # epoch 끝 기록 단계의 여유가 수백 MB였다(2026-11-28)
+        del ck
+        if dev.type == "cuda":
+            torch.cuda.empty_cache()
         log(f"[{tag}] 이어 감: epoch {ep0 + 1}, batch {b0}, step {step}/{total}")
     model.train()
     # step 안에서는 CPU ↔ GPU 복사·동기화를 하지 않는다: epoch 순서를 한 번만 올리고, 손실 합도 GPU에 둔다.
