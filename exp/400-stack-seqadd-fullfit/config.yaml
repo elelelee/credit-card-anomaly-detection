@@ -3,6 +3,9 @@
 # 후보가 남은 메타가 있으면 3단계를 다시 맞추고, 스택도 안 오른 fold가 2개 이상이면 그 후보의 변경을 되돌린다.
 # 후보: 신경망 격자 390에서 끝난 30칸 + 나무 격자 382의 15칸. 넣어 보는 순서는 지금 스택(386) OOF와 순위 상관이 낮은 칸부터다(라벨을 쓰지 않는 순서).
 # 묶음: 원본 입력 칸은 *_raw, 값 범주·파생 피처 입력 칸은 *_fe. 스택에 못 남은 후보는 풀이 바뀐 뒤 한 번 더 본다(passes 2).
+# skip_metas: GPU 학습이 같이 도는 동안은 CatBoost 메타 둘을 건너뛴다(메타 하나에 7분 반·예약 메모리 10.8GB). 격자 학습이 끝난 뒤 그 둘만 따로 돌린다
+#   (사용자 결정 2026-11-28). 앞의 다섯 후보(t001~t005)는 건너뛰기 전이라 CatBoost 메타까지 본 것이다 — 다섯 모두 두 메타에서 중간에 멈췄다.
+# split_lr: 로지스틱 메타와 GPU 메타를 두 프로세스로 나눠 동시에 맞춘다(결과는 같다)
 # 오르는지를 바깥 fold 점수로 보므로 마지막 OOF는 유리한 쪽으로 치우친다(src/seq_stack.py 주의)
 exp_id: 400-stack-seqadd-fullfit
 pipeline: 01-gbdt
@@ -10,6 +13,10 @@ folds: folds.csv v1 (StratifiedKFold 5, seed 42)
 base: 386-stack-370pool-metas26
 max_not_up: 1
 passes: 2
+skip_metas:
+- cat_raw
+- cat_mem
+split_lr: true
 keep_rejected: false
 candidates:
 - 390-nn-grid-seedavg/node-raw

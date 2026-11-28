@@ -15,6 +15,11 @@ config 키:
 - groups: {<member_groups 이름>: [후보, ...]} — 후보의 묶음. 묶음으로 멤버를 고르는 메타는 그 묶음을 볼 때만 후보를 본다
 - max_not_up: 안 오른 fold를 몇 개까지 봐줄지(기본 1 — 2개가 되면 그만둔다). 메타와 스택에 같이 쓴다
 - passes: 후보 목록을 도는 최대 바퀴 수(기본 2). 한 바퀴에서 아무 변경도 안 남으면 멈춘다. 스택에 못 남은 후보만 다시 본다
+- skip_metas: [메타 이름, ...] — 후보를 넣어 보지 않고 지금 판 그대로 두는 메타 (사용자 결정 2026-11-28: GPU 학습이 같이 도는 동안은
+    CatBoost 메타를 건너뛰고 나중에 따로 돌린다 — 메타 하나에 7분 반·예약 메모리 10.8GB로 가장 무겁다)
+- only_metas: [메타 이름, ...] — 이 메타에만 후보를 넣어 본다 (건너뛴 메타를 나중에 따로 돌릴 때). phase와 같이 쓴다
+- phase: 시도 기록의 묶음 이름(기본 main). phase가 다르면 같은 후보를 다시 본다
+- split_lr: true면 로지스틱 메타(CPU만 쓴다)와 나머지 메타(GPU)를 두 프로세스로 나눠 동시에 맞춘다. 결과는 한 프로세스로 차례로 맞춘 것과 같다
 - keep_rejected: false(기본)면 남지 않은 시도의 예측 파일(*.npy)을 지운다 — config.yaml·blend.log는 남는다
 시도마다 exp/<exp_id>/t<번호>-<후보>/에 config를 쓰고 src/blend.py를 돌린다(메타는 --only로 한 프로세스에서, 3단계는 한 번 더).
 중단 뒤 다시 돌리면 trials.jsonl에 적힌 시도는 다시 돌리지 않는다.
@@ -56,12 +61,23 @@ def explicit_metas(cfg):
     return seen
 
 
-def run_blend(tdir, only=None):
-    with open(tdir / "blend.log", "a", encoding="utf-8") as fh:
-        cmd = [sys.executable, str(ROOT / "src" / "blend.py"), str(tdir / "config.yaml")] + (["--only", ",".join(only)] if only else [])
-        rc = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=ROOT).returncode
-    if rc != 0:
-        raise SystemExit(f"{tdir.name}: blend.py가 실패했다 (exit {rc}). {tdir / 'blend.log'}를 본다")
+def run_blend(tdir, only=None, parts=None):
+    """blend.py를 돌린다. parts: [(로그 이름, 메타 이름 목록), ...]을 주면 묶음마다 프로세스를 따로 띄워 동시에 맞춘다(--only)."""
+    jobs = parts if parts else [("blend.log", only)]
+    procs = []
+    for log, names in jobs:
+        if parts and not names:
+            continue
+        fh = open(tdir / log, "a", encoding="utf-8")
+        cmd = [sys.executable, str(ROOT / "src" / "blend.py"), str(tdir / "config.yaml")] + (["--only", ",".join(names)] if names else [])
+        procs.append((log, fh, subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=ROOT)))
+    bad = []
+    for log, fh, pr in procs:
+        if pr.wait() != 0:
+            bad.append(log)
+        fh.close()
+    if bad:
+        raise SystemExit(f"{tdir.name}: blend.py가 실패했다. {[str(tdir / b) for b in bad]}를 본다")
 
 
 def write_cfg(tdir, cfg):
@@ -77,6 +93,7 @@ def main(config_path):
     K = int(fold.max()) + 1
     max_down = int(cfg.get("max_not_up", 1))
     group_of = {m: g for g, ms in (cfg.get("groups") or {}).items() for m in ms}
+    phase, skip, only_m = cfg.get("phase", "main"), set(cfg.get("skip_metas") or []), set(cfg.get("only_metas") or [])
 
     cur_id = cfg["base"]
     cur_cfg = yaml.safe_load((ROOT / "exp" / cur_id / "config.yaml").read_text(encoding="utf-8"))
@@ -88,13 +105,13 @@ def main(config_path):
             cur_id = t["trial"]
             cur_cfg = yaml.safe_load((ROOT / "exp" / cur_id / "config.yaml").read_text(encoding="utf-8"))
     cur_auc, cur_fold = fold_aucs(ROOT / "exp" / cur_id / "oof.npy", y, fold)
-    done = {(t["pass"], t["candidate"]) for t in trials}
+    done = {(t["pass"], t["candidate"]) for t in trials if t.get("phase", "main") == phase}
     print(f"시작 스택 {cur_id}: OOF AUC {cur_auc:.6f} · 후보 {len(cfg['candidates'])}개 · 안 오른 fold {max_down + 1}개면 그만둔다", flush=True)
 
     for ps in range(1, int(cfg.get("passes", 2)) + 1):
-        changed = any(t["kept"] for t in trials if t["pass"] == ps)
+        changed = any(t["kept"] for t in trials if t["pass"] == ps and t.get("phase", "main") == phase)
         for cand in cfg["candidates"]:
-            if (ps, cand) in done or any(t["kept"] and t["candidate"] == cand for t in trials):
+            if (ps, cand) in done or any(t["kept"] and t["candidate"] == cand and t.get("phase", "main") == phase for t in trials):
                 continue
             n = len(trials) + 1
             tid = f"{exp_id}/t{n:03d}-{cand.replace('/', '__')}"
@@ -111,12 +128,18 @@ def main(config_path):
                 g = meta_groups.get(m["name"])
                 if cand in m["members"] or (g is not None and group_of.get(cand) not in g):
                     continue
+                if m["name"] in skip or (only_m and m["name"] not in only_m):
+                    continue
                 ref[m["name"]] = fold_aucs(ROOT / "exp" / cur_id / f"meta_{m['name']}_oof.npy", y, fold)
                 m["members"] = m["members"] + [cand]
                 m["gate_ref"] = ref[m["name"]][1]
                 tried.append(m["name"])
             write_cfg(tdir, tcfg)
-            run_blend(tdir, only=tried)
+            if cfg.get("split_lr"):  # 로지스틱 메타(CPU)와 나머지(GPU)를 동시에
+                is_lr = {m["name"]: m.get("model", {"type": "lr"}).get("type", "lr") == "lr" for m in tcfg["metas"]}
+                run_blend(tdir, parts=[("blend_lr.log", [x for x in tried if is_lr[x]]), ("blend_gpu.log", [x for x in tried if not is_lr[x]])])
+            else:
+                run_blend(tdir, only=tried)
             metas, kept_metas = {}, []
             for name in tried:
                 f = tdir / f"meta_{name}_oof.npy"
@@ -130,7 +153,7 @@ def main(config_path):
                 if K - up <= max_down:
                     kept_metas.append(name)
             # 2. 후보가 남은 메타만 바꾼 스택을 적고 3단계를 맞춘다
-            rec = dict(n=n, **{"pass": ps}, candidate=cand, trial=tid, vs=cur_id, metas_tried=len(tried), metas_kept=kept_metas, metas=metas,
+            rec = dict(n=n, phase=phase, **{"pass": ps}, candidate=cand, trial=tid, vs=cur_id, metas_tried=len(tried), metas_kept=kept_metas, metas=metas,
                        kept=False)
             if kept_metas:
                 fcfg = json.loads(json.dumps(cur_cfg))
