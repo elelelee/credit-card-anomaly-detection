@@ -437,7 +437,22 @@ def fold_jobs(n_jobs, n_rows, n_cols, liblinear, K):
     return int(max(1, min(n_jobs, K, room // per_fit)))
 
 
-def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, transform="logit", n_jobs=1):
+class MetaAborted(Exception):
+    """fold_gate: 기준보다 안 오른 메타 fold가 허용 수를 넘어 메타 학습을 중간에 그만둔다."""
+
+
+def gate_check(fold_gate, state, k, y_va, p_va):
+    """fold_gate {ref: 기준 메타의 fold별 AUC, max_not_up}: fold k의 AUC가 기준 이하면 센다. 허용 수를 넘으면 MetaAborted."""
+    if fold_gate is None:
+        return
+    a = competition_metric(y_va, p_va)
+    if a <= fold_gate["ref"][k]:
+        state.append(k)
+        if len(state) > int(fold_gate.get("max_not_up", 1)):
+            raise MetaAborted(f"fold {state}가 기준보다 오르지 않았다 (fold {k}: {a:.6f} ≤ {fold_gate['ref'][k]:.6f})")
+
+
+def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, transform="logit", n_jobs=1, fold_gate=None):
     """로지스틱 회귀 스태킹. 입력은 멤버 확률의 logit(transform으로 바꿀 수 있음), 출력은 메타 모델의 확률.
 
     2단계 OOF: fold k의 메타 예측은 fold k를 뺀 행의 멤버 OOF로 학습한 LR이 낸다.
@@ -457,7 +472,8 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, t
     n_te = len(te.cols) if te is not None else 0
     K = int(fold.max()) + 1
     liblinear = (lr_kwargs or {}).get("solver") == "liblinear"
-    jobs = fold_jobs(n_jobs, len(y), n_base + n_te, liblinear, K)
+    jobs = 1 if fold_gate is not None else fold_jobs(n_jobs, len(y), n_base + n_te, liblinear, K)  # 중간 판정은 fold를 차례로 맞출 때만 한다
+    not_up = []
     if jobs == 1:
         # 순차 경로: 멤버 logit·extra·te 칸을 한 배열에 한 번만 잡고, te 칸은 fold마다 덮어쓴다.
         # 행·열 순서와 값이 아래 병렬 경로(hstack)와 같아 결과가 같다. 넓은 풀(325개)에서 hstack 사본 둘이 RAM을 넘겼다
@@ -479,6 +495,7 @@ def stack_lr(oofs, preds, y, fold, C=1.0, extra=None, te=None, lr_kwargs=None, t
             del Atr
             oof[va] = lr.predict_proba(A[va])[:, 1]
             fold_coef.append(lr.coef_[0].round(4).tolist())
+            gate_check(fold_gate, not_up, k, y[va], oof[va])
         if te is not None:
             a, t = te.full()
             A[:, n_base:], At[:, n_base:] = a, t
@@ -528,7 +545,7 @@ def _lr_info(lr, transform, C, n_members, n_base, fold_coef, extra, te, jobs):
     return info
 
 
-def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_names=None, lr_skip_extra=()):
+def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_names=None, lr_skip_extra=(), fold_gate=None):
     """비선형·혼합 메타 모델. 입력은 stack_lr과 같다: 멤버 logit + extra(meta_onehot) + 메타 fold마다 nested te(MetaTE).
 
     meta: config의 meta_model dict. type:
@@ -721,7 +738,7 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
 
     oof = np.zeros(len(y))
     rank_w = []
-    fold_iters, gains = [], []
+    fold_iters, gains, not_up = [], [], []
     n_seeds = int(meta.get("seeds", 1))
     for k in range(int(fold.max()) + 1):
         tr, va = fold != k, fold == k
@@ -749,6 +766,7 @@ def stack_meta(oofs, preds, y, fold, meta, C=1.0, extra=None, te=None, member_na
         else:
             raise ValueError(f"알 수 없는 meta_model.type: {kind}")
         print(f"  메타 fold {k}: AUC {competition_metric(y[va], oof[va]):.5f} · best {fold_iters[-1]}", flush=True)
+        gate_check(fold_gate, not_up, k, y[va], oof[va])
     if te is not None:
         a, t = te.full()
         Z, Zt = np.hstack([Z, a]), np.hstack([Zt, t])
@@ -852,6 +870,9 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir, metas_only=False):
     - lmcol: true면 config meta_lmcol(LM 실험 exp_id)의 열별 로그 가능도비 24열을 입력에 붙인다 (lm_col_features)
     - disagree: true 또는 {top, div_corr} — 이 메타가 보는 멤버들 사이의 불일치 피처 5열을 붙인다 (disagree_features, 라벨 미사용)
     - model: {type: lr, C} 또는 stack_meta의 meta_model과 같은 dict(type xgb | lgbm | cat | xgb_resid | mlp | rank_lr)
+    - gate_ref: [fold별 AUC] — 이 메타의 기준 판(멤버를 하나 넣기 전)의 fold 점수. fold를 차례로 맞추다가 기준 이하인 fold가
+      config gate_max_not_up(기본 1)개를 넘으면 이 메타를 그만두고 다음 메타로 간다(산출물을 남기지 않는다). metas_only 실행 전용
+      (src/seq_stack.py). 재사용 판단(_meta_spec)에는 들어가지 않는다
 
     config 최상위 키:
     - level3: weight_logit(기본, nested 가중 평균) | mean(동일 가중 logit 평균). 어느 쪽이든 둘 다 계산해 info에 남긴다
@@ -918,11 +939,24 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir, metas_only=False):
                                         [n for p in parts for n in p[2]])
         te = te_all if meta.get("te", True) else None
         model = dict(meta.get("model", {"type": "lr"}))
+        fg = {"ref": meta["gate_ref"], "max_not_up": cfg.get("gate_max_not_up", 1)} if meta.get("gate_ref") else None
+        if fg is not None and not metas_only:
+            raise ValueError("gate_ref는 --only(metas_only) 실행에서만 쓴다")
         print(f"메타 {meta['name']}: 멤버 {len(sub)}개 · {model['type']} · digit {bool(meta.get('digit', True) and digit is not None)}"
               f" · te {te is not None} · raw {bool(meta.get('raw'))}", flush=True)
+        try:
+            if model["type"] == "lr":
+                o, p, info = stack_lr(oofs[idx], preds[idx], y, fold, C=model.get("C", 1.0), extra=extra, te=te,
+                                      lr_kwargs=model.get("lr_kwargs"), transform=model.get("transform", "logit"), fold_gate=fg)
+            else:
+                o, p, info = stack_meta(oofs[idx], preds[idx], y, fold, model, C=model.get("C", 1.0), extra=extra, te=te,
+                                        member_names=sub, lr_skip_extra=raw_pos if model.get("lr_start_raw") is False else (),
+                                        fold_gate=fg)
+        except MetaAborted as e:
+            summary[meta["name"]] = {"n_members": len(sub), "model": model, "aborted": str(e)}
+            print(f"  → 중단: {e}", flush=True)
+            continue
         if model["type"] == "lr":  # lr_kwargs: LogisticRegression에 그대로 넘긴다 (예: L1 규제 {l1_ratio: 1.0, solver: liblinear})
-            o, p, info = stack_lr(oofs[idx], preds[idx], y, fold, C=model.get("C", 1.0), extra=extra, te=te,
-                                  lr_kwargs=model.get("lr_kwargs"), transform=model.get("transform", "logit"))
             top = sorted(zip(sub, info["coef"]), key=lambda kv: -abs(kv[1]))[:6]
             detail = {"coef_top": {m: c for m, c in top},
                       "n_zero_coef": int(sum(abs(c) < 1e-8 for c in info["coef"]))}
@@ -930,8 +964,6 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir, metas_only=False):
                 detail["dis_coef"] = {k: v for k, v in info["meta_feature_coef"].items() if k.startswith("dis_")}
                 detail["dis_fold_coef"] = {k: v for k, v in info["meta_feature_fold_coef"].items() if k.startswith("dis_")}
         else:
-            o, p, info = stack_meta(oofs[idx], preds[idx], y, fold, model, C=model.get("C", 1.0), extra=extra, te=te,
-                                    member_names=sub, lr_skip_extra=raw_pos if model.get("lr_start_raw") is False else ())
             detail = {k: info[k] for k in ("fold_best", "full_fit_best", "gain_share", "top_inputs") if k in info}
             if "coef" in info:
                 detail["coef_top"] = {m: c for m, c in sorted(zip(sub, info["coef"]), key=lambda kv: -abs(kv[1]))[:6]}
