@@ -141,16 +141,19 @@ def logit_mean(oofs, preds, y):
             {"method": "logit_mean", "scale": round(a, 4), "intercept": round(b, 4)})
 
 
-def search_metas(oofs, preds, y, fold, mode, names=None):
+def search_metas(oofs, preds, y, fold, mode, names=None, steps=40, negative=False, space="logit"):
     """메타 조합 탐색 (스태킹 3단계용). 조합의 점수는 '고른 메타 logit의 평균'의 AUC이고, 메타를 다시 학습하지 않는다.
 
     mode:
     - backward: 전부에서 시작해, 뺐을 때 AUC가 가장 높아지는 메타를 하나씩 뺀다. 지나온 조합 중 AUC가 가장 높은 것(같으면 작은 쪽)
     - forward: 빈 조합에서 시작해, 넣었을 때 AUC가 가장 높아지는 메타를 하나씩 넣는다(중복 없음). 같은 기준으로 고른다
-    - caruana: forward와 같되 같은 메타를 여러 번 넣을 수 있다(Caruana 2004 ensemble selection) — 넣은 횟수가 가중치가 된다. 최대 40번
+    - caruana: forward와 같되 같은 메타를 여러 번 넣을 수 있다(Caruana 2004 ensemble selection) — 넣은 횟수가 가중치가 된다. 최대 steps번(기본 40)
+      negative=True면 걸음마다 '더하기'와 '빼기'를 같이 재서 나은 쪽을 고른다(음수 가중치 허용 힐 클라이밍). 가중치는 (더한 횟수 − 뺀 횟수) / 걸음 수
     - bruteN: 크기 N 이하의 모든 조합을 다 재서 가장 높은 것 (N은 1~4)
     fold k에 쓰는 조합은 나머지 fold 행으로만 고르고(nested) fold k에는 적용만 하므로, OOF가 조합 선택으로 부풀려지지 않는다.
     test에는 전체 행으로 고른 조합을 쓴다. 확률 눈금은 전체 OOF에 맞춘 1차원 LR 하나 — 순위는 바뀌지 않는다.
+    space: 후보를 합치는 눈금. logit(기본)은 확률의 logit, rank는 후보마다 행 순위를 (−0.5, 0.5)로 편 값(train은 train 행끼리, test는 test 행끼리 — 라벨을 쓰지 않는다)
+    후보가 메타가 아니라 1단계 멤버여도 같다(src/hill.py) — 이 함수는 후보를 다시 학습하지 않는다.
     탐색 중 AUC는 GPU에서 후보 여러 개를 한꺼번에 정렬해 순위 합으로 계산한다(동점 무시, float32). 보고하는 점수는 competition_metric으로 다시 잰다.
     """
     from itertools import combinations
@@ -160,7 +163,18 @@ def search_metas(oofs, preds, y, fold, mode, names=None):
         a = np.clip(a, 1e-6, 1 - 1e-6)
         return np.log(a / (1 - a)).T
 
-    Z, Zt = logit(oofs), logit(preds)
+    if space == "rank":
+        from scipy.stats import rankdata
+
+        def unit_rank(a):
+            a = np.asarray(a)
+            return ((rankdata(a, axis=1) - 0.5) / a.shape[1] - 0.5).T
+
+        Z, Zt = unit_rank(oofs), unit_rank(preds)
+    elif space == "logit":
+        Z, Zt = logit(oofs), logit(preds)
+    else:
+        raise ValueError(f"알 수 없는 space: {space}")
     m = Z.shape[1]
     names = list(names or range(m))
 
@@ -194,13 +208,17 @@ def search_metas(oofs, preds, y, fold, mode, names=None):
                 path.append((float(a.max()), list(S)))
         elif mode in ("forward", "caruana"):
             S, tot = [], torch.zeros(len(pos), device=dev)
-            for _ in range(40 if mode == "caruana" else m):
+            for _ in range(steps if mode == "caruana" else m):
                 cand = list(range(m)) if mode == "caruana" else [j for j in range(m) if j not in S]
                 a = aucs(tot[:, None] + A[:, cand])
-                j = cand[int(a.argmax())]
-                S.append(j)
-                tot = tot + A[:, j]
-                path.append((float(a.max()), list(S)))
+                j, sg, top = cand[int(a.argmax())], 1, float(a.max())
+                if negative and mode == "caruana" and S:  # 빼는 쪽도 잰다. 번호는 −(j + 1)로 적는다
+                    a2 = aucs(tot[:, None] - A[:, cand])
+                    if float(a2.max()) > top:
+                        j, sg, top = cand[int(a2.argmax())], -1, float(a2.max())
+                S.append(j if sg > 0 else -(j + 1))
+                tot = tot + sg * A[:, j]
+                path.append((top, list(S)))
         elif mode.startswith("brute"):
             for r in range(1, int(mode[5:]) + 1):
                 combos = list(combinations(range(m), r))
@@ -213,7 +231,9 @@ def search_metas(oofs, preds, y, fold, mode, names=None):
         del A
         best = max(a for a, _ in path)
         a, S = min(((a, S) for a, S in path if a >= best - 1e-9), key=lambda t: len(t[1]))
-        return np.bincount(S, minlength=m) / len(S), round(float(a), 5), len(path)
+        S = np.asarray(S)
+        w = (np.bincount(S[S >= 0], minlength=m) - np.bincount(-S[S < 0] - 1, minlength=m)) / len(S)
+        return w, round(float(a), 5), len(path)
 
     z = np.zeros(len(y))
     fold_w, fold_sel = [], []
@@ -230,7 +250,7 @@ def search_metas(oofs, preds, y, fold, mode, names=None):
     a, b = float(cal.coef_[0, 0]), float(cal.intercept_[0])
     oof = 1 / (1 + np.exp(-(a * z + b)))
     pred = 1 / (1 + np.exp(-(a * (Zt @ w) + b)))
-    kept = np.sum([fw > 0 for fw in fold_w], axis=0)
+    kept = np.sum([fw != 0 for fw in fold_w], axis=0)
     info = {"method": f"search_{mode}", "evaluated_per_fit": n_eval,
             "selected": {names[j]: round(float(w[j]), 3) for j in np.flatnonzero(w)}, "selected_auc_all_rows": s,
             "fold_selected": fold_sel, "kept_folds": {names[j]: int(kept[j]) for j in range(m)}}

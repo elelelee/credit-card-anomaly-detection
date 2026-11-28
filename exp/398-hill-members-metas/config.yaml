@@ -1,0 +1,23 @@
+# 힐 클라이밍(ensemble selection)을 2단계 메타가 아니라 1단계 멤버 예측에 직접 건다 (사용자 제안 2026-11-28).
+# 지금 스택의 3단계는 메타 26개 위의 caruana다. 여기서는 후보를 1단계 멤버 122개(320의 75개 + 고정 epoch RealMLP 둘 +
+# 나무 격자 382의 15칸 + 신경망 격자 390의 30칸)와 386·397의 메타로 넓히고, 메타를 다시 학습하지 않고 가중 평균만 한다.
+# run: 후보 묶음(멤버만 · 멤버 + 메타) × 눈금(logit · 순위) × 음수 가중치 허용 여부. 가중치는 fold마다 나머지 fold 행으로만 고른다(nested).
+# 비교 기준은 386(멤버 10개, 메타 26개 + caruana)과 397(386 + 신경망 30칸)의 OOF다
+exp_id: 398-hill-members-metas
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members_from:
+- 320-stack-274-refit-test
+- 397-stack-nngrid30-metas26
+- 388-stack-grid15-metas26
+metas_from:
+- 386-stack-370pool-metas26
+- 397-stack-nngrid30-metas26
+main: both_logit
+runs:
+- {name: mem_logit, pool: members, space: logit, negative: false, steps: 60}
+- {name: mem_rank, pool: members, space: rank, negative: false, steps: 60}
+- {name: mem_logit_neg, pool: members, space: logit, negative: true, steps: 60}
+- {name: both_logit, pool: both, space: logit, negative: false, steps: 60}
+- {name: both_logit_neg, pool: both, space: logit, negative: true, steps: 60}
+- {name: metas_logit_neg, pool: metas, space: logit, negative: true, steps: 60}
