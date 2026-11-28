@@ -25,6 +25,8 @@ skip_metas:
 - cat_mem
 workers: 3
 keep_rejected: false
+# 2026-11-29 03:51: 66번째 dim-m060(LightGBM)이 남아 되돌렸다 — 저자 노트북이 LightGBM을 채점 fold로 early stopping한다(405 기록, CLAUDE.md 차단 규칙).
+#   같은 묶음의 LightGBM 후보 6개는 2바퀴에서 뺀다(아래 주석 처리). 1바퀴 기록은 trials.jsonl에 그대로 있다
 candidates:
 - 390-nn-grid-seedavg/node-raw
 - 390-nn-grid-seedavg/tabnet-valcat
@@ -83,15 +85,15 @@ candidates:
 - 405-public-more/dim-m055-realmlp-s6e8-mste-k3
 - 405-public-more/dim-m058-tabm-official-j1-k3
 - 405-public-more/dim-m010-xgb-v1-shallow-bin1024
-- 405-public-more/dim-m016-lgbm-v1z-d2-bin1024
+# (2바퀴부터 뺌) - 405-public-more/dim-m016-lgbm-v1z-d2-bin1024
 - 405-public-more/dim-m028-xgb-raw-d2-bin1024-mcw5
-- 405-public-more/dim-m030-lgbm-v1-d2-mste
+# (2바퀴부터 뺌) - 405-public-more/dim-m030-lgbm-v1-d2-mste
 - 405-public-more/dim-m031-xgb-v1z-d2-mste
-- 405-public-more/dim-m047-lgbm-mste-plus-k3-bag3
-- 405-public-more/dim-m049-lgbm-mste-plus-k3-kmap-bag3
+# (2바퀴부터 뺌) - 405-public-more/dim-m047-lgbm-mste-plus-k3-bag3
+# (2바퀴부터 뺌) - 405-public-more/dim-m049-lgbm-mste-plus-k3-kmap-bag3
 - 405-public-more/dim-m050-xgb-d1-mste-k3
-- 405-public-more/dim-m056-lgbm-mste-k3-j1-bag3
-- 405-public-more/dim-m060-lgbm-raw-d2-balint-cat
+# (2바퀴부터 뺌) - 405-public-more/dim-m056-lgbm-mste-k3-j1-bag3
+# (2바퀴부터 뺌) - 405-public-more/dim-m060-lgbm-raw-d2-balint-cat
 groups:
   nn_raw:
   - 390-nn-grid-seedavg/node-raw
