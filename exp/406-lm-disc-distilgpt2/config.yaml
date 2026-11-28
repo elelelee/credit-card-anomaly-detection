@@ -1,0 +1,28 @@
+# 새 방식의 언어 모델: 판별형 (사용자 요청 2026-11-28 — "GPT-2의 폭을 넓힌다", "판별형도 해").
+# 지금 가진 LM 여섯(공개 넷 + 우리 236·246)은 모두 생성형이다: 라벨을 먼저 쓰고 두 라벨에서의 행 가능도 차로 점수를 낸다.
+# 이 실험은 같은 distilgpt2·같은 압축 형식(열 토큰 + 값의 GPT-2 BPE 토큰, 열 순서 무작위)에서 방식만 바꾼다: 라벨을 쓰지 않고
+# 행을 다 읽은 뒤 CLS 자리에서 라벨을 직접 맞힌다(src/lm.py mode: disc). 236과 다른 점은 방식·epoch 수·학습률이다.
+# epoch·학습률은 미리 정한 값이다(판별형 미세조정의 흔한 값: 3 epoch, 5e-5). 고정 epoch라 멈춤 시점을 고르지 않는다.
+# test는 fold 모델 5개의 평균이다(공개 LM·236과 같다). 전체 train refit은 이 멤버가 스택에 남을 때 따로 돌린다 —
+#   refit을 fold 평균의 모델 수(5개)만큼 돌리면 LM 하나에 7시간이 더 든다. OOF는 refit과 무관하다
+exp_id: 406-lm-disc-distilgpt2
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+seeds: [42]
+model:
+  type: lm
+  params:
+    base: distilgpt2
+    mode: disc
+    value_tokens: bpe
+    replica_epochs: 3
+    epochs: 3
+    lr: 5.0e-5
+    batch_size: 64
+    warmup: 0.02
+    weight_decay: 0.0
+    grad_clip: 1.0
+    orders_valid: 4
+    orders_test: 2
+    score_batch: 1024

@@ -1,0 +1,24 @@
+# 406(판별형 distilgpt2)에서 숫자 토큰만 바꾼다: GPT-2 BPE 묶음(숫자를 2~3자리씩) → 글자 하나가 토큰 하나(0~9, '.', '-').
+# 사용자 요청 2026-11-28("우리에게 없는 종류"). 지금 가진 LM 여섯은 모두 BPE 묶음이다. 자릿수 단위로 읽으면 "끝자리가 5" 같은
+# 패턴을 묶음 경계와 무관하게 볼 수 있다. 행이 길어져 406보다 1.4배쯤 느리다. 그 밖의 설정은 406과 같다
+exp_id: 407-lm-disc-char-distilgpt2
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+seeds: [42]
+model:
+  type: lm
+  params:
+    base: distilgpt2
+    mode: disc
+    value_tokens: char
+    replica_epochs: 3
+    epochs: 3
+    lr: 5.0e-5
+    batch_size: 64
+    warmup: 0.02
+    weight_decay: 0.0
+    grad_clip: 1.0
+    orders_valid: 4
+    orders_test: 2
+    score_batch: 1024
