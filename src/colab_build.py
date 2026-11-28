@@ -84,6 +84,13 @@ def _sha(p):
     return h.hexdigest()
 
 dz = W / 's6e11_data.zip'
+parts = sorted(W.glob('s6e11_data.p[0-9]'))  # Drive 커넥터는 한 번에 7 MB까지라 조각으로 올라온다
+if (not dz.exists() or _sha(dz) != DATA_SHA) and parts:
+    with open('/content/s6e11_data.zip', 'wb') as out:
+        for p_ in parts:
+            out.write(p_.read_bytes())
+    if _sha('/content/s6e11_data.zip') == DATA_SHA:
+        shutil.copy('/content/s6e11_data.zip', dz)
 if not dz.exists() or _sha(dz) != DATA_SHA:
     from google.colab import files
     print('s6e11_data.zip을 골라 주세요 (처음 한 번만 — 이후에는 Drive의 것을 씁니다)')
@@ -111,6 +118,7 @@ for e, text in CONFIGS.items():
     link = P / 'exp' / e
     if not link.exists():
         link.symlink_to(d, target_is_directory=True)
+(P / 'colab_queue.py').write_text(RUNNER, encoding='utf-8')
 print('준비 끝:', ', '.join(CONFIGS))
 '''
 
@@ -125,22 +133,33 @@ for base, repo in BASES.items():
     print(base, '←', repo, sorted(x.name for x in d.iterdir() if x.is_file()))
 '''
 
-RUN = r'''
-# 3. 대기열 실행 — 한 GPU에 여러 실험을 함께 띄운다. 끊기면 이 셀부터 다시 실행하면 이어 간다
+RUNNER = r'''
+# 대기열 실행기 (/content/proj/colab_queue.py) — 노트북 셀과 따로 도는 프로세스. 셀이 비어 있어 상태 확인 셀을 돌릴 수 있다.
+# 한 GPU에 여러 실험을 함께 띄우고, 실패한 실험은 두 번까지 다시 띄운다. 진행은 Drive의 queue.log에 남긴다
+import json, os, pathlib, subprocess, sys, time
 import torch
+P = pathlib.Path(__file__).resolve().parent
+cfg = json.loads((P / 'colab_queue.json').read_text(encoding='utf-8'))
+W, QUEUE = pathlib.Path(cfg['W']), cfg['queue']
+qlog = open(W / 'queue.log', 'a', encoding='utf-8')
+def say(*a):
+    qlog.write(time.strftime('%m-%d %H:%M ') + ' '.join(map(str, a)) + '\n')
+    qlog.flush()
 g = torch.cuda.get_device_properties(0)
 mem = g.total_memory / 2**30
 ram = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 2**30
 done = lambda e: (W / 'exp' / e / 'metrics.json').exists()
 todo = [e for e in QUEUE if not done(e)]
-# 실험 하나: GPU 약 6~10 GB(점수 단계 최대), RAM 약 5 GB(문자열 읽기·토큰화), CPU 1코어(작은 batch라 CPU가 kernel을 띄우는 속도에 묶인다)
-N = max(1, min(len(todo), int(mem // 10), int(ram // 6), max(1, (os.cpu_count() or 2) - 1)))
-print(f'{g.name} · GPU {mem:.0f} GB · RAM {ram:.0f} GB · CPU {os.cpu_count()} → 동시에 {N}개: {todo}')
-env = dict(os.environ, PYTHONIOENCODING='utf-8', LM_VRAM_FRACTION=f'{0.9 / N:.3f}',
+# 실험 하나: GPU 약 4~7 GB(학습 상태 + 점수 batch), RAM 약 5 GB(문자열 읽기·토큰화), CPU 1코어(작은 batch라 kernel을 띄우는
+# CPU 속도에 묶인다). 메모리 상한은 실험마다 GPU의 30%로 둔다 — 상한이지 예약이 아니다
+N = max(1, min(len(todo), int(mem // 7), int(ram // 6), max(1, (os.cpu_count() or 2) - 1)))
+say(f'시작 {g.name} · GPU {mem:.0f} GB · RAM {ram:.0f} GB · CPU {os.cpu_count()} → 동시에 {N}개: {todo}')
+env = dict(os.environ, PYTHONIOENCODING='utf-8', LM_VRAM_FRACTION='0.3', OMP_NUM_THREADS='2',
            PYTORCH_CUDA_ALLOC_CONF='expandable_segments:True', TOKENIZERS_PARALLELISM='false')
 running, tries = {}, {}
 _log = lambda e: W / 'exp' / e / 'train.log'
 _size = lambda f: f.stat().st_size if f.exists() else 0
+
 
 def _loaded(e, offset):  # 데이터 읽기·토큰화(RAM 최대)가 끝났는가 — 다음 실험을 띄우기 전에 기다린다
     f = _log(e)
@@ -150,7 +169,7 @@ def _loaded(e, offset):  # 데이터 읽기·토큰화(RAM 최대)가 끝났는�
         fh.seek(offset)
         return '행 길이 평균' in fh.read().decode('utf-8', errors='replace')
 
-last = 0.0
+
 while todo or running:
     for e, (pr, fh, t0, off) in list(running.items()):
         if pr.poll() is None:
@@ -158,12 +177,12 @@ while todo or running:
         fh.close()
         del running[e]
         if pr.returncode == 0 and done(e):
-            print(time.strftime('%H:%M'), e, '끝')
-        elif pr.returncode == 0:  # lm.py가 정상 종료했지만 fold가 남았다(있을 수 없는 경우) → 다시
+            say(e, '끝', f'({(time.time() - t0) / 3600:.1f}시간)')
+        elif pr.returncode == 0:  # 정상 종료했는데 fold가 남았다(있을 수 없는 경우) → 다시
             todo.insert(0, e)
         else:
-            tail = (W / 'exp' / e / 'run.log').read_text(encoding='utf-8', errors='replace')[-600:]
-            print(time.strftime('%H:%M'), e, f'실패(exit {pr.returncode}, 시도 {tries[e]})\n', tail)
+            tail = (W / 'exp' / e / 'run.log').read_text(encoding='utf-8', errors='replace')[-800:]
+            say(e, f'실패(exit {pr.returncode}, 시도 {tries[e]})\n' + tail)
             if tries[e] < 3:
                 todo.insert(0, e)
     starting = [e for e, (_, _, t0, off) in running.items() if not _loaded(e, off) and time.time() - t0 < 900]
@@ -177,19 +196,54 @@ while todo or running:
         pr = subprocess.Popen([sys.executable, 'src/lm.py', f'exp/{e}/config.yaml'], cwd=P, env=env,
                               stdout=fh, stderr=subprocess.STDOUT)
         running[e] = (pr, fh, time.time(), off)
-        print(time.strftime('%H:%M'), e, '시작')
-    if time.time() - last > 600:  # 10분마다 실험별 train.log 마지막 줄
-        last = time.time()
-        for e in running:
-            f = _log(e)
-            line = f.read_text(encoding='utf-8').strip().splitlines()[-1] if _size(f) else '(아직 로그 없음)'
-            print(f'  {e}: {line[:150]}')
+        say(e, '시작', f'(시도 {tries[e]})')
     time.sleep(20)
-print('대기열 끝:', {e: done(e) for e in QUEUE})
+say('대기열 끝', {e: done(e) for e in QUEUE})
+'''
+
+START = r'''
+# 3. 대기열 시작 — 실행기를 셀과 따로 띄운다(이미 돌고 있으면 그대로 둔다). 런타임이 끊긴 뒤에는 1·2·3번을 다시 실행하면 이어 간다
+import json
+(P / 'colab_queue.json').write_text(json.dumps({'W': str(W), 'queue': QUEUE}), encoding='utf-8')
+alive = subprocess.run(['pgrep', '-f', 'colab_queue.py'], capture_output=True, text=True).stdout.split()
+if alive:
+    print('실행기가 이미 돌고 있습니다:', alive)
+else:
+    subprocess.Popen([sys.executable, str(P / 'colab_queue.py')], cwd=P, start_new_session=True,
+                     stdout=open(W / 'queue_stdout.log', 'a'), stderr=subprocess.STDOUT)
+    time.sleep(5)
+    print((W / 'queue.log').read_text(encoding='utf-8')[-600:] if (W / 'queue.log').exists() else '(queue.log 아직 없음)')
+'''
+
+WATCH = r'''
+# 4. 진행 보기 — 최대 50분 동안 10분마다 실험별 train.log 마지막 줄과 queue.log 새 줄을 보여 준다(셀이 도는 동안 런타임이 쉬지 않는다)
+def _tail(f, n=1):
+    return f.read_text(encoding='utf-8', errors='replace').strip().splitlines()[-n:] if f.exists() else []
+q0 = 0
+t_end = time.time() + 50 * 60
+while True:
+    alive = subprocess.run(['pgrep', '-f', 'colab_queue.py'], capture_output=True, text=True).stdout.split()
+    print(time.strftime('%H:%M'), '실행기', '돎' if alive else '없음',
+          subprocess.run(['nvidia-smi', '--query-gpu=utilization.gpu,memory.used', '--format=csv,noheader'],
+                         capture_output=True, text=True).stdout.strip())
+    for e in QUEUE:
+        d = W / 'exp' / e
+        st = '끝' if (d / 'metrics.json').exists() else f"fold {len(list(d.glob('lp_valid_f*.npy')))}/5"
+        print(f'  {e} [{st}] ' + ' | '.join(x[:140] for x in _tail(d / 'train.log')))
+    if (W / 'queue.log').exists():
+        with open(W / 'queue.log', 'rb') as fh:
+            fh.seek(q0)
+            new = fh.read().decode('utf-8', errors='replace').strip()
+        q0 = (W / 'queue.log').stat().st_size
+        if new:
+            print('  queue.log:\n    ' + new.replace(chr(10), chr(10) + '    '))
+    if not alive or time.time() > t_end:
+        break
+    time.sleep(600)
 '''
 
 PACK = r'''
-# 4. 결과 내려받기 — 끝난 실험과 fold 일부가 끝난 실험의 산출물(lpcol·ckpt·config 제외)
+# 5. 결과 내려받기 — 끝난 실험과 fold 일부가 끝난 실험의 산출물(lpcol·ckpt·config 제외)
 out = W / f'results_{time.strftime("%m%d_%H%M")}.zip'
 n = 0
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
@@ -221,7 +275,7 @@ def main(exp_ids):
         configs[e] = text
     code = {rel: (ROOT / rel).read_text(encoding="utf-8") for rel in CODE}
     dz, sha = build_data()
-    head = (f"QUEUE = {exp_ids!r}\nDATA_SHA = {sha!r}\nTRANSFORMERS = {TRANSFORMERS!r}\nBASES = {bases!r}\n"
+    head = (f"QUEUE = {exp_ids!r}\nRUNNER = {RUNNER!r}\nDATA_SHA = {sha!r}\nTRANSFORMERS = {TRANSFORMERS!r}\nBASES = {bases!r}\n"
             f"CODE = {code!r}\nCONFIGS = {configs!r}\n")
     intro = (
         "# S6E11 언어 모델 실험 (src/colab_build.py가 만든 노트북 — 손으로 고치지 말 것)\n\n"
@@ -236,7 +290,10 @@ def main(exp_ids):
                        "kernelspec": {"name": "python3", "display_name": "Python 3"},
                        "language_info": {"name": "python"}},
           "cells": [cell("markdown", intro), cell("code", "# 0. 이 노트북에 담긴 코드·설정\n" + head),
-                    cell("code", SETUP), cell("code", MODELS), cell("code", RUN), cell("code", PACK)]}
+                    cell("code", SETUP), cell("code", MODELS), cell("code", START),
+                    cell("code", WATCH), cell("code", PACK)]}
+    # 같은 내용을 파일로도 둔다 — Drive에 올려 두면 Colab에서 exec(open(...).read())로 0번 셀을 대신한다
+    (OUT / "s6e11_head.py").write_text(head, encoding="utf-8")
     nb_path = OUT / "s6e11_lm.ipynb"
     nb_path.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{nb_path} ({nb_path.stat().st_size / 2**10:.0f} KB)\n{dz} ({dz.stat().st_size / 2**20:.1f} MB, sha256 {sha[:12]})")
