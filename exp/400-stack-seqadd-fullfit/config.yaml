@@ -5,7 +5,8 @@
 # 묶음: 원본 입력 칸은 *_raw, 값 범주·파생 피처 입력 칸은 *_fe. 스택에 못 남은 후보는 풀이 바뀐 뒤 한 번 더 본다(passes 2).
 # skip_metas: GPU 학습이 같이 도는 동안은 CatBoost 메타 둘을 건너뛴다(메타 하나에 7분 반·예약 메모리 10.8GB). 격자 학습이 끝난 뒤 그 둘만 따로 돌린다
 #   (사용자 결정 2026-11-28). 앞의 다섯 후보(t001~t005)는 건너뛰기 전이라 CatBoost 메타까지 본 것이다 — 다섯 모두 두 메타에서 중간에 멈췄다.
-# split_lr: 로지스틱 메타와 GPU 메타를 두 프로세스로 나눠 동시에 맞춘다(결과는 같다)
+# workers: 후보 두 개를 동시에 넣어 본다(사용자 요청 2026-11-28). 앞 후보가 남으면 뒤 후보는 바뀐 스택에서 다시 본다 — 결과는 차례로 본 것과 같다.
+#   t006은 그 전 방식(후보 하나를 로지스틱·GPU 메타 두 프로세스로 나눔)으로 돌았다
 # 오르는지를 바깥 fold 점수로 보므로 마지막 OOF는 유리한 쪽으로 치우친다(src/seq_stack.py 주의)
 exp_id: 400-stack-seqadd-fullfit
 pipeline: 01-gbdt
@@ -16,7 +17,7 @@ passes: 2
 skip_metas:
 - cat_raw
 - cat_mem
-split_lr: true
+workers: 2
 keep_rejected: false
 candidates:
 - 390-nn-grid-seedavg/node-raw

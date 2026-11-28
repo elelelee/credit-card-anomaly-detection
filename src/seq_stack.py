@@ -20,6 +20,8 @@ config 키:
 - only_metas: [메타 이름, ...] — 이 메타에만 후보를 넣어 본다 (건너뛴 메타를 나중에 따로 돌릴 때). phase와 같이 쓴다
 - phase: 시도 기록의 묶음 이름(기본 main). phase가 다르면 같은 후보를 다시 본다
 - split_lr: true면 로지스틱 메타(CPU만 쓴다)와 나머지 메타(GPU)를 두 프로세스로 나눠 동시에 맞춘다. 결과는 한 프로세스로 차례로 맞춘 것과 같다
+- workers: 동시에 재는 후보 수(기본 1). 후보끼리는 같은 스택에 넣어 보는 것이라 서로 영향이 없다. 한 묶음에서 앞 후보가 남으면
+    뒤 후보의 결과는 버리고 바뀐 스택에서 다시 본다 — 결과는 하나씩 차례로 본 것과 같다
 - keep_rejected: false(기본)면 남지 않은 시도의 예측 파일(*.npy)을 지운다 — config.yaml·blend.log는 남는다
 시도마다 exp/<exp_id>/t<번호>-<후보>/에 config를 쓰고 src/blend.py를 돌린다(메타는 --only로 한 프로세스에서, 3단계는 한 번 더).
 중단 뒤 다시 돌리면 trials.jsonl에 적힌 시도는 다시 돌리지 않는다.
@@ -108,84 +110,105 @@ def main(config_path):
     done = {(t["pass"], t["candidate"]) for t in trials if t.get("phase", "main") == phase}
     print(f"시작 스택 {cur_id}: OOF AUC {cur_auc:.6f} · 후보 {len(cfg['candidates'])}개 · 안 오른 fold {max_down + 1}개면 그만둔다", flush=True)
 
+    def evaluate(n, ps, cand):
+        """후보 하나를 지금 스택에 넣어 본다 → (기록, 남길 때 쓸 스택 config). 지금 스택(cur_*)은 읽기만 한다."""
+        tid = f"{exp_id}/t{n:03d}-{cand.replace('/', '__')}"
+        tdir = ROOT / "exp" / tid
+        tdir.mkdir(parents=True, exist_ok=True)
+        t0 = time.time()
+        # 1. 후보를 볼 수 있는 메타마다 넣어서 맞춘다. 기준은 그 메타의 지금 판 fold 점수
+        tcfg = json.loads(json.dumps(cur_cfg))
+        tcfg.update(exp_id=tid, reuse=[cur_id], gate_max_not_up=max_down)
+        if cand not in tcfg["members"]:
+            tcfg["members"] = cur_cfg["members"] + [cand]
+        ref, tried = {}, []
+        for m in tcfg["metas"]:
+            g = meta_groups.get(m["name"])
+            if cand in m["members"] or (g is not None and group_of.get(cand) not in g):
+                continue
+            if m["name"] in skip or (only_m and m["name"] not in only_m):
+                continue
+            ref[m["name"]] = fold_aucs(ROOT / "exp" / cur_id / f"meta_{m['name']}_oof.npy", y, fold)
+            m["members"] = m["members"] + [cand]
+            m["gate_ref"] = ref[m["name"]][1]
+            tried.append(m["name"])
+        write_cfg(tdir, tcfg)
+        if cfg.get("split_lr"):  # 로지스틱 메타(CPU)와 나머지(GPU)를 동시에
+            is_lr = {m["name"]: m.get("model", {"type": "lr"}).get("type", "lr") == "lr" for m in tcfg["metas"]}
+            run_blend(tdir, parts=[("blend_lr.log", [x for x in tried if is_lr[x]]), ("blend_gpu.log", [x for x in tried if not is_lr[x]])])
+        else:
+            run_blend(tdir, only=tried)
+        metas, kept_metas = {}, []
+        for name in tried:
+            f = tdir / f"meta_{name}_oof.npy"
+            if not f.exists():
+                metas[name] = None  # fold 도중에 그만둔 메타
+                continue
+            a, fa = fold_aucs(f, y, fold)
+            d = [x - r for x, r in zip(fa, ref[name][1])]
+            up = int(sum(x > 0 for x in d))
+            metas[name] = dict(gain=a - ref[name][0], fold_gain=d, folds_up=up)
+            if K - up <= max_down:
+                kept_metas.append(name)
+        # 2. 후보가 남은 메타만 바꾼 스택을 적고 3단계를 맞춘다
+        rec = dict(n=n, phase=phase, **{"pass": ps}, candidate=cand, trial=tid, vs=cur_id, metas_tried=len(tried), metas_kept=kept_metas,
+                   metas=metas, kept=False)
+        fcfg = None
+        if kept_metas:
+            fcfg = json.loads(json.dumps(cur_cfg))
+            fcfg.update(exp_id=tid, reuse=[cur_id])
+            fcfg["members"] = tcfg["members"]
+            for m in fcfg["metas"]:
+                if m["name"] in kept_metas:
+                    m["members"] = m["members"] + [cand]
+            for name in tried:
+                if name not in kept_metas:
+                    for f in tdir.glob(f"meta_{name}_*.npy"):
+                        f.unlink()
+            write_cfg(tdir, fcfg)
+            run_blend(tdir)
+            auc, fa = fold_aucs(tdir / "oof.npy", y, fold)
+            d = [a - b for a, b in zip(fa, cur_fold)]
+            up = int(sum(x > 0 for x in d))
+            rec.update(oof_auc=auc, fold_auc=fa, gain=auc - cur_auc, fold_gain=d, folds_up=up, kept=bool(K - up <= max_down))
+            rec["msg"] = (f"메타 {len(kept_metas)}/{len(tried)}개에 남음 {kept_metas} · 스택 {auc - cur_auc:+.6f} ({up}/5) → "
+                          f"{'남김' if rec['kept'] else '되돌림'}")
+        else:
+            rec["msg"] = f"메타 {len(tried)}개 모두 안 오름 → 넘어감"
+        rec["minutes"] = round((time.time() - t0) / 60, 1)
+        return rec, fcfg
+
+    from concurrent.futures import ThreadPoolExecutor
+
+    W = int(cfg.get("workers", 1))  # 동시에 재는 후보 수. 후보마다 blend.py 프로세스를 따로 띄운다
     for ps in range(1, int(cfg.get("passes", 2)) + 1):
         changed = any(t["kept"] for t in trials if t["pass"] == ps and t.get("phase", "main") == phase)
-        for cand in cfg["candidates"]:
-            if (ps, cand) in done or any(t["kept"] and t["candidate"] == cand and t.get("phase", "main") == phase for t in trials):
-                continue
-            n = len(trials) + 1
-            tid = f"{exp_id}/t{n:03d}-{cand.replace('/', '__')}"
-            tdir = ROOT / "exp" / tid
-            tdir.mkdir(parents=True, exist_ok=True)
-            t0 = time.time()
-            # 1. 후보를 볼 수 있는 메타마다 넣어서 맞춘다. 기준은 그 메타의 지금 판 fold 점수
-            tcfg = json.loads(json.dumps(cur_cfg))
-            tcfg.update(exp_id=tid, reuse=[cur_id], gate_max_not_up=max_down)
-            if cand not in tcfg["members"]:
-                tcfg["members"] = cur_cfg["members"] + [cand]
-            ref, tried = {}, []
-            for m in tcfg["metas"]:
-                g = meta_groups.get(m["name"])
-                if cand in m["members"] or (g is not None and group_of.get(cand) not in g):
+        while True:
+            taken = {t["candidate"] for t in trials if t["kept"] and t.get("phase", "main") == phase}
+            batch = [c for c in cfg["candidates"] if (ps, c) not in done and c not in taken][:W]
+            if not batch:
+                break
+            n0 = max((t["n"] for t in trials), default=0)
+            with ThreadPoolExecutor(len(batch)) as ex:
+                res = list(ex.map(lambda ic: evaluate(n0 + 1 + ic[0], ps, ic[1]), enumerate(batch)))
+            stale = False  # 같은 묶음의 앞 후보가 남아 지금 스택이 바뀌면, 뒤 후보는 옛 스택에 넣어 본 것이라 버리고 다시 본다
+            for (rec, fcfg), cand in zip(res, batch):
+                tdir = ROOT / "exp" / rec["trial"]
+                if stale:
+                    shutil.rmtree(tdir, ignore_errors=True)
+                    print(f"[{ps}바퀴] {cand}: 앞 후보가 남아 스택이 바뀌었다 → 새 스택에서 다시 본다", flush=True)
                     continue
-                if m["name"] in skip or (only_m and m["name"] not in only_m):
-                    continue
-                ref[m["name"]] = fold_aucs(ROOT / "exp" / cur_id / f"meta_{m['name']}_oof.npy", y, fold)
-                m["members"] = m["members"] + [cand]
-                m["gate_ref"] = ref[m["name"]][1]
-                tried.append(m["name"])
-            write_cfg(tdir, tcfg)
-            if cfg.get("split_lr"):  # 로지스틱 메타(CPU)와 나머지(GPU)를 동시에
-                is_lr = {m["name"]: m.get("model", {"type": "lr"}).get("type", "lr") == "lr" for m in tcfg["metas"]}
-                run_blend(tdir, parts=[("blend_lr.log", [x for x in tried if is_lr[x]]), ("blend_gpu.log", [x for x in tried if not is_lr[x]])])
-            else:
-                run_blend(tdir, only=tried)
-            metas, kept_metas = {}, []
-            for name in tried:
-                f = tdir / f"meta_{name}_oof.npy"
-                if not f.exists():
-                    metas[name] = None  # fold 도중에 그만둔 메타
-                    continue
-                a, fa = fold_aucs(f, y, fold)
-                d = [x - r for x, r in zip(fa, ref[name][1])]
-                up = int(sum(x > 0 for x in d))
-                metas[name] = dict(gain=a - ref[name][0], fold_gain=d, folds_up=up)
-                if K - up <= max_down:
-                    kept_metas.append(name)
-            # 2. 후보가 남은 메타만 바꾼 스택을 적고 3단계를 맞춘다
-            rec = dict(n=n, phase=phase, **{"pass": ps}, candidate=cand, trial=tid, vs=cur_id, metas_tried=len(tried), metas_kept=kept_metas, metas=metas,
-                       kept=False)
-            if kept_metas:
-                fcfg = json.loads(json.dumps(cur_cfg))
-                fcfg.update(exp_id=tid, reuse=[cur_id])
-                fcfg["members"] = tcfg["members"]
-                for m in fcfg["metas"]:
-                    if m["name"] in kept_metas:
-                        m["members"] = m["members"] + [cand]
-                for name in tried:
-                    if name not in kept_metas:
-                        for f in tdir.glob(f"meta_{name}_*.npy"):
-                            f.unlink()
-                write_cfg(tdir, fcfg)
-                run_blend(tdir)
-                auc, fa = fold_aucs(tdir / "oof.npy", y, fold)
-                d = [a - b for a, b in zip(fa, cur_fold)]
-                up = int(sum(x > 0 for x in d))
-                rec.update(oof_auc=auc, fold_auc=fa, gain=auc - cur_auc, fold_gain=d, folds_up=up, kept=bool(K - up <= max_down))
-                msg = f"메타 {len(kept_metas)}/{len(tried)}개에 남음 {kept_metas} · 스택 {auc - cur_auc:+.6f} ({up}/5) → {'남김' if rec['kept'] else '되돌림'}"
-            else:
-                write_cfg(tdir, tcfg)
-                msg = f"메타 {len(tried)}개 모두 안 오름 → 넘어감"
-            rec["minutes"] = round((time.time() - t0) / 60, 1)
-            trials.append(rec)
-            with open(log_path, "a", encoding="utf-8") as fh:
-                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            print(f"[{ps}바퀴 {n}] {cand}: {msg} · {rec['minutes']}분", flush=True)
-            if rec["kept"]:
-                cur_id, cur_cfg, cur_auc, cur_fold, changed = tid, fcfg, rec["oof_auc"], rec["fold_auc"], True
-            elif not cfg.get("keep_rejected", False):
-                for f in tdir.glob("*.npy"):
-                    f.unlink()
+                msg = rec.pop("msg")
+                trials.append(rec)
+                done.add((ps, cand))
+                with open(log_path, "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                print(f"[{ps}바퀴 {rec['n']}] {cand}: {msg} · {rec['minutes']}분", flush=True)
+                if rec["kept"]:
+                    cur_id, cur_cfg, cur_auc, cur_fold, changed, stale = rec["trial"], fcfg, rec["oof_auc"], rec["fold_auc"], True, True
+                elif not cfg.get("keep_rejected", False):
+                    for f in tdir.glob("*.npy"):
+                        f.unlink()
         if not changed:
             break
 
