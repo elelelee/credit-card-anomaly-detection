@@ -1,0 +1,28 @@
+# 406(판별형 distilgpt2)에서 열 순서만 바꾼다: 행·epoch마다 무작위 → train.csv 열 순서로 고정 (사용자 요청 2026-11-28,
+# "우리에게 없는 종류" — 앞에서 찾은 축 중 '열 순서'). 지금 가진 LM은 모두 순서를 섞는다. 순서를 고정하면 같은 열이 늘 같은
+# 자리에 와서 위치 임베딩이 열 구분을 돕고, 대신 순서를 섞어 얻던 증강(행마다 다른 문장)은 없어진다.
+# 순서가 하나뿐이라 점수도 순서 1개로 낸다(orders 1). 고정 순서는 train.csv 열 순서이고 라벨을 보고 고르지 않았다.
+# test는 fold 모델 5개의 평균. Colab에서 돈다
+exp_id: 410-lm-disc-fixed-distilgpt2
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+seeds: [42]
+model:
+  type: lm
+  params:
+    base: distilgpt2
+    mode: disc
+    value_tokens: bpe
+    col_order: fixed
+    replica_epochs: 3
+    epochs: 3
+    lr: 5.0e-5
+    batch_size: 64
+    warmup: 0.02
+    weight_decay: 0.0
+    grad_clip: 1.0
+    orders_valid: 1
+    orders_test: 1
+    score_batch: 1024
+    keep_ckpt: false

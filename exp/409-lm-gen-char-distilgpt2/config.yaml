@@ -1,0 +1,27 @@
+# 생성형(공개 LM 넷·236과 같은 방식)에서 숫자 토큰만 바꾼다: GPT-2 BPE 묶음 → 글자 하나가 토큰 하나 (사용자 요청 2026-11-28,
+# "우리에게 없는 종류" — 앞에서 찾은 축 중 '숫자 토큰'). 407이 같은 변경을 판별형에서 하고, 이 실험은 생성형에서 한다.
+# 대조는 236(생성형·BPE·distilgpt2). 학습 설정(replica 20 epoch, 4 epoch, 1e-4, 순서 6·4, seed)은 236과 같아 차이는 숫자 토큰
+# 하나다. 236은 fold 0~2만 끝나 있어 그 셋으로 비교하고, 스택 몫은 이 실험의 OOF 전체로 잰다.
+# 생성형이라 열별 로그 가능도(lpcol)도 남는다(Drive에만 둔다 — fold당 0.4 GB). test는 fold 모델 5개의 평균. Colab에서 돈다
+exp_id: 409-lm-gen-char-distilgpt2
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+seeds: [42]
+model:
+  type: lm
+  params:
+    base: distilgpt2
+    mode: gen
+    value_tokens: char
+    replica_epochs: 20
+    epochs: 4
+    lr: 1.0e-4
+    batch_size: 64
+    warmup: 0.02
+    weight_decay: 0.0
+    grad_clip: 1.0
+    orders_valid: 6
+    orders_test: 4
+    score_batch: 512
+    keep_ckpt: false

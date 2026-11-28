@@ -26,3 +26,4 @@ model:
     orders_valid: 4
     orders_test: 2
     score_batch: 1024
+    keep_ckpt: false  # Colab에서 돈다(사용자 결정 2026-11-28). 로컬 첫 시도는 epoch 1 끝 기록 단계 OOM으로 멈췄다(lm.py 점수 배치 수정)

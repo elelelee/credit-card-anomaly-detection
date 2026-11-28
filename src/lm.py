@@ -24,6 +24,14 @@ train 행으로 epochs. 학습률은 단계마다 warmup 후 선형 감쇠. epoc
   K개에서 낸 p(라벨 | 행)의 평균의 log-odds이고 사전 log-odds를 더하지 않는다(분류기가 이미 배운다). 열별 로그 가능도는 없다
 - value_tokens: bpe(기본) | char. char는 숫자 값(-?digits[.digits])을 GPT-2 BPE 묶음이 아니라 글자 하나씩(0~9, '.', '-')의
   토큰으로 쓴다. 숫자가 아닌 값은 BPE 그대로다. 행이 길어져 학습·점수가 느려진다
+- base: data/raw/pretrained/<base>의 모델. GPT-2 계열(왼쪽→오른쪽) 외에 RoBERTa 계열(양방향, 같은 byte-level BPE)도
+  disc로만 쓸 수 있다 — 양방향 모델은 뒤의 토큰을 보므로 생성형 가능도를 낼 수 없다
+- col_order: random(기본, 행·epoch마다 섞음) | fixed(train.csv 열 순서 그대로). fixed면 순서 K개가 모두 같으므로 orders 1을 쓴다
+- amp: auto(기본) | bf16 | fp16. auto는 compute capability 8.0 이상(A100·L4·RTX 30xx~)이면 bf16, 아니면(Colab T4 7.5)
+  fp16 + loss scaling이다. 로컬 RTX 5060은 bf16으로 이전과 같다
+- keep_ckpt: true(기본) | false. false면 fold 점수를 저장한 뒤 그 fold 모델을, 모든 fold가 끝나면 replica를 지운다
+  (Colab에서 Drive 용량을 아끼려고. 점수 파일이 있으면 fold를 건너뛰므로 이어 돌리기에는 필요 없다)
+- 환경 변수 LM_VRAM_FRACTION: config vram_fraction을 덮어쓴다(한 GPU에 여러 실험을 함께 띄울 때 몫을 나눈다)
 산출물: oof.npy·pred.npy(확률 = sigmoid(log-odds), float32), lp_valid_f{k}.npy(검증 행 [행, K, 2] 로그 가능도),
 lp_test_f{k}.npy, lpcol_valid_f{k}.npy·lpcol_test_f{k}.npy(같은 값을 열별로 나눈 [행, K, 2, 24], 열은 train.csv 순서),
 ckpt/fold{k}.pt(fold 모델), metrics.json, curves.npz·curves.png. fold 결과 파일이 있으면 그 fold는 건너뛴다(이어 돌리기).
@@ -31,6 +39,7 @@ ckpt/fold{k}.pt(fold 모델), metrics.json, curves.npz·curves.png. fold 결과 
 import argparse
 import json
 import math
+import os
 import time
 from pathlib import Path
 
@@ -48,6 +57,24 @@ PRETRAINED = RAW / "pretrained"
 
 def _dev():
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
+_AMP = {"dtype": torch.bfloat16, "scale": False}  # main()이 장치에 맞게 정한다
+
+
+def _set_amp(dev, want="auto"):
+    """autocast 형식을 정한다. bf16은 compute capability 8.0 이상에서만 하드웨어로 돈다(T4는 7.5 → fp16 + GradScaler)."""
+    if want == "auto":
+        want = "bf16" if dev.type != "cuda" or torch.cuda.get_device_capability(dev)[0] >= 8 else "fp16"
+    if want not in ("bf16", "fp16"):
+        raise ValueError(f"amp는 auto | bf16 | fp16: {want}")
+    _AMP["dtype"] = torch.bfloat16 if want == "bf16" else torch.float16
+    _AMP["scale"] = want == "fp16" and dev.type == "cuda"
+    return want
+
+
+def _autocast(dev):
+    return torch.autocast(dev.type, dtype=_AMP["dtype"], enabled=dev.type == "cuda")
 
 
 # ---------------------------------------------------------------- 토큰화
@@ -76,8 +103,9 @@ class Vocab:
     def __init__(self, tokenizer, cols, frames, value_tokens="bpe"):
         self.tok = tokenizer
         self.cols = cols
-        n0 = len(tokenizer)  # 50257
-        self.bos = tokenizer.eos_token_id  # <|endoftext|>
+        n0 = len(tokenizer)  # GPT-2 50257, RoBERTa 50265
+        # GPT-2는 bos = eos = <|endoftext|>, RoBERTa는 <s>
+        self.bos = tokenizer.bos_token_id if tokenizer.bos_token_id is not None else tokenizer.eos_token_id
         self.col_id = {c: n0 + i for i, c in enumerate(cols)}
         self.label_id = [n0 + len(cols), n0 + len(cols) + 1]  # False, True
         self.end_id = n0 + len(cols) + 2
@@ -132,12 +160,13 @@ class Vocab:
 class TargetFirstLM(torch.nn.Module):
     def __init__(self, base_dir, vocab):
         super().__init__()
-        from transformers import GPT2Model
+        from transformers import AutoModel
 
-        self.body = GPT2Model.from_pretrained(base_dir, attn_implementation="sdpa")
-        old = self.body.wte.weight.data
+        # GPT-2 계열은 GPT2Model(이전과 같은 모듈 이름이라 저장된 가중치를 그대로 읽는다), RoBERTa 계열은 RobertaModel
+        self.body = AutoModel.from_pretrained(base_dir, attn_implementation="sdpa")
+        old = self.body.get_input_embeddings().weight.data.clone()
         self.body.resize_token_embeddings(vocab.n_total)
-        wte = self.body.wte.weight.data
+        wte = self.body.get_input_embeddings().weight.data
         tk = vocab.tok
 
         def mean_emb(text):
@@ -153,12 +182,15 @@ class TargetFirstLM(torch.nn.Module):
         self.register_buffer("out_ids", torch.as_tensor(vocab.out_ids), persistent=False)
         self.register_buffer("lab_ids", torch.as_tensor(vocab.label_id), persistent=False)
 
+    def _emb(self):
+        return self.body.get_input_embeddings().weight
+
     def forward_disc(self, ids, attn):
         """판별형: 행 끝(CLS 자리)의 은닉 상태로 낸 log p(라벨 | 행) [B, 2] (False, True)."""
         h = self.body(input_ids=ids, attention_mask=attn).last_hidden_state
         last = attn.long().sum(1) - 1
         hc = h[torch.arange(ids.shape[0], device=ids.device), last]
-        return torch.log_softmax((hc @ self.body.wte.weight[self.lab_ids].T).float(), dim=-1)
+        return torch.log_softmax((hc @ self._emb()[self.lab_ids].T).float(), dim=-1)
 
     def forward(self, ids, attn, tgt, colid=None, n_cols=0):
         """행별 로그 가능도 합 [B]와 대상 토큰 수 [B]. tgt −1은 건너뛴다.
@@ -166,7 +198,7 @@ class TargetFirstLM(torch.nn.Module):
         h = self.body(input_ids=ids, attention_mask=attn).last_hidden_state
         sel = tgt >= 0
         hs = h[sel]
-        logits = hs @ self.body.wte.weight[self.out_ids].T
+        logits = hs @ self._emb()[self.out_ids].T
         lp = torch.log_softmax(logits.float(), dim=-1).gather(1, tgt[sel].long()[:, None])[:, 0]
         r_idx = sel.nonzero()[:, 0]
         row = torch.zeros(ids.shape[0], device=ids.device, dtype=torch.float32)
@@ -178,12 +210,16 @@ class TargetFirstLM(torch.nn.Module):
         return row, sel.sum(1), per.view(-1, n_cols)
 
 
-def assemble(tok, tgt, seglen, labels, vocab, gen, with_col=False, disc=False):
+def assemble(tok, tgt, seglen, labels, vocab, gen, with_col=False, disc=False, fixed=False):
     """GPU 위에서 행마다 열 순서를 섞어 [BOS, 라벨, 열 칸들...]을 왼쪽으로 붙인다. (ids, attn, tgt[, 열 번호]).
-    disc면 라벨 자리에 BOS를 두고 마지막 값 토큰 바로 뒤에 CLS를 붙인다 ([BOS, BOS, 열 칸들..., CLS]) → (ids, attn, None)."""
+    disc면 라벨 자리에 BOS를 두고 마지막 값 토큰 바로 뒤에 CLS를 붙인다 ([BOS, BOS, 열 칸들..., CLS]) → (ids, attn, None).
+    fixed면 섞지 않고 train.csv 열 순서 그대로 둔다(난수를 쓰지 않는다)."""
     B, C, W = tok.shape
     dev = tok.device
-    perm = torch.argsort(torch.rand(B, C, device=dev, generator=gen), dim=1)
+    if fixed:
+        perm = torch.arange(C, device=dev).expand(B, C)
+    else:
+        perm = torch.argsort(torch.rand(B, C, device=dev, generator=gen), dim=1)
     idx3 = perm[:, :, None].expand(-1, -1, W)
     tok_p = torch.gather(tok, 1, idx3).reshape(B, C * W)
     tgt_p = torch.gather(tgt, 1, idx3).reshape(B, C * W)
@@ -243,6 +279,7 @@ def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=No
     """
     dev = data.tok.device
     disc = p.get("mode", "gen") == "disc"
+    fixed = p.get("col_order", "random") == "fixed"
     bs = p["batch_size"]
     steps_per_epoch = math.ceil(len(rows) / bs)
     total = max(1, int(round(epochs * steps_per_epoch)))
@@ -250,6 +287,8 @@ def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=No
     opt = torch.optim.AdamW(model.parameters(), lr=p["lr"], weight_decay=p.get("weight_decay", 0.0),
                             betas=(0.9, 0.999), fused=dev.type == "cuda")
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min((s + 1) / warm, max(0.0, (total - s) / max(1, total - warm))))
+    # fp16(T4)에서만 켠다. 꺼져 있으면 scale·unscale_·step이 그대로 통과한다(bf16은 loss scaling이 필요 없다)
+    scaler = torch.amp.GradScaler(dev.type, enabled=_AMP["scale"])
     lab_all = torch.as_tensor(np.asarray(labels, np.int64), device=dev)
     rows_t = torch.as_tensor(np.asarray(rows, np.int64), device=dev)
     rng = np.random.default_rng(p["seed"])
@@ -263,6 +302,8 @@ def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=No
         model.load_state_dict(ck["model"])
         opt.load_state_dict(ck["opt"])
         sched.load_state_dict(ck["sched"])
+        if ck.get("scaler"):
+            scaler.load_state_dict(ck["scaler"])
         rng.bit_generator.state = ck["rng_epoch"]
         gen.set_state(ck["gen"].cpu())
         ep0, b0, step, hist, (tot_loss, tot_tok) = ck["ep"], ck["b"], ck["step"], ck["hist"], ck["tot"]
@@ -286,17 +327,19 @@ def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=No
             sel = order[b * bs:(b + 1) * bs]
             r = rows_t[sel]
             tok, tgt, seglen = data.tok[r].long(), data.tgt[r], data.seglen[r]
-            ids, attn, tg = assemble(tok, tgt, seglen, lab_all[sel], data_vocab(), gen, disc=disc)
-            with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+            ids, attn, tg = assemble(tok, tgt, seglen, lab_all[sel], data_vocab(), gen, disc=disc, fixed=fixed)
+            with _autocast(dev):
                 if disc:  # 행마다 교차 엔트로피 하나
                     ll = model.forward_disc(ids, attn).gather(1, lab_all[sel][:, None])[:, 0]
                     nt = torch.ones_like(ll, dtype=torch.int64)
                 else:
                     ll, nt = model(ids, attn, tg)
             loss = -ll.sum() / nt.sum()
-            loss.backward()
+            scaler.scale(loss).backward()
+            scaler.unscale_(opt)  # 자르기 전에 원래 크기로 되돌린다
             torch.nn.utils.clip_grad_norm_(model.parameters(), p.get("grad_clip", 1.0))
-            opt.step()
+            scaler.step(opt)
+            scaler.update()
             sched.step()
             opt.zero_grad(set_to_none=True)
             loss_acc -= ll.detach().sum().double()
@@ -308,6 +351,7 @@ def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=No
                     f"{el / 60:.1f}분, 남은 {el / max(1, step) * (total - step) / 60:.1f}분")
             if resume is not None and step % every == 0 and step < total:
                 torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                            "scaler": scaler.state_dict(),
                             "rng_epoch": rng_epoch, "gen": gen.get_state(), "ep": ep, "b": b + 1, "step": step,
                             "hist": hist, "tot": (float(loss_acc), int(tok_acc)), "extra": dict(extra or {})},
                            str(resume) + ".tmp")
@@ -320,6 +364,7 @@ def train_stage(model, data, rows, labels, epochs, p, gen, log, tag, on_epoch=No
             model.train()
         if resume is not None and step < total:  # epoch 경계: 다음 epoch 처음부터 잇는다
             torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                        "scaler": scaler.state_dict(),
                         "rng_epoch": rng.bit_generator.state, "gen": gen.get_state(), "ep": ep + 1, "b": 0,
                         "step": step, "hist": hist, "tot": (0.0, 0), "extra": dict(extra or {})}, str(resume) + ".tmp")
             Path(str(resume) + ".tmp").replace(resume)
@@ -347,7 +392,10 @@ def score(model, data, rows, K, p, seed, per_col=False, partial=None):
     dev = data.tok.device
     gen = torch.Generator(device=dev).manual_seed(seed)
     disc = p.get("mode", "gen") == "disc"
-    R = max(1, p.get("score_batch", 1024) // (K if disc else 2 * K))
+    fixed = p.get("col_order", "random") == "fixed"
+    # 한 번의 forward에 넣는 문장(행 × 순서)은 두 방식 모두 score_batch / 2개다(생성형은 라벨마다 따로 forward한다).
+    # 판별형을 score_batch개로 넣었더니 학습 상태가 GPU에 남은 epoch 끝 기록 단계에서 OOM이 났다(2026-11-28, 406, 8 GB)
+    R = max(1, p.get("score_batch", 1024) // (2 * K))
     C = data.tok.shape[1]
     # 결과는 GPU에 모았다가 끝에 한 번 옮긴다(배치마다 CPU로 복사하지 않는다 — train_stage 주석)
     out = torch.zeros((len(rows), K, 2), device=dev, dtype=torch.float32)
@@ -377,8 +425,8 @@ def score(model, data, rows, K, p, seed, per_col=False, partial=None):
         tgtK = tgt.repeat_interleave(K, 0)
         segK = seglen.repeat_interleave(K, 0)
         if disc:  # 한 번 읽어 두 라벨의 log p를 같이 낸다
-            ids, attn, _ = assemble(tokK, tgtK, segK, None, vocab, gen, disc=True)
-            with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+            ids, attn, _ = assemble(tokK, tgtK, segK, None, vocab, gen, disc=True, fixed=fixed)
+            with _autocast(dev):
                 out[s:s + n] = model.forward_disc(ids, attn).view(n, K, 2)
             continue
         g_state = gen.get_state()
@@ -387,13 +435,13 @@ def score(model, data, rows, K, p, seed, per_col=False, partial=None):
             gen.set_state(g_state)
             labs = torch.full((n * K,), lab, device=dev)
             if per_col:
-                ids, attn, tg, col = assemble(tokK, tgtK, segK, labs, vocab, gen, with_col=True)
-                with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+                ids, attn, tg, col = assemble(tokK, tgtK, segK, labs, vocab, gen, with_col=True, fixed=fixed)
+                with _autocast(dev):
                     ll, _, per = model(ids, attn, tg, col, C)
                 resc.append(per.view(n, K, C))
             else:
-                ids, attn, tg = assemble(tokK, tgtK, segK, labs, vocab, gen)
-                with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+                ids, attn, tg = assemble(tokK, tgtK, segK, labs, vocab, gen, fixed=fixed)
+                with _autocast(dev):
                     ll, _ = model(ids, attn, tg)
             res.append(ll.view(n, K))
         out[s:s + n] = torch.stack(res, -1)
@@ -439,11 +487,20 @@ def main(config_path, bench=False):
     torch.manual_seed(p["seed"])
     dev = _dev()
     if dev.type == "cuda":  # 캐시 할당기가 VRAM을 다 잡지 않게 해 드라이버·cuBLAS 내부 할당 몫을 남긴다
-        torch.cuda.set_per_process_memory_fraction(p.get("vram_fraction", 0.85))
+        torch.cuda.set_per_process_memory_fraction(float(os.environ.get("LM_VRAM_FRACTION", p.get("vram_fraction", 0.85))))
+    amp = _set_amp(dev, p.get("amp", "auto"))
+    log(f"장치 {torch.cuda.get_device_name(dev) if dev.type == 'cuda' else 'cpu'} · autocast {amp}"
+        f"{' + loss scaling' if _AMP['scale'] else ''}")
     base_dir = PRETRAINED / p["base"]
     tk = AutoTokenizer.from_pretrained(base_dir)
-    cols, tr, y, fold, te, og, y_og = load_frames()
     disc = p.get("mode", "gen") == "disc"
+    from transformers import AutoConfig
+
+    if not disc and AutoConfig.from_pretrained(base_dir).model_type != "gpt2":
+        raise SystemExit(f"생성형(mode: gen)은 왼쪽→오른쪽 GPT-2 계열만 쓸 수 있다: {p['base']}")
+    if p.get("col_order", "random") == "fixed" and max(p["orders_valid"], p["orders_test"]) > 1:
+        raise SystemExit("col_order: fixed면 순서가 모두 같으므로 orders_valid·orders_test는 1이다")
+    cols, tr, y, fold, te, og, y_og = load_frames()
     vocab = Vocab(tk, cols, [tr, te, og], p.get("value_tokens", "bpe"))
     _VOCAB["v"] = vocab
     log(f"어휘: 값 토큰 {len(vocab.out_ids) - 1}개 + END, 값 최대 {vocab.max_len}토큰, 열 {len(cols)}개")
@@ -517,7 +574,7 @@ def main(config_path, bench=False):
         prior = 0.0 if disc else math.log(y[fit].mean() / (1 - y[fit].mean()))
         rs = np.random.default_rng(1000 + k)
         cv = np.sort(rs.choice(val, min(20000, len(val)), replace=False))
-        cf = np.sort(rs.choice(fit, 20000, replace=False))
+        cf = np.sort(rs.choice(fit, min(20000, len(fit)), replace=False))
         hist = {"valid_auc": [], "valid_logloss": [], "train_auc": [], "train_logloss": []}
 
         def on_epoch(ep, _loss):
@@ -550,6 +607,8 @@ def main(config_path, bench=False):
             np.save(exp_dir / f"lpcol_test_f{k}.npy", lc_t)
         np.save(fv, lp_v)
         np.save(ft, lp_t)
+        if not p.get("keep_ckpt", True):  # 점수가 저장됐으니 이 fold는 다시 돌지 않는다
+            fold_ck.unlink(missing_ok=True)
         z = logodds(lp_v, prior)
         fold_minutes[str(k)] = (time.time() - t0) / 60
         saved_curves[str(k)] = hist
@@ -559,6 +618,8 @@ def main(config_path, bench=False):
 
     if not all((exp_dir / f"lp_valid_f{k}.npy").exists() for k in range(K)):
         return
+    if not p.get("keep_ckpt", True):
+        rep_path.unlink(missing_ok=True)
     # 모든 fold가 끝나면 OOF·test를 모은다
     oof = np.zeros(n_tr)
     test = np.zeros(n_te)

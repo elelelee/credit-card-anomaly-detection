@@ -1,0 +1,27 @@
+# 406(판별형 distilgpt2)에서 모델만 바꾼다: 왼쪽→오른쪽으로만 읽는 GPT-2 → 양쪽을 다 읽는 RoBERTa (사용자 요청 2026-11-28,
+# "우리에게 없는 종류" — 앞에서 찾은 축 중 '모델: BERT 계열'). distilroberta-base는 distilgpt2와 크기가 같고(6층, 768차원, 82M)
+# 토크나이저도 같은 byte-level BPE라 값 토큰 자르기가 406과 같다. 그래서 이 실험의 차이는 읽는 방향 하나다.
+# 양방향 모델은 뒤의 토큰을 보므로 생성형 가능도는 낼 수 없고 판별형만 된다. 그 밖의 설정(epoch·학습률·순서 수)은 406과 같다.
+# test는 fold 모델 5개의 평균이다(406과 같은 이유, 전체 train refit은 스택에 남을 때). Colab에서 돈다
+exp_id: 408-lm-disc-distilroberta
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+data: train
+seeds: [42]
+model:
+  type: lm
+  params:
+    base: distilroberta-base
+    mode: disc
+    value_tokens: bpe
+    replica_epochs: 3
+    epochs: 3
+    lr: 5.0e-5
+    batch_size: 64
+    warmup: 0.02
+    weight_decay: 0.0
+    grad_clip: 1.0
+    orders_valid: 4
+    orders_test: 2
+    score_batch: 1024
+    keep_ckpt: false
