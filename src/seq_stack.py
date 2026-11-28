@@ -75,11 +75,15 @@ def run_blend(tdir, only=None, parts=None):
         procs.append((log, fh, subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=ROOT)))
     bad = []
     for log, fh, pr in procs:
-        if pr.wait() != 0:
-            bad.append(log)
+        if pr.wait() != 0:  # 여러 개를 같이 돌리다 메모리가 모자라 죽는 경우가 있다 — 끝난 메타는 남아 있으므로 한 번 더 돌린다
+            fh.write(f"\n--- exit {pr.returncode}, 60초 뒤 다시 돌린다\n")
+            fh.flush()
+            time.sleep(60)
+            if subprocess.run(pr.args, stdout=fh, stderr=subprocess.STDOUT, cwd=ROOT).returncode != 0:
+                bad.append(log)
         fh.close()
     if bad:
-        raise SystemExit(f"{tdir.name}: blend.py가 실패했다. {[str(tdir / b) for b in bad]}를 본다")
+        raise SystemExit(f"{tdir.name}: blend.py가 두 번 실패했다. {[str(tdir / b) for b in bad]}를 본다")
 
 
 def write_cfg(tdir, cfg):
