@@ -18,8 +18,13 @@ config 키:
                      나누고, 멤버 logit 입력의 로지스틱 회귀(규제 거의 없음, IRLS)를 안쪽 fold에 맞춰 모은 안쪽 OOF AUC가 가장
                      오르는 멤버를 한 걸음에 하나씩 넣는다. 가장 큰 오름이 eps(기본 1e-5) 아래면 멈추고, 많아야 N걸음이다.
                      메타의 다른 입력(자릿수 원-핫·TE)은 그것만으로 맞춘 안쪽 OOF logit 한 열로 줄여 모든 fit에 넣는다(근사)
+    mseq:<N>[:<eps>] — 지금 풀에서 시작해 하나씩 넣어 보기(사용자 제안 2026-11-28). config `start`의 멤버를 넣은 채로 시작해,
+                     나머지 후보를 config에 적힌 순서대로 하나씩 넣어 본다. mfwd와 같은 안쪽 OOF AUC가 eps(기본 1e-5) 이상
+                     오르면 그 자리에서 남기고, 아니면 넘어간다. 한 바퀴에서 하나라도 남았으면 넘어간 후보를 다시 돈다
+                     (풀이 바뀌면 몫도 바뀐다). 더한 수가 N이 되거나 한 바퀴 동안 아무것도 안 남으면 멈춘다. 빼지는 않는다
   남긴 멤버로 메타를 학습 행에 맞춰 fold k를 예측한다. 모든 fold의 예측을 모은 것이 대표 점수(nested OOF AUC)다.
   같은 규칙을 전체 행에 적용한 목록(`full_selected`)도 남긴다 — 줄인 멤버로 스택 전체를 다시 쌓을 때 쓴다
+- start: mseq가 처음부터 넣고 시작하는 멤버 목록 (후보 안에 있어야 한다)
 - n_sample: clus의 상관 표본 행 수 (기본 100000)
 산출물: exp/<exp_id>/probe.jsonl (run마다 한 줄: OOF AUC, fold별 AUC·logloss, 기준 대비, fold별 남긴 멤버 수,
   멤버별 남은 fold 수, 전체 행 선택), metrics.json
@@ -64,8 +69,11 @@ def irls(X, y, w0=None, ridge=1e-4, iters=30):
     return w
 
 
-def meta_forward(rows, Z, y, extra, te_tr, names, rng, max_steps, eps):
-    """메타에 직접 넣어 가며 앞으로 고른다 (mfwd). 고른 순서와 걸음별 안쪽 OOF AUC를 함께 돌려준다."""
+def meta_forward(rows, Z, y, extra, te_tr, names, rng, max_steps, eps, start=(), first=False):
+    """메타에 직접 넣어 가며 앞으로 고른다 (mfwd). 고른 순서와 걸음별 안쪽 OOF AUC를 함께 돌려준다.
+
+    first=True(mseq)면 start를 넣고 시작해, 후보를 순서대로 넣어 보다가 eps 이상 오르는 첫 후보를 바로 남긴다.
+    """
     from sklearn.linear_model import LogisticRegression
 
     yr = y[rows]
@@ -94,9 +102,23 @@ def meta_forward(rows, Z, y, extra, te_tr, names, rng, max_steps, eps):
             ws.append(w)
         return fast_auc(ys, pred), ws
 
-    cur_auc, cur_w = score(B, [None] * 3)
-    chosen, trace, X = [], [round(float(cur_auc), 6)], B
-    for _ in range(max_steps):
+    chosen = list(start)
+    X = np.column_stack([B] + [Zs[:, i] for i in chosen]) if chosen else B
+    cur_auc, cur_w = score(X, [None] * 3)
+    trace = [round(float(cur_auc), 6)]
+    added = first
+    while added and len(chosen) - len(start) < max_steps:  # mseq: 넘어간 후보는 다음 바퀴에 다시 본다
+        added = False
+        for i in range(len(names)):
+            if i in chosen or len(chosen) - len(start) >= max_steps:
+                continue
+            a, ws = score(np.column_stack([X, Zs[:, i]]), [np.r_[w, 0.0] for w in cur_w])
+            if a - cur_auc >= eps:
+                cur_auc, cur_w, added = a, ws, True
+                chosen.append(i)
+                X = np.column_stack([X, Zs[:, i]])
+                trace.append(round(float(cur_auc), 6))
+    for _ in range(0 if first else max_steps):
         best = None
         for i in range(len(names)):
             if i in chosen:
@@ -113,7 +135,7 @@ def meta_forward(rows, Z, y, extra, te_tr, names, rng, max_steps, eps):
     return chosen, trace
 
 
-def select(rule, rows, O, Z, y, extra, te_tr, names, rng, n_sample, l1):
+def select(rule, rows, O, Z, y, extra, te_tr, names, rng, n_sample, l1, start=()):
     """rows(학습 행)만 보고 남길 멤버 번호(정렬된 배열)를 고른다."""
     kind, _, arg = rule.partition(":")
     yr = y[rows]
@@ -164,6 +186,12 @@ def select(rule, rows, O, Z, y, extra, te_tr, names, rng, n_sample, l1):
         chosen, trace = meta_forward(rows, Z, y, extra, te_tr, names, rng, int(a[0]), float(a[1]) if len(a) > 1 else 1e-5)
         print(f"  mfwd 순서: {[names[i] for i in chosen]} · 안쪽 AUC {trace}", flush=True)
         return np.sort(chosen)
+    if kind == "mseq":
+        a = arg.split(":")
+        chosen, trace = meta_forward(rows, Z, y, extra, te_tr, names, rng, int(a[0]), float(a[1]) if len(a) > 1 else 1e-5,
+                                     start=start, first=True)
+        print(f"  mseq 더한 순서: {[names[i] for i in chosen[len(start):]]} · 안쪽 AUC {trace}", flush=True)
+        return np.sort(chosen)
     raise ValueError(f"알 수 없는 규칙: {rule}")
 
 
@@ -178,6 +206,7 @@ def main(config_path):
     drop = set(cfg.get("base_drop") or [])
     names = [m for m in bcfg["members"] if m not in drop] + list(cfg.get("base_add") or [])
     assert len(set(names)) == len(names), "후보 멤버가 겹친다"
+    start = [names.index(m) for m in cfg.get("start") or []]
     y, fold = load_target()
     K = int(fold.max()) + 1
     O = np.stack([np.load(ROOT / "exp" / m / "oof.npy").astype(np.float64) for m in names])
@@ -212,7 +241,7 @@ def main(config_path):
             te_tr, te_va = te.fold(k) if te is not None else (None, None)
             if (rule, k) not in selcache:
                 selcache[rule, k] = select(rule, tr, O, Zcache["logit"], y, extra, te_tr, names,
-                                           np.random.default_rng(k), n_sample, l1)
+                                           np.random.default_rng(k), n_sample, l1, start)
             S = selcache[rule, k]
             kept_by_fold.append(S)
             parts_tr, parts_va = [Z[np.ix_(tr, S)]], [Z[np.ix_(va, S)]]
@@ -231,7 +260,7 @@ def main(config_path):
         te_all = te.full()[0] if te is not None else None
         if (rule, "full") not in selcache:
             selcache[rule, "full"] = select(rule, allrows, O, Zcache["logit"], y, extra, te_all, names,
-                                            np.random.default_rng(99), n_sample, l1)
+                                            np.random.default_rng(99), n_sample, l1, start)
         full = selcache[rule, "full"]
         auc = competition_metric(y, oof)
         fa = [competition_metric(y[fold == k], oof[fold == k]) for k in range(K)]
