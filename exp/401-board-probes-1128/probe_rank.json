@@ -1,0 +1,115 @@
+{
+  "exp_id": "401-board-probes-1128",
+  "base": "395",
+  "n_equations": 98,
+  "eta": 0.75,
+  "forecast_now": 14.7,
+  "n_candidates": 379,
+  "top": [
+    {
+      "name": "318-member-fullfit/179-xgb-fe-seedavg",
+      "pred": -918.7,
+      "sd": 19.0,
+      "noise_sd": 1.9,
+      "gain": 4.17
+    },
+    {
+      "name": "209-public-wide/alex-xgboost-deep",
+      "pred": -966.6,
+      "sd": 27.8,
+      "noise_sd": 2.0,
+      "gain": 4.15
+    },
+    {
+      "name": "318-member-fullfit/165-nested-es__050-xgb-fe-deep",
+      "pred": -999.3,
+      "sd": 45.5,
+      "noise_sd": 2.0,
+      "gain": 4.15
+    },
+    {
+      "name": "209-public-wide/gpjbank-lgb-raw-l4-cnt",
+      "pred": -1114.9,
+      "sd": 32.1,
+      "noise_sd": 2.0,
+      "gain": 4.13
+    },
+    {
+      "name": "209-public-wide/sk-lgbm-exp015",
+      "pred": -1169.7,
+      "sd": 48.1,
+      "noise_sd": 2.0,
+      "gain": 4.13
+    },
+    {
+      "name": "209-public-wide/sk-lgbm-exp016-colsample-0-3",
+      "pred": -1169.7,
+      "sd": 48.1,
+      "noise_sd": 2.0,
+      "gain": 4.13
+    },
+    {
+      "name": "318-member-fullfit/165-nested-es__001-lgbm-base",
+      "pred": -1226.1,
+      "sd": 37.2,
+      "noise_sd": 2.1,
+      "gain": 4.13
+    },
+    {
+      "name": "209-public-wide/alex-lightgbm-4-leaves",
+      "pred": -913.3,
+      "sd": 23.3,
+      "noise_sd": 1.9,
+      "gain": 4.12
+    },
+    {
+      "name": "318-member-fullfit/165-nested-es__048-xgb-fe-note",
+      "pred": -1142.7,
+      "sd": 50.1,
+      "noise_sd": 2.0,
+      "gain": 4.12
+    },
+    {
+      "name": "318-member-fullfit/181-xrfm-fe",
+      "pred": -1849.6,
+      "sd": 157.0,
+      "noise_sd": 2.3,
+      "gain": 4.12
+    },
+    {
+      "name": "209-public-wide/alex-xgboost",
+      "pred": -967.1,
+      "sd": 30.2,
+      "noise_sd": 2.0,
+      "gain": 4.11
+    },
+    {
+      "name": "209-public-wide/golem-b",
+      "pred": -1286.2,
+      "sd": 65.2,
+      "noise_sd": 2.1,
+      "gain": 4.11
+    },
+    {
+      "name": "209-public-wide/sk-lgb-exp018",
+      "pred": -1174.9,
+      "sd": 47.1,
+      "noise_sd": 2.0,
+      "gain": 4.11
+    },
+    {
+      "name": "209-public-wide/sk-lgb-exp019",
+      "pred": -1186.3,
+      "sd": 53.0,
+      "noise_sd": 2.1,
+      "gain": 4.11
+    },
+    {
+      "name": "318-member-fullfit/198-numparts-members__092-xgb-te-glmm",
+      "pred": -858.7,
+      "sd": 32.9,
+      "noise_sd": 1.9,
+      "gain": 4.11
+    }
+  ]
+}

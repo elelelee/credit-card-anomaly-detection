@@ -84,6 +84,29 @@ def reorder(ub, mu, shift, eta, zone):
     return rank_frac(s)
 
 
+def col_blocks(d, size=20000):
+    """float32 행렬 d를 열 묶음마다 float64로 꺼낸다."""
+    for c0 in range(0, d.shape[1], size):
+        c1 = min(c0 + size, d.shape[1])
+        yield c0, c1, d[:, c0:c1].astype(np.float64)
+
+
+def t_dot(d, w):
+    """d.T @ w (행 가중치 w로 섞은 길이 N 벡터)."""
+    out = np.empty(d.shape[1])
+    for c0, c1, blk in col_blocks(d):
+        out[c0:c1] = blk.T @ w
+    return out
+
+
+def r_dot(d, x):
+    """d @ x (길이 N 벡터 x와 각 행의 내적)."""
+    out = np.zeros(d.shape[0])
+    for c0, c1, blk in col_blocks(d):
+        out += blk @ x[c0:c1]
+    return out
+
+
 def fit(cfg):
     """방정식을 풀어 걸음과 후보 평가에 쓰는 것들을 돌려준다."""
     pi, sig0 = cfg.get("public_frac", 0.2), float(cfg.get("sig0", 1e-5))
@@ -98,7 +121,6 @@ def fit(cfg):
 
     scored = list(cfg["scored"]) + list(cfg.get("probes") or [])
     ub, yb = load_pred(cfg["base"], test_ids), float(cfg["base"]["public"])
-    us = np.vstack([load_pred(s, test_ids) for s in scored])
     dy = np.array([float(s["public"]) for s in scored]) - yb
     p = rate(ub)
     p[zone] = 0.0
@@ -106,16 +128,20 @@ def fit(cfg):
     v = mu * (1 - mu)
     n_pos = mu.sum()
     k = n_pub / (n_pos * (n_pub - n_pos))
-    d = k * (us - ub)
-    del us
-    prior = d @ mu
-    noise = sig0 ** 2 + (k * (np.abs(d) @ mu)) * (1 - pi) / n_pub  # |d| = k|ΔU|이므로 k를 한 번만 더 곱한다
-    g = (d * v) @ d.T
+    d = np.empty((len(scored), len(ub)), np.float32)  # float32로 들고 계산은 열 묶음마다 float64로 한다(RAM)
+    for i, s in enumerate(scored):
+        d[i] = k * (load_pred(s, test_ids) - ub)
+    prior, absmu, g = np.zeros(len(scored)), np.zeros(len(scored)), np.zeros((len(scored), len(scored)))
+    for c0, c1, blk in col_blocks(d):
+        prior += blk @ mu[c0:c1]
+        absmu += np.abs(blk) @ mu[c0:c1]
+        g += (blk * v[c0:c1]) @ blk.T
+    noise = sig0 ** 2 + (k * absmu) * (1 - pi) / n_pub  # |d| = k|ΔU|이므로 k를 한 번만 더 곱한다
     a_inv = np.linalg.inv(g + np.diag(noise))
     alpha = a_inv @ (dy - prior)
     return dict(test_ids=test_ids, zone=zone, ub=ub, yb=yb, names=[s["name"] for s in scored], dy=dy, p=p, mu=mu, v=v, k=k,
                 n_pos=n_pos, n_pub=n_pub, pi=pi, sig0=sig0, d=d, prior=prior, noise=noise, g=g, a_inv=a_inv, alpha=alpha,
-                shift=v * (d.T @ alpha), damp=float(cfg.get("damp", 0.002)), clip_q=float(cfg.get("clip_q", 0.999)))
+                shift=v * t_dot(d, alpha), damp=float(cfg.get("damp", 0.002)), clip_q=float(cfg.get("clip_q", 0.999)))
 
 
 def step(m, shift, eta):
@@ -142,11 +168,11 @@ def probe(cfg, exp_dir, m):
             continue
         u = rank_frac(np.load(q / "pred.npy").astype(np.float64))
         dc = m["k"] * (u - m["ub"])
-        gcs = (dc * m["v"]) @ m["d"].T
+        gcs = r_dot(m["d"], dc * m["v"])
         w = m["a_inv"] @ gcs
         kcc = float(dc @ (m["v"] * dc) - gcs @ w)
         nc = m["sig0"] ** 2 + (m["k"] * (np.abs(dc) @ m["mu"])) * (1 - m["pi"]) / m["n_pub"]
-        gc = m["v"] * (dc - m["d"].T @ w)
+        gc = m["v"] * (dc - t_dot(m["d"], w))
         sd = np.sqrt(max(kcc, 0.0) + nc)
         fc = [step(m, m["shift"] + z * gc / sd, eta)[1] for z in (-1.0, 1.0)]
         rows.append(dict(name=name, pred=round(PT * float(dc @ m["mu"] + gcs @ m["alpha"]), 1), sd=round(PT * sd, 1),
