@@ -1,0 +1,46 @@
+{
+  "exp_id": "404-blend-403-yash-wide",
+  "oof_auc": null,
+  "note": "test 쪽 고정 가중 결합. OOF 없는 멤버가 있어 OOF AUC를 낼 수 없다",
+  "members": [
+    {
+      "name": "403",
+      "exp": "403-zone-risk-400t008",
+      "weight": 0.1
+    },
+    {
+      "name": "yash-wide-x2",
+      "file": "data/raw/public/kernel__yashteotia__s6e11-beginner-expert-lb-0-95306/submission_wide_x2.csv",
+      "weight": 0.9,
+      "oof_proxy": "324-public-stacks/gpj-wide-lm-stack"
+    }
+  ],
+  "test_zone": {
+    "rows": 5467,
+    "cuts": [
+      13.1
+    ]
+  },
+  "test_spearman": {
+    "403": 0.99551,
+    "yash-wide-x2": 0.99746
+  },
+  "proxy_oof": {
+    "sources": [
+      "403-zone-risk-400t008",
+      "324-public-stacks/gpj-wide-lm-stack"
+    ],
+    "auc": 0.9526,
+    "fold_auc": [
+      0.95178,
+      0.95261,
+      0.95742,
+      0.95275,
+      0.94846
+    ],
+    "member_auc": [
+      0.95204,
+      0.95257
+    ]
+  }
+}

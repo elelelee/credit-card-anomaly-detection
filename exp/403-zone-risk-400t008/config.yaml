@@ -1,0 +1,9 @@
+# 400(하나씩 넣어 보기)의 여덟 번째 시도에서 남은 스택(386 + MLP × 값 범주를 메타 7개에)에 346과 같은 사기 0건 구간 후처리.
+# 372와 같은 결합(404)에 넣을 우리 스택이다. 400은 아직 도는 중이라 이 스택은 중간 판이다
+exp_id: 403-zone-risk-400t008
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+base: 400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat
+zones:
+- col: merchant_risk_score
+  side: low

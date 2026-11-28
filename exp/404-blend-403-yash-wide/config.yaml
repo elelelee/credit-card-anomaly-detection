@@ -1,0 +1,16 @@
+# 372와 같은 결합에서 우리 스택을 346 → 403(400의 중간 스택 + 구간 후처리)으로 바꾸고, 우리 몫을 다시 찾아 0.2 → 0.1로 (사용자 요청 2026-11-28: "저거를 제출해봐").
+# 우리 몫은 대리 OOF(Yash 파일 대신 goodpjw2008 wide LM stack)의 전체 행 최고값이다: 0 → 0.952592 · 0.05 → 0.952596 · 0.1 → 0.952596 · 0.2 → 0.952587.
+# 372와 스택·가중치가 함께 바뀐다. 공개 파일·결합 방식(순위 logit 가중 평균)·구간 후처리는 372와 같다
+exp_id: 404-blend-403-yash-wide
+pipeline: 01-gbdt
+members:
+- name: '403'
+  exp: 403-zone-risk-400t008
+  weight: 0.1
+- name: yash-wide-x2
+  file: data/raw/public/kernel__yashteotia__s6e11-beginner-expert-lb-0-95306/submission_wide_x2.csv
+  weight: 0.9
+  oof_proxy: 324-public-stacks/gpj-wide-lm-stack
+zones:
+- col: merchant_risk_score
+  side: low
