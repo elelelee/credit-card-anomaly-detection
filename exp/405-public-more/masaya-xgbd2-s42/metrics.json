@@ -1,0 +1,39 @@
+{
+  "exp_id": "405-public-more/masaya-xgbd2-s42",
+  "source": "masayakawamata__s6e11-saved-study-records/distillation/out/final/baseline_s42/oof.npy · distillation/out/final/baseline_s42/test.npy",
+  "license": "MIT (Masaya Kawamata, saved study records)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.035,
+      "q10": 0.004,
+      "q50": -0.001,
+      "q90": -0.028,
+      "q99": 0.002
+    },
+    "ks": 0.0047
+  },
+  "sha256": {
+    "distillation/out/final/baseline_s42/oof.npy": "1ec41f900eeaf1f3b7dd72dec2a1fff9fb5884971f138d60d79ee7f1803e8228",
+    "distillation/out/final/baseline_s42/test.npy": "ee931a9c85a6d8d874b8a4639dbfba74dedd08df2b06266db97564a7e8cedc82"
+  },
+  "conversion": {
+    "oof": "logodds",
+    "test": "logodds"
+  },
+  "oof_auc": 0.94958,
+  "fold_auc": [
+    0.94883,
+    0.95047,
+    0.95414,
+    0.95008,
+    0.94463
+  ],
+  "fold_std": 0.00306,
+  "oof_auc_raw": 0.949575,
+  "oof_auc_clipped": 0.949575,
+  "rows_below_clip": {
+    "oof": 89,
+    "test": 23
+  }
+}

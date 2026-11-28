@@ -1,0 +1,39 @@
+{
+  "exp_id": "405-public-more/dim-m025-fm-hires-v1",
+  "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m025_fm_hires_v1.npy · test_m025_fm_hires_v1.npy",
+  "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.083,
+      "q10": 0.039,
+      "q50": 0.021,
+      "q90": -0.008,
+      "q99": 0.003
+    },
+    "ks": 0.0046
+  },
+  "sha256": {
+    "oof_m025_fm_hires_v1.npy": "24d27a56f3ee654167ad2c8de24a7b34a4467e400567fb5f4743290f9e1dc672",
+    "test_m025_fm_hires_v1.npy": "6285d5fdea6de3e9f87754b45f78e0ca439a47f4fdbe3f44c5c74c958a78cc54"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94643,
+  "fold_auc": [
+    0.94522,
+    0.94828,
+    0.95175,
+    0.94645,
+    0.94241
+  ],
+  "fold_std": 0.00312,
+  "oof_auc_raw": 0.946433,
+  "oof_auc_clipped": 0.946433,
+  "rows_below_clip": {
+    "oof": 1,
+    "test": 0
+  }
+}

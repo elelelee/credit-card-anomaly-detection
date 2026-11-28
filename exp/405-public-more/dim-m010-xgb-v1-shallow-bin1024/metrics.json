@@ -1,0 +1,39 @@
+{
+  "exp_id": "405-public-more/dim-m010-xgb-v1-shallow-bin1024",
+  "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m010_xgb_v1_shallow_bin1024.npy · test_m010_xgb_v1_shallow_bin1024.npy",
+  "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": 0.062,
+      "q10": 0.02,
+      "q50": 0.008,
+      "q90": -0.013,
+      "q99": 0.017
+    },
+    "ks": 0.0035
+  },
+  "sha256": {
+    "oof_m010_xgb_v1_shallow_bin1024.npy": "ac475ff261ef6a6e0716ee7a9356dbd079913056c34e3c1d4aef6549054184f5",
+    "test_m010_xgb_v1_shallow_bin1024.npy": "48cae8146773ced23405330ed1a1791941dded9d592f26ece293d27a36b61ef9"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.94672,
+  "fold_auc": [
+    0.94558,
+    0.94893,
+    0.95189,
+    0.94605,
+    0.94145
+  ],
+  "fold_std": 0.0035,
+  "oof_auc_raw": 0.946715,
+  "oof_auc_clipped": 0.946715,
+  "rows_below_clip": {
+    "oof": 0,
+    "test": 0
+  }
+}

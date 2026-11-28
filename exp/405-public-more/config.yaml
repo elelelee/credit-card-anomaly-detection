@@ -1,0 +1,140 @@
+# 공개 예측 묶음을 더 가져온다 (사용자 요청 2026-11-28: "다른 사람들의 공개 GPT-2를 찾고 다른 계열이 있으면 가져와서 돌려봐"). src/import_public.py, 재학습 없음.
+# 찾아본 결과 새 GPT-2·언어 모델 예측은 없었다 — 가장 넓은 공개 스택(sameershaikh27 wide pooled stack)의 입력 14곳 중 우리에게 없는 것은 스택 출력 하나뿐이고,
+# 센 LM 예측은 이미 가진 넷(196-public-lm)이 전부다. dosomethingbetter의 GPT-2 묶음 둘은 가중치만 있고 예측이 없다.
+# 가져온 다른 계열: masayakawamata 연구 기록의 깊이 2 XGBoost 둘(기준·증류, 같은 fold — fold_ids.npy가 우리 folds.csv와 같다, 학습 fold 안 90%로 멈춤),
+#   dimitriostsiakoulias 16개(인수분해 기계 FM·잘게 나눈 GLM·TabM·RealMLP·얕은 트리. fold 파일은 없지만 16개 모두 fold별 AUC가 저자 표와 4e-7 안에서 같다).
+# 주의: dimitrios의 트리는 노트북 코드에서 채점 fold로 early stopping을 한다(lgb.early_stopping, valid_sets=[dval]). 209에서는 이런 멤버를 뺐다 — CV를 부풀리는 멤버라
+#   이 16개가 스택에 남으면 그 OOF는 유리한 쪽으로 치우친다. 신경망·FM의 멈춤 방식은 노트북에 없어 확인하지 못했다.
+# 가져오지 않은 것: xiffly 11개(fold 분할이 다르다 — random_state 20261126·20-fold 멤버), nina2025(제출 파일뿐, OOF 없음)
+exp_id: 405-public-more
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+sources:
+- name: masaya-xgbd2-s42
+  dir: masayakawamata__s6e11-saved-study-records
+  oof: distillation/out/final/baseline_s42/oof.npy
+  test: distillation/out/final/baseline_s42/test.npy
+  oof_kind: logodds
+  test_kind: logodds
+  fold_check: distillation/out/fold_ids.npy
+  license: MIT (Masaya Kawamata, saved study records)
+- name: masaya-xgbd2-distill
+  dir: masayakawamata__s6e11-saved-study-records
+  oof: distillation/out/final/blend_distill_m050/oof.npy
+  test: distillation/out/final/blend_distill_m050/test.npy
+  oof_kind: logodds
+  test_kind: logodds
+  fold_check: distillation/out/fold_ids.npy
+  license: MIT (Masaya Kawamata, saved study records)
+- name: dim-m025-fm-hires-v1
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m025_fm_hires_v1.npy
+  test: test_m025_fm_hires_v1.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m059-glm-hires-mste-j1
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m059_glm_hires_mste_j1.npy
+  test: test_m059_glm_hires_mste_j1.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m052-realmlp-mste-k3
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m052_realmlp_mste_k3.npy
+  test: test_m052_realmlp_mste_k3.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m053-tabm-official-mste-k3
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m053_tabm_official_mste_k3.npy
+  test: test_m053_tabm_official_mste_k3.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m055-realmlp-s6e8-mste-k3
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m055_realmlp_s6e8_mste_k3.npy
+  test: test_m055_realmlp_s6e8_mste_k3.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m058-tabm-official-j1-k3
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m058_tabm_official_j1_k3.npy
+  test: test_m058_tabm_official_j1_k3.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m010-xgb-v1-shallow-bin1024
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m010_xgb_v1_shallow_bin1024.npy
+  test: test_m010_xgb_v1_shallow_bin1024.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m016-lgbm-v1z-d2-bin1024
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m016_lgbm_v1z_d2_bin1024.npy
+  test: test_m016_lgbm_v1z_d2_bin1024.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m028-xgb-raw-d2-bin1024-mcw5
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m028_xgb_raw_d2_bin1024_mcw5.npy
+  test: test_m028_xgb_raw_d2_bin1024_mcw5.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m030-lgbm-v1-d2-mste
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m030_lgbm_v1_d2_mste.npy
+  test: test_m030_lgbm_v1_d2_mste.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m031-xgb-v1z-d2-mste
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m031_xgb_v1z_d2_mste.npy
+  test: test_m031_xgb_v1z_d2_mste.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m047-lgbm-mste-plus-k3-bag3
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m047_lgbm_mste_plus_k3_bag3.npy
+  test: test_m047_lgbm_mste_plus_k3_bag3.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m049-lgbm-mste-plus-k3-kmap-bag3
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m049_lgbm_mste_plus_k3_kmap_bag3.npy
+  test: test_m049_lgbm_mste_plus_k3_kmap_bag3.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m050-xgb-d1-mste-k3
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m050_xgb_d1_mste_k3.npy
+  test: test_m050_xgb_d1_mste_k3.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m056-lgbm-mste-k3-j1-bag3
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m056_lgbm_mste_k3_j1_bag3.npy
+  test: test_m056_lgbm_mste_k3_j1_bag3.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)
+- name: dim-m060-lgbm-raw-d2-balint-cat
+  dir: dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions
+  oof: oof_m060_lgbm_raw_d2_balint_cat.npy
+  test: test_m060_lgbm_raw_d2_balint_cat.npy
+  oof_kind: prob
+  test_kind: prob
+  license: Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)

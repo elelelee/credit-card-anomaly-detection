@@ -1,0 +1,707 @@
+{
+  "exp_id": "405-public-more",
+  "members": [
+    {
+      "exp_id": "405-public-more/masaya-xgbd2-s42",
+      "source": "masayakawamata__s6e11-saved-study-records/distillation/out/final/baseline_s42/oof.npy · distillation/out/final/baseline_s42/test.npy",
+      "license": "MIT (Masaya Kawamata, saved study records)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.035,
+          "q10": 0.004,
+          "q50": -0.001,
+          "q90": -0.028,
+          "q99": 0.002
+        },
+        "ks": 0.0047
+      },
+      "sha256": {
+        "distillation/out/final/baseline_s42/oof.npy": "1ec41f900eeaf1f3b7dd72dec2a1fff9fb5884971f138d60d79ee7f1803e8228",
+        "distillation/out/final/baseline_s42/test.npy": "ee931a9c85a6d8d874b8a4639dbfba74dedd08df2b06266db97564a7e8cedc82"
+      },
+      "conversion": {
+        "oof": "logodds",
+        "test": "logodds"
+      },
+      "oof_auc": 0.94958,
+      "fold_auc": [
+        0.94883,
+        0.95047,
+        0.95414,
+        0.95008,
+        0.94463
+      ],
+      "fold_std": 0.00306,
+      "oof_auc_raw": 0.949575,
+      "oof_auc_clipped": 0.949575,
+      "rows_below_clip": {
+        "oof": 89,
+        "test": 23
+      }
+    },
+    {
+      "exp_id": "405-public-more/masaya-xgbd2-distill",
+      "source": "masayakawamata__s6e11-saved-study-records/distillation/out/final/blend_distill_m050/oof.npy · distillation/out/final/blend_distill_m050/test.npy",
+      "license": "MIT (Masaya Kawamata, saved study records)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.013,
+          "q10": -0.0,
+          "q50": 0.002,
+          "q90": -0.021,
+          "q99": 0.009
+        },
+        "ks": 0.0037
+      },
+      "sha256": {
+        "distillation/out/final/blend_distill_m050/oof.npy": "a986867dedf3f25334fb5ac2985eb326b1bf14bba666edd175469fdcffc43a0e",
+        "distillation/out/final/blend_distill_m050/test.npy": "70e7ac22274fd8b5e89f76724ae02900621d567224b7664de69ef5e1f8afa722"
+      },
+      "conversion": {
+        "oof": "logodds",
+        "test": "logodds"
+      },
+      "oof_auc": 0.94986,
+      "fold_auc": [
+        0.94909,
+        0.95091,
+        0.95432,
+        0.95025,
+        0.94493
+      ],
+      "fold_std": 0.00304,
+      "oof_auc_raw": 0.949864,
+      "oof_auc_clipped": 0.949864,
+      "rows_below_clip": {
+        "oof": 18,
+        "test": 4
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m025-fm-hires-v1",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m025_fm_hires_v1.npy · test_m025_fm_hires_v1.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.083,
+          "q10": 0.039,
+          "q50": 0.021,
+          "q90": -0.008,
+          "q99": 0.003
+        },
+        "ks": 0.0046
+      },
+      "sha256": {
+        "oof_m025_fm_hires_v1.npy": "24d27a56f3ee654167ad2c8de24a7b34a4467e400567fb5f4743290f9e1dc672",
+        "test_m025_fm_hires_v1.npy": "6285d5fdea6de3e9f87754b45f78e0ca439a47f4fdbe3f44c5c74c958a78cc54"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94643,
+      "fold_auc": [
+        0.94522,
+        0.94828,
+        0.95175,
+        0.94645,
+        0.94241
+      ],
+      "fold_std": 0.00312,
+      "oof_auc_raw": 0.946433,
+      "oof_auc_clipped": 0.946433,
+      "rows_below_clip": {
+        "oof": 1,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m059-glm-hires-mste-j1",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m059_glm_hires_mste_j1.npy · test_m059_glm_hires_mste_j1.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.147,
+          "q10": 0.111,
+          "q50": 0.056,
+          "q90": -0.006,
+          "q99": -0.011
+        },
+        "ks": 0.0131
+      },
+      "sha256": {
+        "oof_m059_glm_hires_mste_j1.npy": "de8fedd5d090d3d86e677e022e1a89e3058f38a785f9f77930c886f424a1dcbe",
+        "test_m059_glm_hires_mste_j1.npy": "a0390dfe20c208522a3dbc7d007f9100a61a82d8e904ce50424fa332526e1630"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94789,
+      "fold_auc": [
+        0.94757,
+        0.94994,
+        0.95342,
+        0.94822,
+        0.94288
+      ],
+      "fold_std": 0.00343,
+      "oof_auc_raw": 0.947892,
+      "oof_auc_clipped": 0.947892,
+      "rows_below_clip": {
+        "oof": 49,
+        "test": 6
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m052-realmlp-mste-k3",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m052_realmlp_mste_k3.npy · test_m052_realmlp_mste_k3.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.029,
+          "q10": 0.008,
+          "q50": 0.002,
+          "q90": -0.016,
+          "q99": 0.033
+        },
+        "ks": 0.0031
+      },
+      "sha256": {
+        "oof_m052_realmlp_mste_k3.npy": "3e6114c0888bc58fd000ee8b14945637f9a4fbb54cdefdbe070649c5f935c5dd",
+        "test_m052_realmlp_mste_k3.npy": "6f518abd0e0c0900fcde6db995c6957fc5c530fdd92dbc95a2a462c721beb17b"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94875,
+      "fold_auc": [
+        0.94786,
+        0.94954,
+        0.95414,
+        0.94879,
+        0.94347
+      ],
+      "fold_std": 0.00342,
+      "oof_auc_raw": 0.94875,
+      "oof_auc_clipped": 0.94875,
+      "rows_below_clip": {
+        "oof": 0,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m053-tabm-official-mste-k3",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m053_tabm_official_mste_k3.npy · test_m053_tabm_official_mste_k3.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.035,
+          "q10": 0.013,
+          "q50": 0.003,
+          "q90": -0.021,
+          "q99": 0.006
+        },
+        "ks": 0.0038
+      },
+      "sha256": {
+        "oof_m053_tabm_official_mste_k3.npy": "dcaa89f29ff6f94b642750401cfcdbc2318fa1992f33961ab3bc09f8e4e75a1d",
+        "test_m053_tabm_official_mste_k3.npy": "94ca8479f71926382e5afea0bc5a4c861029251aa703081f154ce885ce4c5520"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94892,
+      "fold_auc": [
+        0.94786,
+        0.94996,
+        0.95389,
+        0.9492,
+        0.9437
+      ],
+      "fold_std": 0.0033,
+      "oof_auc_raw": 0.948923,
+      "oof_auc_clipped": 0.948923,
+      "rows_below_clip": {
+        "oof": 1262,
+        "test": 480
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m055-realmlp-s6e8-mste-k3",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m055_realmlp_s6e8_mste_k3.npy · test_m055_realmlp_s6e8_mste_k3.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.05,
+          "q10": -0.01,
+          "q50": 0.005,
+          "q90": -0.011,
+          "q99": 0.022
+        },
+        "ks": 0.0283
+      },
+      "sha256": {
+        "oof_m055_realmlp_s6e8_mste_k3.npy": "990fac4cefa42e98727cc7ed40566c461834a185a1995cd6351581f41fb9bb85",
+        "test_m055_realmlp_s6e8_mste_k3.npy": "beacc9a12c278604ff43f9bde3dc1d12b7a8b86d02166a5357f613d30675f2d1"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94911,
+      "fold_auc": [
+        0.94841,
+        0.95031,
+        0.95422,
+        0.94922,
+        0.94378
+      ],
+      "fold_std": 0.00336,
+      "oof_auc_raw": 0.949106,
+      "oof_auc_clipped": 0.949106,
+      "rows_below_clip": {
+        "oof": 0,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m058-tabm-official-j1-k3",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m058_tabm_official_j1_k3.npy · test_m058_tabm_official_j1_k3.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.049,
+          "q10": 0.009,
+          "q50": 0.004,
+          "q90": -0.022,
+          "q99": 0.01
+        },
+        "ks": 0.004
+      },
+      "sha256": {
+        "oof_m058_tabm_official_j1_k3.npy": "e233976c759e6afe8999845e489c384c999b293e9b4e3e5aeb6a16ce95411b58",
+        "test_m058_tabm_official_j1_k3.npy": "03f3a71d1075c32057d463531d5bdd5acf8181605804999925683cf9da39dc77"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.9496,
+      "fold_auc": [
+        0.94899,
+        0.95045,
+        0.95435,
+        0.94971,
+        0.94474
+      ],
+      "fold_std": 0.00308,
+      "oof_auc_raw": 0.949599,
+      "oof_auc_clipped": 0.949599,
+      "rows_below_clip": {
+        "oof": 1135,
+        "test": 424
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m010-xgb-v1-shallow-bin1024",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m010_xgb_v1_shallow_bin1024.npy · test_m010_xgb_v1_shallow_bin1024.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.062,
+          "q10": 0.02,
+          "q50": 0.008,
+          "q90": -0.013,
+          "q99": 0.017
+        },
+        "ks": 0.0035
+      },
+      "sha256": {
+        "oof_m010_xgb_v1_shallow_bin1024.npy": "ac475ff261ef6a6e0716ee7a9356dbd079913056c34e3c1d4aef6549054184f5",
+        "test_m010_xgb_v1_shallow_bin1024.npy": "48cae8146773ced23405330ed1a1791941dded9d592f26ece293d27a36b61ef9"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94672,
+      "fold_auc": [
+        0.94558,
+        0.94893,
+        0.95189,
+        0.94605,
+        0.94145
+      ],
+      "fold_std": 0.0035,
+      "oof_auc_raw": 0.946715,
+      "oof_auc_clipped": 0.946715,
+      "rows_below_clip": {
+        "oof": 0,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m016-lgbm-v1z-d2-bin1024",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m016_lgbm_v1z_d2_bin1024.npy · test_m016_lgbm_v1z_d2_bin1024.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.082,
+          "q10": 0.028,
+          "q50": 0.011,
+          "q90": -0.011,
+          "q99": 0.013
+        },
+        "ks": 0.0033
+      },
+      "sha256": {
+        "oof_m016_lgbm_v1z_d2_bin1024.npy": "d6da25668f2c59b5b6ec40d64cad586e949d98bdab5e08060b14ba03daa2163d",
+        "test_m016_lgbm_v1z_d2_bin1024.npy": "5ef82558f6de560a6f17da71053e959467e7bdf02df87c0d9bd531b53e9028f6"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94791,
+      "fold_auc": [
+        0.94668,
+        0.94964,
+        0.95233,
+        0.94766,
+        0.94351
+      ],
+      "fold_std": 0.00295,
+      "oof_auc_raw": 0.947908,
+      "oof_auc_clipped": 0.947908,
+      "rows_below_clip": {
+        "oof": 2,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m028-xgb-raw-d2-bin1024-mcw5",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m028_xgb_raw_d2_bin1024_mcw5.npy · test_m028_xgb_raw_d2_bin1024_mcw5.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.031,
+          "q10": 0.017,
+          "q50": 0.008,
+          "q90": -0.01,
+          "q99": 0.014
+        },
+        "ks": 0.0024
+      },
+      "sha256": {
+        "oof_m028_xgb_raw_d2_bin1024_mcw5.npy": "6e9dc5e95de0be078666197b0dd7cb8503eaee2f908141e8fda640e849846c7f",
+        "test_m028_xgb_raw_d2_bin1024_mcw5.npy": "364a525cbfc1a8badd22900ce332b32846bfc319dd300dbef45858ae64a798b1"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94794,
+      "fold_auc": [
+        0.94634,
+        0.94938,
+        0.95273,
+        0.94764,
+        0.94382
+      ],
+      "fold_std": 0.00299,
+      "oof_auc_raw": 0.947939,
+      "oof_auc_clipped": 0.947939,
+      "rows_below_clip": {
+        "oof": 25,
+        "test": 4
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m030-lgbm-v1-d2-mste",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m030_lgbm_v1_d2_mste.npy · test_m030_lgbm_v1_d2_mste.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.139,
+          "q10": 0.043,
+          "q50": 0.013,
+          "q90": -0.007,
+          "q99": -0.016
+        },
+        "ks": 0.0047
+      },
+      "sha256": {
+        "oof_m030_lgbm_v1_d2_mste.npy": "cb50e27c1ceedeba5783896adca373de20bbbfe4673db8071bc4dab14be653c4",
+        "test_m030_lgbm_v1_d2_mste.npy": "bd12a80456d2bc0649a416fb37bea363d938d0a62628ca445087255c531654cf"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94804,
+      "fold_auc": [
+        0.94697,
+        0.94902,
+        0.95296,
+        0.94833,
+        0.94329
+      ],
+      "fold_std": 0.00313,
+      "oof_auc_raw": 0.948041,
+      "oof_auc_clipped": 0.948041,
+      "rows_below_clip": {
+        "oof": 3,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m031-xgb-v1z-d2-mste",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m031_xgb_v1z_d2_mste.npy · test_m031_xgb_v1z_d2_mste.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.106,
+          "q10": 0.044,
+          "q50": 0.015,
+          "q90": -0.01,
+          "q99": -0.003
+        },
+        "ks": 0.0048
+      },
+      "sha256": {
+        "oof_m031_xgb_v1z_d2_mste.npy": "e8cf0d8ae08e107c8b6c5421ffeb2caf554e6711cb4e41d4e2054db39810d1c0",
+        "test_m031_xgb_v1z_d2_mste.npy": "161837384275d84f95fbe4114ec8f1dd325903df6c2d9fd03265357f5a3042fb"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94839,
+      "fold_auc": [
+        0.94735,
+        0.94934,
+        0.95335,
+        0.9484,
+        0.94371
+      ],
+      "fold_std": 0.00311,
+      "oof_auc_raw": 0.948385,
+      "oof_auc_clipped": 0.948385,
+      "rows_below_clip": {
+        "oof": 3,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m047-lgbm-mste-plus-k3-bag3",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m047_lgbm_mste_plus_k3_bag3.npy · test_m047_lgbm_mste_plus_k3_bag3.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.062,
+          "q10": 0.024,
+          "q50": 0.01,
+          "q90": -0.011,
+          "q99": -0.003
+        },
+        "ks": 0.0032
+      },
+      "sha256": {
+        "oof_m047_lgbm_mste_plus_k3_bag3.npy": "0cd37ab94e1ef322b9bd085d2e3cd453133e4e28ad72e7252b1a726b8114cb33",
+        "test_m047_lgbm_mste_plus_k3_bag3.npy": "b94f18cec96c80d91be68bcc2063b9dfda4c6243a97d40c1609e4c74f390e346"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94901,
+      "fold_auc": [
+        0.94826,
+        0.95013,
+        0.9537,
+        0.94926,
+        0.94388
+      ],
+      "fold_std": 0.00317,
+      "oof_auc_raw": 0.949014,
+      "oof_auc_clipped": 0.949014,
+      "rows_below_clip": {
+        "oof": 1,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m049-lgbm-mste-plus-k3-kmap-bag3",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m049_lgbm_mste_plus_k3_kmap_bag3.npy · test_m049_lgbm_mste_plus_k3_kmap_bag3.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.052,
+          "q10": 0.017,
+          "q50": 0.009,
+          "q90": -0.012,
+          "q99": 0.013
+        },
+        "ks": 0.0027
+      },
+      "sha256": {
+        "oof_m049_lgbm_mste_plus_k3_kmap_bag3.npy": "7bed9b8ffe46635bbf36ce1d6d646374ca1b6707a40ddd0aae93028653138877",
+        "test_m049_lgbm_mste_plus_k3_kmap_bag3.npy": "bd6d7d1df9447a91f90f5239dee3cf25484fb186c3d7b52408b252920c4c0879"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94913,
+      "fold_auc": [
+        0.94828,
+        0.95044,
+        0.95381,
+        0.94935,
+        0.94389
+      ],
+      "fold_std": 0.00322,
+      "oof_auc_raw": 0.949127,
+      "oof_auc_clipped": 0.949127,
+      "rows_below_clip": {
+        "oof": 1,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m050-xgb-d1-mste-k3",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m050_xgb_d1_mste_k3.npy · test_m050_xgb_d1_mste_k3.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.052,
+          "q10": 0.027,
+          "q50": 0.014,
+          "q90": -0.011,
+          "q99": 0.001
+        },
+        "ks": 0.0034
+      },
+      "sha256": {
+        "oof_m050_xgb_d1_mste_k3.npy": "d2b5d3439d5c1b3a1242454ee86200df03d9e401ed78b628acc197e9a161b370",
+        "test_m050_xgb_d1_mste_k3.npy": "22969f2a04a265a64a03b5ab7463ab9d63f3dcecc8c6e722b61c83de47eff364"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.949,
+      "fold_auc": [
+        0.94791,
+        0.95019,
+        0.95409,
+        0.94882,
+        0.94414
+      ],
+      "fold_std": 0.00323,
+      "oof_auc_raw": 0.949003,
+      "oof_auc_clipped": 0.949003,
+      "rows_below_clip": {
+        "oof": 24,
+        "test": 3
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m056-lgbm-mste-k3-j1-bag3",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m056_lgbm_mste_k3_j1_bag3.npy · test_m056_lgbm_mste_k3_j1_bag3.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.064,
+          "q10": 0.023,
+          "q50": 0.014,
+          "q90": -0.008,
+          "q99": -0.003
+        },
+        "ks": 0.0042
+      },
+      "sha256": {
+        "oof_m056_lgbm_mste_k3_j1_bag3.npy": "b9a2c772f99364cef91ab52447aa95817264efdcda306b81ee08d92c02135ca6",
+        "test_m056_lgbm_mste_k3_j1_bag3.npy": "cab15639c5330f90ee5b9b8c8640994fbc3788c513589892e790ccd3da756433"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94984,
+      "fold_auc": [
+        0.94965,
+        0.95073,
+        0.95427,
+        0.95038,
+        0.94441
+      ],
+      "fold_std": 0.00317,
+      "oof_auc_raw": 0.949845,
+      "oof_auc_clipped": 0.949845,
+      "rows_below_clip": {
+        "oof": 1,
+        "test": 0
+      }
+    },
+    {
+      "exp_id": "405-public-more/dim-m060-lgbm-raw-d2-balint-cat",
+      "source": "dimitriostsiakoulias__s6e11-fraud-stack-oof-test-predictions/oof_m060_lgbm_raw_d2_balint_cat.npy · test_m060_lgbm_raw_d2_balint_cat.npy",
+      "license": "Kaggle 공개 데이터셋(라이선스 표기 없음, dimitriostsiakoulias)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.115,
+          "q10": 0.047,
+          "q50": 0.02,
+          "q90": -0.007,
+          "q99": -0.019
+        },
+        "ks": 0.0061
+      },
+      "sha256": {
+        "oof_m060_lgbm_raw_d2_balint_cat.npy": "4b48845d9245572880b094da5277b41091c78968dbc4f2b338659f1a8ad180c0",
+        "test_m060_lgbm_raw_d2_balint_cat.npy": "8ad9a310d38069c00aeceffced6a22d8f493f1bf848b5e4fd9250fec0167ca4e"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.94584,
+      "fold_auc": [
+        0.94531,
+        0.94739,
+        0.95034,
+        0.94601,
+        0.9406
+      ],
+      "fold_std": 0.00317,
+      "oof_auc_raw": 0.945844,
+      "oof_auc_clipped": 0.945844,
+      "rows_below_clip": {
+        "oof": 14,
+        "test": 0
+      }
+    }
+  ]
+}
