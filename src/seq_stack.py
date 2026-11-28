@@ -8,7 +8,8 @@
    그 메타의 지금 판보다 안 오른 fold가 2개가 되면 그 메타는 거기서 그만두고 다음 메타로 간다(그 메타는 지금 판 그대로 둔다).
    끝까지 간 메타(안 오른 fold가 1개 이하)에는 후보를 남긴다 — 메타마다 보는 멤버가 달라진다.
 2. 후보가 남은 메타가 하나라도 있으면 3단계를 다시 맞춰 스택 점수를 낸다. 스택도 같은 규칙으로 본다: 안 오른 fold가 2개 이상이면
-   이 후보의 변경을 전부 되돌린다.
+   이 후보의 변경을 전부 되돌린다. 스택 전체 OOF AUC가 오르지 않은 경우도 되돌린다("오르면 추가" — fold 4개가 조금 오르고
+   하나가 더 크게 내려 전체가 낮아진 후보가 남는 일이 있었다, 400의 27번째 시도).
 config 키:
 - base: 시작 스택 exp_id. 그 config(members·member_groups·metas·3단계 설정)를 그대로 가져온다
 - candidates: 넣어 보는 순서대로 적은 1단계 멤버 목록
@@ -174,7 +175,7 @@ def main(config_path):
             auc, fa = fold_aucs(tdir / "oof.npy", y, fold)
             d = [a - b for a, b in zip(fa, cur_fold)]
             up = int(sum(x > 0 for x in d))
-            rec.update(oof_auc=auc, fold_auc=fa, gain=auc - cur_auc, fold_gain=d, folds_up=up, kept=bool(K - up <= max_down))
+            rec.update(oof_auc=auc, fold_auc=fa, gain=auc - cur_auc, fold_gain=d, folds_up=up, kept=bool(K - up <= max_down and auc > cur_auc))
             rec["msg"] = (f"메타 {len(kept_metas)}/{len(tried)}개에 남음 {kept_metas} · 스택 {auc - cur_auc:+.6f} ({up}/5) → "
                           f"{'남김' if rec['kept'] else '되돌림'}")
         else:

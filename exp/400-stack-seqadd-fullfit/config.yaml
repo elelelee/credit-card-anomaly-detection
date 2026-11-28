@@ -22,7 +22,7 @@ passes: 2
 skip_metas:
 - cat_raw
 - cat_mem
-workers: 3
+workers: 2
 keep_rejected: false
 candidates:
 - 390-nn-grid-seedavg/node-raw
