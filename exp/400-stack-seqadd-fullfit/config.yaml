@@ -1,0 +1,110 @@
+# 지금 스택(386: 멤버 10개, 메타 26개 + 3단계 caruana)에서 시작해 후보를 하나씩 넣어 보고, 걸음마다 메타 26개와 3단계를 전부 다시 맞춘다.
+# 오르면 남기고 아니면 넘어간다 (사용자 제안 2026-11-28 — 399는 같은 방식을 메타 하나로 잰 것이고, 여기는 전부 맞춘다).
+# 후보: 신경망 격자 390에서 끝난 30칸 + 나무 격자 382의 15칸. 넣어 보는 순서는 지금 스택(386) OOF와 순위 상관이 낮은 칸부터다(라벨을 쓰지 않는 순서).
+# 묶음: 원본 입력 칸은 *_raw, 값 범주·파생 피처 입력 칸은 *_fe. 넘어간 후보는 풀이 바뀐 뒤 한 번 더 본다(passes 2).
+# 문턱: OOF AUC +0.00002 초과·3/5 fold 이상. 오르는지를 바깥 OOF로 보므로 마지막 점수는 유리한 쪽으로 치우친다(src/seq_stack.py 주의)
+exp_id: 400-stack-seqadd-fullfit
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+base: 386-stack-370pool-metas26
+accept:
+  min_gain: 2.0e-05
+  min_folds_up: 3
+passes: 2
+keep_rejected: false
+candidates:
+- 390-nn-grid-seedavg/node-raw
+- 390-nn-grid-seedavg/tabnet-valcat
+- 390-nn-grid-seedavg/node-valcat
+- 390-nn-grid-seedavg/dcn-valcat
+- 390-nn-grid-seedavg/tabnet-raw
+- 382-grid-seedavg/xgb-valcat
+- 390-nn-grid-seedavg/grownet-raw
+- 390-nn-grid-seedavg/mlp-valcat
+- 390-nn-grid-seedavg/resnet-raw
+- 390-nn-grid-seedavg/mlp-fe
+- 382-grid-seedavg/lgbm-valcat
+- 390-nn-grid-seedavg/ftt-raw
+- 390-nn-grid-seedavg/dcn-raw
+- 390-nn-grid-seedavg/dcn-fe
+- 390-nn-grid-seedavg/tabnet-fe
+- 390-nn-grid-seedavg/deepfm-raw
+- 390-nn-grid-seedavg/grownet-valcat
+- 390-nn-grid-seedavg/mlp-raw
+- 390-nn-grid-seedavg/gnn-raw
+- 390-nn-grid-seedavg/mlpplr-raw
+- 390-nn-grid-seedavg/deepfm-valcat
+- 390-nn-grid-seedavg/deepfm-fe
+- 382-grid-seedavg/cat-fe
+- 390-nn-grid-seedavg/resnet-valcat
+- 390-nn-grid-seedavg/resnet-fe
+- 382-grid-seedavg/cat-fen
+- 382-grid-seedavg/hgb-raw
+- 382-grid-seedavg/cat-raw
+- 390-nn-grid-seedavg/tabm-raw
+- 390-nn-grid-seedavg/grownet-fe
+- 390-nn-grid-seedavg/gnn-valcat
+- 382-grid-seedavg/lgbm-raw
+- 382-grid-seedavg/hgb-fe
+- 382-grid-seedavg/xgb-raw
+- 382-grid-seedavg/hgb-fen
+- 390-nn-grid-seedavg/gnn-fe
+- 390-nn-grid-seedavg/tabm-fe
+- 382-grid-seedavg/cat-valcat
+- 390-nn-grid-seedavg/tabm-valcat
+- 382-grid-seedavg/lgbm-fe
+- 390-nn-grid-seedavg/mlpplr-valcat
+- 382-grid-seedavg/xgb-fe
+- 382-grid-seedavg/lgbm-fen
+- 382-grid-seedavg/xgb-fen
+- 390-nn-grid-seedavg/mlpplr-fe
+groups:
+  nn_raw:
+  - 390-nn-grid-seedavg/node-raw
+  - 390-nn-grid-seedavg/tabnet-raw
+  - 390-nn-grid-seedavg/grownet-raw
+  - 390-nn-grid-seedavg/resnet-raw
+  - 390-nn-grid-seedavg/ftt-raw
+  - 390-nn-grid-seedavg/dcn-raw
+  - 390-nn-grid-seedavg/deepfm-raw
+  - 390-nn-grid-seedavg/mlp-raw
+  - 390-nn-grid-seedavg/gnn-raw
+  - 390-nn-grid-seedavg/mlpplr-raw
+  - 390-nn-grid-seedavg/tabm-raw
+  nn_fe:
+  - 390-nn-grid-seedavg/tabnet-valcat
+  - 390-nn-grid-seedavg/node-valcat
+  - 390-nn-grid-seedavg/dcn-valcat
+  - 390-nn-grid-seedavg/mlp-valcat
+  - 390-nn-grid-seedavg/mlp-fe
+  - 390-nn-grid-seedavg/dcn-fe
+  - 390-nn-grid-seedavg/tabnet-fe
+  - 390-nn-grid-seedavg/grownet-valcat
+  - 390-nn-grid-seedavg/deepfm-valcat
+  - 390-nn-grid-seedavg/deepfm-fe
+  - 390-nn-grid-seedavg/resnet-valcat
+  - 390-nn-grid-seedavg/resnet-fe
+  - 390-nn-grid-seedavg/grownet-fe
+  - 390-nn-grid-seedavg/gnn-valcat
+  - 390-nn-grid-seedavg/gnn-fe
+  - 390-nn-grid-seedavg/tabm-fe
+  - 390-nn-grid-seedavg/tabm-valcat
+  - 390-nn-grid-seedavg/mlpplr-valcat
+  - 390-nn-grid-seedavg/mlpplr-fe
+  gbdt_raw:
+  - 382-grid-seedavg/hgb-raw
+  - 382-grid-seedavg/cat-raw
+  - 382-grid-seedavg/lgbm-raw
+  - 382-grid-seedavg/xgb-raw
+  gbdt_fe:
+  - 382-grid-seedavg/xgb-valcat
+  - 382-grid-seedavg/lgbm-valcat
+  - 382-grid-seedavg/cat-fe
+  - 382-grid-seedavg/cat-fen
+  - 382-grid-seedavg/hgb-fe
+  - 382-grid-seedavg/hgb-fen
+  - 382-grid-seedavg/cat-valcat
+  - 382-grid-seedavg/lgbm-fe
+  - 382-grid-seedavg/xgb-fe
+  - 382-grid-seedavg/lgbm-fen
+  - 382-grid-seedavg/xgb-fen

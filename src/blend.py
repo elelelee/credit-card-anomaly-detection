@@ -868,7 +868,7 @@ def multi_meta(cfg, members, oofs, preds, y, fold, exp_dir, metas_only=False):
     need_digit = any(m.get("digit", True) for m in cfg["metas"]) and cfg.get("meta_features")
     reuse = {}  # 메타 이름 → 같은 정의의 메타를 저장한 실험 디렉토리
     # 자기 실험 디렉토리도 후보로 둔다: 같은 config를 다시 돌리면(예: 3단계만 고쳐 재실행) 이미 만든 메타를 다시 학습하지 않는다
-    for rid in [exp_dir.name] + list(cfg.get("reuse", [])):
+    for rid in [cfg["exp_id"]] + list(cfg.get("reuse", [])):
         rpath = ROOT / "exp" / rid / "config.yaml"
         if not rpath.exists():
             continue
@@ -1053,7 +1053,9 @@ def main(config_path, only=None):
             raise ValueError(f"config에 없는 메타: {sorted(unknown)}")
         cfg["metas"] = [m for m in cfg["metas"] if m["name"] in only]
     exp_dir, exp_id, members = config_path.parent, cfg["exp_id"], cfg["members"]
-    assert exp_dir.name == exp_id
+    # 한 실험 아래 스택 여러 개를 두는 경우(exp/<exp_id>/<시도>/config.yaml, src/seq_stack.py) exp_id는 'exp/' 아래 경로 전체다
+    rel = exp_dir.relative_to(ROOT / "exp").as_posix() if exp_dir.is_relative_to(ROOT / "exp") else exp_dir.name
+    assert exp_id in (exp_dir.name, rel), f"config의 exp_id({exp_id})와 디렉토리명({rel})이 다르다"
 
     y, fold = load_target()
     oofs = np.stack([np.load(ROOT / "exp" / m / "oof.npy").astype(np.float64) for m in members])
@@ -1130,8 +1132,9 @@ def main(config_path, only=None):
         metrics["member_oof_auc_raw"] = raw_auc
     np.save(exp_dir / "oof.npy", blend_oof.astype(np.float32))
     np.save(exp_dir / "pred.npy", blend_pred.astype(np.float32))
-    (ROOT / "sub").mkdir(exist_ok=True)
-    pd.DataFrame({"id": load_test_ids(), "is_fraud": blend_pred}).to_csv(ROOT / "sub" / f"{exp_id}.csv", index=False)
+    if exp_dir.parent == ROOT / "exp":  # 하위 시도(exp/<exp_id>/<시도>)는 제출 파일을 만들지 않는다
+        (ROOT / "sub").mkdir(exist_ok=True)
+        pd.DataFrame({"id": load_test_ids(), "is_fraud": blend_pred}).to_csv(ROOT / "sub" / f"{exp_id}.csv", index=False)
     (exp_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(metrics, ensure_ascii=False))
 
