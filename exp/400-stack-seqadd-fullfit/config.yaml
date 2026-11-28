@@ -13,6 +13,7 @@
 # 2026-11-28 16시: 새로 가져온 공개 예측 18개(405-public-more)를 후보에 더했다 (사용자 요청). masayakawamata의 깊이 2 XGBoost 둘은 지금 돌던 후보 다음에,
 #   dimitriostsiakoulias 16개(FM·GLM·신경망·얕은 트리)는 목록 맨 끝에 둔다 — 이 16개는 채점 fold로 멈춘 멤버가 섞여 있어(405 config 주의) 스택에 남으면 OOF가 유리하게 나온다.
 #   맨 끝에 두면 그 앞까지의 스택이 '부풀리는 멤버가 없는 판'으로 남는다
+# 2026-11-28 21:40: GPU 학습을 멈춘 동안 후보 3개를 동시에 잰다 (사용자 결정). 21:04에 끝난 격자 칸 mnca-raw(ModernNCA × 원본)를 38번째 후보로 더했다
 exp_id: 400-stack-seqadd-fullfit
 pipeline: 01-gbdt
 folds: folds.csv v1 (StratifiedKFold 5, seed 42)
@@ -22,7 +23,7 @@ passes: 2
 skip_metas:
 - cat_raw
 - cat_mem
-workers: 2
+workers: 3
 keep_rejected: false
 candidates:
 - 390-nn-grid-seedavg/node-raw
@@ -62,6 +63,7 @@ candidates:
 - 390-nn-grid-seedavg/gnn-valcat
 - 382-grid-seedavg/lgbm-raw
 - 382-grid-seedavg/hgb-fe
+- 390-nn-grid-seedavg/mnca-raw
 - 382-grid-seedavg/xgb-raw
 - 382-grid-seedavg/hgb-fen
 - 390-nn-grid-seedavg/gnn-fe
@@ -103,6 +105,7 @@ groups:
   - 390-nn-grid-seedavg/gnn-raw
   - 390-nn-grid-seedavg/mlpplr-raw
   - 390-nn-grid-seedavg/tabm-raw
+  - 390-nn-grid-seedavg/mnca-raw
   - 209-public-wide/gpu-gx-target-first-lm
   - 209-public-wide/gpu-gx-digit-transformer
   nn_fe:
