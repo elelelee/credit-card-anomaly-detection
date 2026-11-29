@@ -3,6 +3,9 @@
 # 2026-11-29 20:4x 첫 실행은 첫 라운드 첫 epoch 전에 멈췄다(결과 없음): 모델 127개 한 묶음이 epoch당 약 1.1분(GPU 단독)이라 라운드 8·부분 6개로는
 #   하룻밤에 끝나지 않고, 스택 측정과 GPU 메모리를 나눠 쓰며 공유 메모리로 넘쳤다. 결과를 보기 전에 규칙을 줄였다: max_rounds 8 → 4, max_drop_per_round 10 → 15,
 #   full은 다섯 fold 선택의 과반(full_rule majority), model_chunk 16 → 12. 열 마스크는 첫 층 가중치 행에 걸도록 바꿨다(계산은 같다, 단위 테스트로 확인)
+# 2026-11-29 21:3x 사용자 결정("지금 방식 유지하는데, 조금이라도 나빠지면 빼지 마"): revert_if_worse — 한 번에 뺀 뒤 다음 라운드 기준 logloss가 조금이라도 나빠지면
+#   그 라운드에 뺀 열을 되돌리고 그 fold는 멈춘다. fold 0은 이미 끝나 있어 rounds.jsonl로 같은 규칙을 적용했다(4라운드 기준 0.045400 > 3라운드 0.045171 → 101열).
+#   fold 1은 진행 중에 멈추고 처음부터 다시 돈다
 # 고른 열로 학습한 멤버는 414 (config fold_cols: exp/413-mlp-colselect)
 exp_id: 413-mlp-colselect
 pipeline: 03-nn
@@ -18,3 +21,4 @@ model_chunk: 12
 tf32: true
 parts: [0, 1, 2, 3, 4, full]
 full_rule: majority
+revert_if_worse: true

@@ -242,6 +242,7 @@ def select_part(part, X_tr, y_tr, cat_cols, mcfg, scfg, dev, log, rounds_f):
     active = list(names)
     n_pl = int(scfg.get("placebo", 4))
     hist = []
+    prev = None  # (직전 라운드 기준 logloss, 직전 라운드의 열 목록, 직전 라운드에 뺀 열)
     for r in range(1, int(scfg.get("max_rounds", 8)) + 1):
         t0 = time.time()
         M = 1 + n_pl + len(active)
@@ -252,6 +253,18 @@ def select_part(part, X_tr, y_tr, cat_cols, mcfg, scfg, dev, log, rounds_f):
         mt = torch.from_numpy(masks)
         log(f"  {part} 라운드 {r}: 열 {len(active)}개 · 모델 {M}개")
         ll, ep, auc = train_round(ref, data, mt[:, :n_num], mt[:, n_num:], mcfg, scfg, n_pl, dev, log)
+        if scfg.get("revert_if_worse") and prev is not None and ll[0] > prev[0]:
+            # 사용자 결정(2026-11-29 "조금이라도 나빠지면 빼지 마"): 한 번에 뺀 뒤 기준이 조금이라도 나빠지면 그 라운드에 뺀 열을 되돌리고 멈춘다
+            rec = dict(part=str(part), round=r, n_active=len(active), base_logloss=float(ll[0]), base_auc=float(auc[0]),
+                       base_epoch=int(ep[0]), reverted=prev[2], prev_base_logloss=prev[0], dropped=[],
+                       minutes=round((time.time() - t0) / 60, 2))
+            hist.append(rec)
+            with open(rounds_f, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            log(f"  {part} 라운드 {r}: 기준 logloss {ll[0]:.6f} > 직전 {prev[0]:.6f} → 직전에 뺀 {len(prev[2])}열을 되돌리고 멈춘다 · "
+                f"{rec['minutes']}분")
+            active = prev[1]
+            break
         d_pl = ll[1:1 + n_pl] - ll[0]
         thr = float(np.max(np.abs(d_pl)))
         d = {c: float(ll[1 + n_pl + j] - ll[0]) for j, c in enumerate(active)}
@@ -278,6 +291,7 @@ def select_part(part, X_tr, y_tr, cat_cols, mcfg, scfg, dev, log, rounds_f):
             f"폭 밖 {len(cand)}개 · 뺌 {drop} · {rec['minutes']}분")
         if not drop:
             break
+        prev = (float(ll[0]), list(active), list(drop))
         active = [c for c in active if c not in drop]
     return active, hist
 

@@ -1,0 +1,49 @@
+{
+ "0": {
+  "n_start": 122,
+  "n_kept": 101,
+  "removed": [
+   "distance_from_home_km",
+   "vel_dg_p0",
+   "amt_div_hrs",
+   "hrs_x_vel",
+   "gratio_mrisk_by_mcat",
+   "pred_vel",
+   "resid_vel",
+   "pca_3",
+   "mahalanobis",
+   "km_dist_10",
+   "te_chan",
+   "te_mrisk_dg_p1",
+   "te_card_auth_dev",
+   "te_age_cardage",
+   "te_k4_amt_dist",
+   "te_k4_amt_bal",
+   "te_k4_hrs_amt_bal",
+   "te_q20amt_mcat",
+   "te_q20hrs_mcat",
+   "te_q50_dist",
+   "te_q20amt_q20mrisk"
+  ],
+  "rounds": 4,
+  "reverted": [
+   "te_q20vel_q20mrisk",
+   "gz_hrs_by_q20_vel",
+   "te_k4_dist_bal",
+   "customer_age",
+   "te_mcat_auth",
+   "te_x_dist",
+   "card_type",
+   "km_dist_5",
+   "merchant_category",
+   "prior_disputes",
+   "rk_hrs_plus_vel",
+   "cvv_boolpat",
+   "te_vel_dg_m1",
+   "rk_std",
+   "te_auth_chan"
+  ],
+  "note": "revert_if_worse를 기록으로 적용: 4라운드 기준 logloss 0.045400 > 3라운드 0.045171 → 3라운드에 뺀 15열을 되돌림. 되돌리기 전 86열 목록은 cols_fold0_norevert.txt",
+  "minutes": 41.9
+ }
+}
