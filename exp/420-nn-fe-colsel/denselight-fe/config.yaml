@@ -1,0 +1,56 @@
+# 420 칸: denselight-fe — exp/412-denselight-seedavg/fe/config.yaml에서 입력 열만 바꿈: 바깥 fold마다 학습 행 안에서 이 모델로 고른 열(419/denselight-fe). 나머지 설정은 원래 칸과 같다
+exp_id: 420-nn-fe-colsel/denselight-fe
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+test_refit: true
+data: train
+features:
+- raw
+- ratio
+- freq
+- digit
+- digit_all
+- digitx
+- arith
+- cyc
+- flag
+- count
+- grpstat
+- resid
+- unsup
+- rowstat
+- noise
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds:
+- 42
+- 43
+- 44
+seed_avg: true
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: denselight
+    num_embedding: ple
+    n_bins: 32
+    d_num: 16
+    hidden:
+    - 512
+    - 512
+    - 512
+    dropout: 0.1
+    input_dropout: 0.1
+    detach_input: true
+    lr: 0.0003
+    weight_decay: 0.0
+    batch_size: 1024
+    emb_dim_max: 8
+    max_epochs: 20
+    onehot_max_unique: 30
+fold_cols: exp/419-nn-colselect-ablate/denselight-fe

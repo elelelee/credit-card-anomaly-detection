@@ -1,0 +1,55 @@
+# 420 칸: tabm-fe — exp/390-nn-grid-seedavg/tabm-fe/config.yaml에서 입력 열만 바꿈: 바깥 fold마다 학습 행 안에서 이 모델로 고른 열(419/tabm-fe). 나머지 설정은 원래 칸과 같다
+exp_id: 420-nn-fe-colsel/tabm-fe
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+test_refit: true
+data: train
+features:
+- raw
+- ratio
+- freq
+- digit
+- digit_all
+- digitx
+- arith
+- cyc
+- flag
+- count
+- grpstat
+- resid
+- unsup
+- rowstat
+- noise
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds:
+- 42
+- 43
+- 44
+seed_avg: true
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: tabm
+    k: 32
+    hidden:
+    - 256
+    - 256
+    - 256
+    d_num: 16
+    n_bins: 32
+    dropout: 0.1
+    lr: 0.001
+    weight_decay: 0.0003
+    batch_size: 2048
+    predict_batch_size: 2048
+    emb_dim_max: 8
+    max_epochs: 40
+    onehot_max_unique: 30
+fold_cols: exp/419-nn-colselect-ablate/tabm-fe

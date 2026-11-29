@@ -296,6 +296,64 @@ def select_part(part, X_tr, y_tr, cat_cols, mcfg, scfg, dev, log, rounds_f):
     return active, hist
 
 
+def member_data(mcfg_all):
+    """멤버 config대로 train.py main과 같은 순서로 피처를 만든다 (target encoding 표 → 파생 열 → feature_keep).
+    → (X, y, fold, cat_cols, te, keep). target encoding 열은 part_data가 바깥 fold마다 붙인다."""
+    X, y, fold, X_te, cat_cols = load_features(mcfg_all.get("data", "train"))
+    te = None
+    if "target_enc" in mcfg_all:
+        from target_enc import NestedTE
+
+        both = pd.concat([X, X_te], ignore_index=True)
+        te = NestedTE(both, y, fold, mcfg_all["target_enc"].get("smooth", 30.0),
+                      ids=np.r_[load_folds()["id"].to_numpy(), load_test_ids()])
+        del both
+    X, X_te, cat_cols, _ = add_features(X, X_te, cat_cols, mcfg_all.get("features", "raw"), return_groups=True)
+    del X_te
+    keep = None
+    if "feature_keep" in mcfg_all:
+        keep = set(select_features(pd.read_csv(ROOT / mcfg_all["feature_keep"]["from"]), mcfg_all["feature_keep"]))
+        X = X[[c for c in X.columns if c in keep]]
+        cat_cols = [c for c in cat_cols if c in keep]
+    return X, y, fold, cat_cols, te, keep
+
+
+def part_data(part, X, y, fold, te, keep):
+    """바깥 fold part(0~4)의 학습 행, 또는 part == 'full'이면 train 전체 — target encoding 열을 붙인 (X_tr, y_tr)."""
+    if part == "full":
+        T_tr = te.full_features(keep)[0] if te is not None else None
+        X_tr, y_tr = X.reset_index(drop=True), y
+    else:
+        tr_idx = np.flatnonzero(fold != int(part))
+        T_tr = te.fold_features(int(part), keep)[0] if te is not None else None
+        X_tr, y_tr = X.iloc[tr_idx].reset_index(drop=True), y[tr_idx]
+    if T_tr is not None:
+        X_tr = pd.concat([X_tr, T_tr], axis=1)
+    return X_tr, y_tr
+
+
+def holdout_mask(y_tr, seed, part, hold):
+    """train.py와 같은 방식(바깥 fold k는 seed*100+k, 전체 train은 full_fit과 같은 seed*100+99)으로 사기 비율을 맞춰 뗀 holdout 행."""
+    rng = np.random.default_rng(seed * 100 + (99 if part == "full" else int(part)))
+    h = np.zeros(len(y_tr), bool)
+    for c in (0, 1):
+        idx_c = np.flatnonzero(y_tr == c)
+        h[rng.choice(idx_c, int(round(hold * len(idx_c))), replace=False)] = True
+    return h
+
+
+def majority_full(exp_dir, X_cols, log):
+    """test refit용 열: 바깥 fold 다섯 선택 중 3개 이상에서 남은 열 (모두 train 라벨만 쓴다)."""
+    lists = [set(c.strip() for c in (exp_dir / f"cols_fold{k}.txt").read_text(encoding="utf-8").splitlines() if c.strip())
+             for k in range(5)]
+    allc = list(dict.fromkeys(list(X_cols) + [c for s in lists for c in sorted(s)]))
+    cols = [c for c in allc if sum(c in s for s in lists) >= 3]
+    (exp_dir / "cols_full.txt").write_text("\n".join(cols) + "\n", encoding="utf-8")
+    log(f"full: 다섯 fold 중 3개 이상에서 남은 열 {len(cols)}개")
+    return dict(rule="majority 3/5", n_kept=len(cols),
+                votes={c: sum(c in s for s in lists) for c in allc if sum(c in s for s in lists) < 5})
+
+
 def main(config_path):
     config_path = Path(config_path).resolve()
     exp_dir = config_path.parent

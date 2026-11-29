@@ -1,0 +1,15 @@
+# 419: MLP 계열 모델마다 입력 열을 고른다 (src/col_select_ablate.py — 지우기 중요도 + 재학습 확인, 되돌리기). 사용자 결정 2026-11-29:
+# "MLP 끝나면 TabM도 해 ... 다른 MLP 계열들도 진행", 방법은 "모델별로"(A안). 413(PLE MLP)처럼 열마다 '뺀 모델'을 직접 학습할 수 없어(TabM은 이미 MLP 32개 묶음,
+# pytabkit 모델은 묶어 학습할 수 없다) 라운드마다 한 번 학습한 모델에서 열을 하나씩 지워 holdout logloss 변화로 잰다. 빼는 규칙·되돌리기·군집 제한·과반 full은 413과 같다.
+# 칸: 390의 fe 칸(122열 입력) — tabm·dcn·deepfm·mlpplr·resnet, 412 DenseLight fe, 180 RealMLP. grownet은 단계별 부스팅 루프라 예측 함수를 넘기지 못해 뺐다.
+# MLP(PLE)는 413이 맡는다. 고른 열로 만든 멤버는 420/<칸>
+exp_id: 419-nn-colselect-ablate
+pipeline: 03-nn
+members:
+- 419-nn-colselect-ablate/tabm-fe
+- 419-nn-colselect-ablate/dcn-fe
+- 419-nn-colselect-ablate/deepfm-fe
+- 419-nn-colselect-ablate/denselight-fe
+- 419-nn-colselect-ablate/mlpplr-fe
+- 419-nn-colselect-ablate/resnet-fe
+- 419-nn-colselect-ablate/realmlp-fe

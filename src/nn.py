@@ -736,14 +736,15 @@ def build_model(p, n_num, cards, tn, seed):
     raise ValueError(f"알 수 없는 arch: {arch}")
 
 
-def _prep(X_tr, X_va, X_te, cat_cols, max_u, seed):
+def _prep(X_tr, X_va, X_te, cat_cols, max_u, seed, return_enc=False):
     num = [c for c in X_tr.columns if c not in cat_cols]
     wide = [c for c in num if X_tr[c].nunique() > max_u]
     narrow = [c for c in num if c not in wide]
     # 변환기에는 numpy 배열로 넘긴다. 파생 피처 열 이름에 str과 np.str_가 섞이면 sklearn이 DataFrame 입력을 거부한다(`083`). 값은 같다
+    # 한쪽 목록이 비면(열을 골라 뺀 입력 — 419) 그 변환은 맞추지 않는다. 둘 다 있으면 이전과 같다
     qt = QuantileTransformer(n_quantiles=1000, output_distribution="normal", subsample=200_000,
-                             random_state=seed).fit(X_tr[wide].to_numpy())
-    ss = StandardScaler().fit(X_tr[narrow].to_numpy(np.float32))
+                             random_state=seed).fit(X_tr[wide].to_numpy()) if wide else None
+    ss = StandardScaler().fit(X_tr[narrow].to_numpy(np.float32)) if narrow else None
 
     def enc(X, chunk=100_000):
         # 행 단위로 끊어 float32 배열에 바로 채운다. 열이 수백 개(파생 피처)일 때 float64 중간 배열이 RAM을 넘지 않게 한다.
@@ -752,13 +753,17 @@ def _prep(X_tr, X_va, X_te, cat_cols, max_u, seed):
         xn = np.empty((len(X), len(wide) + len(narrow)), dtype=np.float32)
         for i in range(0, len(X), chunk):
             part = X.iloc[i:i + chunk]
-            xn[i:i + chunk, :len(wide)] = qt.transform(part[wide].to_numpy())
-            xn[i:i + chunk, len(wide):] = ss.transform(part[narrow].to_numpy(np.float32))
+            if wide:
+                xn[i:i + chunk, :len(wide)] = qt.transform(part[wide].to_numpy())
+            if narrow:
+                xn[i:i + chunk, len(wide):] = ss.transform(part[narrow].to_numpy(np.float32))
         np.nan_to_num(xn, copy=False, nan=0.0)
         xc = np.stack([X[c].cat.codes.to_numpy() for c in cat_cols], axis=1).astype(np.int64)
         return xn, xc
 
     cards = [len(X_tr[c].cat.categories) for c in cat_cols]
+    if return_enc:  # 학습 fold로 맞춘 변환을 다른 행(열 하나를 지운 holdout 등)에 다시 쓸 때 (src/col_select_ablate.py)
+        return enc(X_tr), enc(X_va), enc(X_te), len(num), cards, enc
     return enc(X_tr), enc(X_va), enc(X_te), len(num), cards
 
 
@@ -774,8 +779,13 @@ def _zero_head(model):
         raise ValueError(f"GLM 시작은 mlp·tabm만 지원한다: {type(model).__name__}")
 
 
-def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=None):
-    """margins: (학습, 검증, test) 행의 GLM logit (train.py glm_start). 주면 출력 logit에 더해 학습·예측한다(GLM 시작)."""
+def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=None, out=None):
+    """margins: (학습, 검증, test) 행의 GLM logit (train.py glm_start). 주면 출력 logit에 더해 학습·예측한다(GLM 시작).
+    out: dict에 want_predictor가 참이면 out["predictor"]에 (DataFrame → 확률) 함수를 담는다 — 학습 fold로 맞춘 전처리와 best epoch 모델로
+    다른 행을 예측한다(열 하나를 지운 holdout, src/col_select_ablate.py). GLM 시작·grownet·mnca는 지원하지 않는다."""
+    want = bool(out is not None and out.get("want_predictor"))
+    if want and (margins is not None or p_arch(cfg) in ("grownet", "mnca")):
+        raise ValueError("predictor는 GLM 시작·grownet·mnca를 지원하지 않는다")
     p = dict(cfg.get("params", {}))
     if p.get("arch") == "grownet":  # 단계별 부스팅이라 학습 루프가 다르다
         return fit_predict_grownet(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=margins)
@@ -789,7 +799,8 @@ def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=No
     np.random.seed(seed)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    (tn, tc), (vn, vc), (sn, sc), n_num, cards = _prep(X_tr, X_va, X_te, cat_cols, p.get("onehot_max_unique", 30), seed)
+    (tn, tc), (vn, vc), (sn, sc), n_num, cards, enc = _prep(X_tr, X_va, X_te, cat_cols, p.get("onehot_max_unique", 30), seed,
+                                                            return_enc=True)
     to = lambda a: torch.from_numpy(a).to(dev)  # noqa: E731
     tn_t, tc_t, ty_t = to(tn), to(tc), to(y_tr.astype(np.float32))
     rng = np.random.default_rng(seed)
@@ -863,4 +874,10 @@ def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=No
     if not fixed:
         model.load_state_dict(best_state)
     curves = {k: (np.arange(1, len(v) + 1), np.asarray(v)) for k, v in hist.items()}
+    if want:
+        out["predictor"] = lambda X: predict(*enc(X))
     return predict(vn, vc, m_va), predict(sn, sc, m_te), best_epoch, curves
+
+
+def p_arch(cfg):
+    return dict(cfg.get("params", {})).get("arch", "mlp")

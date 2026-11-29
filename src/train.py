@@ -298,7 +298,8 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
                 X_tr, X_va, X_te = (X.assign(glm_logit=m.astype(np.float32))
                                     for X, m in zip((X_tr, X_va, X_te), margins))
                 margins = None
-        return fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=margins)
+        return fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=margins,
+                              out=out if (out is not None and out.get("want_predictor")) else None)
 
     if kind == "gnn":  # 그래프 신경망(src/gnn.py). 노드가 train+test 전체 행이라 run_seed가 행 번호를 out["rows"]로 넘긴다
         from gnn import fit_predict_gnn
@@ -372,6 +373,11 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         m = Cls(**params, random_state=seed, device="cuda", verbosity=0)
         m.fit(str_cols(X_tr), y_tr, X_val=str_cols(X_va), y_val=y_va, cat_col_names=[str(c) for c in cat_cols])
         stop = m.fit_params_["stop_epoch"][params["val_metric_name"]]
+        if out is not None and out.get("want_predictor"):  # 다른 행 예측(src/col_select_ablate.py). NaN은 학습 행 중앙값으로
+            if cfg.get("glm") is not None:
+                raise ValueError("predictor는 glm 입력 열을 지원하지 않는다")
+            med = X_tr[[c for c in X_tr.columns if c not in cat_cols]].median()
+            out["predictor"] = lambda X: m.predict_proba(str_cols(X.fillna(med)))[:, 1]
         return (m.predict_proba(str_cols(X_va))[:, 1], m.predict_proba(str_cols(X_te))[:, 1], int(stop), None)
 
     if kind == "tabr":
@@ -480,6 +486,11 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         vl = np.asarray(h[:, "valid_loss"], dtype=np.float64)
         cv = {"valid_auc": curves._xy(h[:, "valid_auc"]), "valid_logloss": curves._xy(vl),
               "train_logloss": curves._xy(h[:, "train_loss"])}  # 학습 손실은 dropout이 켜진 상태의 배치 평균
+        if out is not None and out.get("want_predictor"):  # 다른 행 예측(src/col_select_ablate.py). NaN은 학습 행 중앙값으로
+            if cfg.get("glm") is not None:
+                raise ValueError("predictor는 glm 입력 열을 지원하지 않는다")
+            med = X_tr[[c for c in X_tr.columns if c not in cat_cols]].median()
+            out["predictor"] = lambda X: m.predict_proba(str_cols(X.fillna(med)))[:, 1]
         return (m.predict_proba(str_cols(X_va))[:, 1], m.predict_proba(str_cols(X_te))[:, 1],
                 int(np.argmin(vl)) + 1, cv)
 

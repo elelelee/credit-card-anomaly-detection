@@ -1,0 +1,42 @@
+# 420 칸: resnet-fe — exp/390-nn-grid-seedavg/resnet-fe/config.yaml에서 입력 열만 바꿈: 바깥 fold마다 학습 행 안에서 이 모델로 고른 열(419/resnet-fe). 나머지 설정은 원래 칸과 같다
+exp_id: 420-nn-fe-colsel/resnet-fe
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+test_refit: true
+data: train
+features:
+- raw
+- ratio
+- freq
+- digit
+- digit_all
+- digitx
+- arith
+- cyc
+- flag
+- count
+- grpstat
+- resid
+- unsup
+- rowstat
+- noise
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds:
+- 42
+- 43
+- 44
+seed_avg: true
+model:
+  type: pytabkit
+  cls: Resnet_RTDL_D_Classifier
+  early_stopping_metric: logloss
+  params:
+    batch_size: 1024
+    max_epochs: 40
+    es_patience: 6
+fold_cols: exp/419-nn-colselect-ablate/resnet-fe

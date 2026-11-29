@@ -1,0 +1,12 @@
+# 419 칸: resnet-fe — 고를 멤버의 config는 exp/390-nn-grid-seedavg/resnet-fe/config.yaml (모델 설정·입력 그대로, seed 42 하나로 고른다)
+exp_id: 419-nn-colselect-ablate/resnet-fe
+pipeline: 03-nn
+member: exp/390-nn-grid-seedavg/resnet-fe/config.yaml
+seed: 42
+holdout: 0.1
+max_drop_per_round: 15
+cluster_rho: 0.9
+max_rounds: 4
+revert_if_worse: true
+parts: [0, 1, 2, 3, 4, full]
+full_rule: majority
