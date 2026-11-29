@@ -567,10 +567,15 @@ def main(config_path, bench=False):
     curves_path = exp_dir / "curves_partial.json"
     saved_curves = json.loads(curves_path.read_text(encoding="utf-8")) if curves_path.exists() else {}
     fold_minutes = dict(saved_curves.get("minutes", {}))
+    # 환경 변수 LM_FOLDS("1,3" 등)를 주면 그 fold만 돈다 — 한 GPU에 같은 실험의 fold를 여러 프로세스로 나눠 돌릴 때(Colab A100, 2026-11-29).
+    # 결과는 fold마다 파일이라 겹치지 않고, 모든 fold의 점수 파일이 생긴 뒤 마지막에 끝난 프로세스가 OOF·test를 모은다
+    only = {int(x) for x in os.environ["LM_FOLDS"].split(",")} if os.environ.get("LM_FOLDS") else None
     for k in range(K):
         fv, ft = exp_dir / f"lp_valid_f{k}.npy", exp_dir / f"lp_test_f{k}.npy"
         if fv.exists() and ft.exists():
             log(f"fold {k}: 결과가 있어 건너뜀")
+            continue
+        if only is not None and k not in only:
             continue
         t0 = time.time()
         model.load_state_dict({k_: v.to(dev) for k_, v in init_state.items()})
@@ -620,8 +625,11 @@ def main(config_path, bench=False):
             fold_ck.unlink(missing_ok=True)
         z = logodds(lp_v, prior)
         fold_minutes[str(k)] = (time.time() - t0) / 60
+        # 다른 프로세스가 그사이 쓴 fold를 지우지 않게 파일을 다시 읽어 합친다(LM_FOLDS로 나눠 돌 때)
+        saved_curves = json.loads(curves_path.read_text(encoding="utf-8")) if curves_path.exists() else {}
         saved_curves[str(k)] = hist
-        saved_curves["minutes"] = fold_minutes
+        saved_curves["minutes"] = {**saved_curves.get("minutes", {}), str(k): fold_minutes[str(k)]}
+        fold_minutes = dict(saved_curves["minutes"])
         curves_path.write_text(json.dumps(saved_curves), encoding="utf-8")
         log(f"fold {k}: AUC {competition_metric(y[val], z):.5f} ({fold_minutes[str(k)]:.1f}분)")
 
@@ -645,8 +653,10 @@ def main(config_path, bench=False):
     np.save(exp_dir / "pred.npy", sig(test))
     oof_auc = competition_metric(y, oof)
     clipped = np.clip(1 / (1 + np.exp(-oof)), 1e-6, 1 - 1e-6)
-    for k in range(K):
-        h = saved_curves[str(k)]
+    saved_curves = json.loads(curves_path.read_text(encoding="utf-8")) if curves_path.exists() else {}
+    fold_minutes = dict(saved_curves.get("minutes", {}))
+    for k in range(K):  # 곡선은 curves_partial.json에서, 없으면 fold마다 남긴 hist_f{k}.json에서
+        h = saved_curves.get(str(k)) or json.loads((exp_dir / f"hist_f{k}.json").read_text(encoding="utf-8"))
         fold_curves[k] = {n: (np.arange(1, len(v) + 1), np.asarray(v)) for n, v in h.items()}
     curves_mod.save(fold_curves, exp_dir / "curves.npz")
     iters = [len(fold_curves[k]["valid_auc"][0]) for k in range(K)]
