@@ -7,6 +7,9 @@
   기준 자신의 값(구간이 유한해서 남는 몫)을 같이 적는다. fold별로도 낸다.
 - 놓친 사기: 기준이 상위 P개(P = 사기 행 수) 밖, P~3P 순위에 둔 사기 중 멤버가 자기 상위 P개에 올리는 비율과,
   같은 순위대의 정상 행을 올리는 비율. 앞이 뒤보다 클수록 멤버가 기준이 놓친 사기를 골라 올린다.
+- (--hard) 어려운 행: 기존 멤버(pool) 전부가 맞힌 행(멤버마다 상위 k를 사기로 볼 때)을 빼고 남은 행의 AUC와, 기존 멤버 누구도 못 맞힌 행만의
+  AUC(전부 놓친 사기 대 전부 잘못 올린 정상). 어려운 행은 기존 멤버의 실수로 정의되므로 기존 멤버는 불리하고(자기 실수가 다 들어 있다),
+  기존 멤버 구성을 바꾸면 그 멤버와 비슷한 후보가 불리해진다. 후보끼리·스택·잡음 기준선과 비교하는 데 쓴다.
 - 잡은 쪽 가르기: 기준 상위 P개 안에서 멤버의 AUC(진짜 사기 대 잘못 올라온 정상). 기준 자신의 그 영역 AUC와 비교한다.
 - 기준선(__ref__): 기준 OOF의 순위 정규 점수에 무관한 정규 잡음을 더해 기준과의 순위 상관을 ref_corr로 맞춘 가짜 멤버. '기준과 같은 정보 +
   잡음'이 위 지표에서 얼마로 나오는지를 보여 준다 — 구간이 유한하면 기준의 순서가 조금 남아 구간 안 AUC가 0.5를 조금 넘고, 놓친 사기 지표는
@@ -95,5 +98,80 @@ def main(config_path):
     (exp_dir / "metrics.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def pool_members(spec):
+    """pool: [exp_id, ...] 또는 {from: <스택 config 경로>, drop: [...]} — 스택 config의 members를 쓴다."""
+    if isinstance(spec, list):
+        return spec
+    c = yaml.safe_load((ROOT / spec["from"]).read_text(encoding="utf-8"))
+    return [m for m in c["members"] if m not in set(spec.get("drop", []))]
+
+
+def right(score, y, k):
+    """멤버가 자기 상위 k행을 사기로 볼 때 행마다 맞혔는지 (사기는 상위 k 안, 정상은 밖)."""
+    top = rankdata(-score, method="ordinal") <= k
+    return np.where(y == 1, top, ~top)
+
+
+def hard_rows_table(cands, pool, stacks, y, fold, k):
+    """기존 멤버(pool) 전부가 맞힌 행을 빼고 남은 어려운 행에서 후보·기존 멤버·스택을 나란히 잰다."""
+    R = np.stack([right(s, y, k) for s in pool.values()])
+    easy = R.all(0)
+    none = ~R.any(0)  # 기존 멤버 누구도 못 맞힌 행
+    hard = ~easy
+    yh, fh = y[hard], fold[hard]
+    head = dict(k=int(k), n_rows=len(y), n_hard=int(hard.sum()), hard_fraud=int((hard & (y == 1)).sum()),
+                hard_normal=int((hard & (y == 0)).sum()), none_fraud=int((none & (y == 1)).sum()),
+                none_normal=int((none & (y == 0)).sum()), all_fraud=int(y.sum()))
+    rows = []
+    for kind, d in (("stack", stacks), ("pool", pool), ("cand", cands)):
+        for name, s in d.items():
+            r = right(s, y, k)
+            sh = s[hard]
+            rows.append(dict(kind=kind, name=name, hard_auc=round(float(competition_metric(yh, sh)), 5),
+                             hard_auc_fold=[round(float(competition_metric(yh[fh == j], sh[fh == j])), 5)
+                                            for j in range(int(fold.max()) + 1)],
+                             hard_fraud_right=round(float(r[hard & (y == 1)].mean()), 4),
+                             hard_normal_right=round(float(r[hard & (y == 0)].mean()), 4),
+                             none_fraud_right=round(float(r[none & (y == 1)].mean()), 4) if (none & (y == 1)).any() else None,
+                             none_normal_right=round(float(r[none & (y == 0)].mean()), 4) if (none & (y == 0)).any() else None,
+                             none_auc=round(float(competition_metric(y[none], s[none])), 5),
+                             none_auc_fold=[round(float(competition_metric(y[none & (fold == j)], s[none & (fold == j)])), 5)
+                                            for j in range(int(fold.max()) + 1)],
+                             all_auc=round(float(competition_metric(y, s)), 5)))
+    return head, rows
+
+
+def main_hard(cfg, exp_dir):
+    """config hard: {pools: {<이름>: pool spec}, stacks: {<이름>: exp_id}, k_mult: [1, 2]} — 어려운 행 표."""
+    y, fold = load_target()
+    y = y.astype(np.int64)
+    hcfg = cfg["hard"]
+    load = lambda m: np.load(ROOT / "exp" / m / "oof.npy").astype(np.float64)  # noqa: E731
+    cands = {m: load(m) for m in cfg["members"]}
+    stacks = {n: load(e) for n, e in hcfg["stacks"].items()}
+    rc = float(cfg.get("ref_corr", 0.92))
+    for n, st in stacks.items():  # 기준선: 스택과 같은 정보 + 무관한 잡음 (순위 상관 ref_corr)
+        z = norm.ppf(rankdata(st) / (len(st) + 1))
+        cands[f"__ref__{n}"] = z + np.sqrt(1 / rc ** 2 - 1) * np.random.default_rng(0).standard_normal(len(st))
+    out = []
+    for pname, spec in hcfg["pools"].items():
+        pool = {m: load(m) for m in pool_members(spec)}
+        for km in hcfg.get("k_mult", [1, 2]):
+            k = int(round(km * y.sum()))
+            head, rows = hard_rows_table({c: v for c, v in cands.items() if c not in pool}, pool, stacks, y, fold, k)
+            print(f"== 기존 멤버 {pname}({len(pool)}개) · 문턱 상위 {km}P: {head}", flush=True)
+            for r in rows:
+                print(f"  {r['kind']:5} {r['name'].split('/')[-1][:28]:>28}: 어려운 행 AUC {r['hard_auc']} {r['hard_auc_fold']} · "
+                      f"어려운 사기 맞힘 {r['hard_fraud_right']} · 어려운 정상 맞힘 {r['hard_normal_right']} · "
+                      f"아무도 못 맞힌 사기 {r['none_fraud_right']} · 정상 {r['none_normal_right']} · 아무도 못 맞힌 행 AUC {r['none_auc']} {r['none_auc_fold']}", flush=True)
+            out.append(dict(pool=pname, pool_members=list(pool), k_mult=km, **head, rows=rows))
+    (exp_dir / "hard_rows.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 if __name__ == "__main__":
-    main(sys.argv[1])
+    _cfg_path = Path(sys.argv[1]).resolve()
+    _cfg = yaml.safe_load(_cfg_path.read_text(encoding="utf-8"))
+    if "hard" in _cfg and "--hard" in sys.argv:
+        main_hard(_cfg, _cfg_path.parent)
+    else:
+        main(sys.argv[1])

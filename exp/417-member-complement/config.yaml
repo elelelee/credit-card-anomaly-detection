@@ -23,3 +23,14 @@ members:
 - 390-nn-grid-seedavg/deepfm-valcat
 - 390-nn-grid-seedavg/node-raw
 - 390-nn-grid-seedavg/mlpplr-fe
+# 어려운 행 기준(사용자 지적 2026-11-29 — "멤버들 전부 다 잘 맞추는 거를 제외한 것들을 기준으로"): python src/complement.py <config> --hard
+# 맞힘: 멤버마다 자기 상위 k행(k = 사기 행 수 × k_mult)을 사기로 볼 때 사기는 그 안, 정상은 밖. 기존 멤버 전부가 맞힌 행을 빼고 남은 행에서 잰다.
+# 기존 멤버는 두 판: 386의 10개(400이 남긴 세 칸도 후보로 공정하게 잰다), 지금 스택 t021의 13개. 문턱은 돌리기 전에 1P·2P로 정했다
+hard:
+  pools:
+    p386: {from: exp/386-stack-370pool-metas26/config.yaml}
+    t021: {from: exp/400-stack-seqadd-fullfit/t021-390-nn-grid-seedavg__grownet-valcat/config.yaml}
+  stacks:
+    s386: 386-stack-370pool-metas26
+    t021: 400-stack-seqadd-fullfit
+  k_mult: [1, 2]
