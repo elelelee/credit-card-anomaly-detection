@@ -1,0 +1,25 @@
+# 417 진단: 멤버가 기준 스택이 틀리는 행을 맞히는지 (src/complement.py). 사용자 질문 2026-11-29 "기존 멤버들이 못 맞추는 거를 얘는 맞추는지".
+# 기준은 386(400의 차례 더하기가 시작한 스택 — 400이 남긴 세 칸이 아직 없다)과 t021(지금 스택, exp/400-stack-seqadd-fullfit/oof.npy).
+# 멤버: DenseLight 412 세 칸, 400이 남긴 세 칸(mlp-valcat·tabnet-fe·grownet-valcat), 400이 되돌린 신경망 칸 몇 개(같은 크기 비교용)
+exp_id: 417-member-complement
+pipeline: 03-nn
+n_bins: 1000
+ref_corr: 0.92
+base:
+- 386-stack-370pool-metas26
+- 400-stack-seqadd-fullfit
+members:
+- 412-denselight-seedavg/raw
+- 412-denselight-seedavg/valcat
+- 412-denselight-seedavg/fe
+- 390-nn-grid-seedavg/mlp-valcat
+- 390-nn-grid-seedavg/tabnet-fe
+- 390-nn-grid-seedavg/grownet-valcat
+- 390-nn-grid-seedavg/mlp-raw
+- 390-nn-grid-seedavg/mlp-fe
+- 390-nn-grid-seedavg/tabm-valcat
+- 390-nn-grid-seedavg/tabm-fe
+- 390-nn-grid-seedavg/resnet-valcat
+- 390-nn-grid-seedavg/deepfm-valcat
+- 390-nn-grid-seedavg/node-raw
+- 390-nn-grid-seedavg/mlpplr-fe
