@@ -1,0 +1,110 @@
+{
+ "0": {
+  "n_start": 50,
+  "n_kept": 50,
+  "removed": [],
+  "rounds": 1,
+  "minutes": 6.1
+ },
+ "1": {
+  "n_start": 50,
+  "n_kept": 38,
+  "removed": [
+   "txn_count_last_24h",
+   "device_type",
+   "vc_int_amt",
+   "vc_int_dist",
+   "vc_int_bal",
+   "vc_int_age",
+   "vc_int_cardage",
+   "vn_dec_amt",
+   "vc_q7_mrisk",
+   "vc_q500_hrs",
+   "vc_q1000_hrs",
+   "vc_x_mcat_age"
+  ],
+  "rounds": 3,
+  "minutes": 16.9
+ },
+ "2": {
+  "n_start": 50,
+  "n_kept": 26,
+  "removed": [
+   "amount_usd",
+   "hours_since_last_txn",
+   "card_age_months",
+   "account_balance_usd",
+   "time_of_day_hour",
+   "day_of_week",
+   "vc_int_amt",
+   "vc_int_dist",
+   "vc_int_bal",
+   "vc_int_mrisk",
+   "vc_int_cvv",
+   "vc_int_disp",
+   "vc_int_cardage",
+   "vc_int_dow",
+   "vc_dec_amt",
+   "vn_dec_amt",
+   "vc_dec_hrs",
+   "vn_dec_hrs",
+   "vc_dec_vel",
+   "vn_dec_vel",
+   "vn_dec_dist",
+   "vc_q7_mrisk",
+   "vc_x_mcat_card_txn",
+   "vc_x_mcat_age"
+  ],
+  "rounds": 4,
+  "minutes": 18.4
+ },
+ "3": {
+  "n_start": 50,
+  "n_kept": 50,
+  "removed": [],
+  "rounds": 2,
+  "minutes": 9.5
+ },
+ "4": {
+  "n_start": 50,
+  "n_kept": 50,
+  "removed": [],
+  "rounds": 1,
+  "minutes": 4.7
+ },
+ "full": {
+  "rule": "majority 3/5",
+  "n_kept": 50,
+  "votes": {
+   "amount_usd": 4,
+   "hours_since_last_txn": 4,
+   "txn_count_last_24h": 4,
+   "card_age_months": 4,
+   "account_balance_usd": 4,
+   "time_of_day_hour": 4,
+   "day_of_week": 4,
+   "device_type": 4,
+   "vc_int_amt": 3,
+   "vc_int_dist": 3,
+   "vc_int_bal": 3,
+   "vc_int_mrisk": 4,
+   "vc_int_cvv": 4,
+   "vc_int_disp": 4,
+   "vc_int_age": 4,
+   "vc_int_cardage": 3,
+   "vc_int_dow": 4,
+   "vc_dec_amt": 4,
+   "vn_dec_amt": 3,
+   "vc_dec_hrs": 4,
+   "vn_dec_hrs": 4,
+   "vc_dec_vel": 4,
+   "vn_dec_vel": 4,
+   "vn_dec_dist": 4,
+   "vc_q7_mrisk": 3,
+   "vc_q500_hrs": 4,
+   "vc_q1000_hrs": 4,
+   "vc_x_mcat_card_txn": 4,
+   "vc_x_mcat_age": 3
+  }
+ }
+}

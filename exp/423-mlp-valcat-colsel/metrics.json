@@ -1,0 +1,64 @@
+{
+  "exp_id": "423-mlp-valcat-colsel",
+  "oof_auc": 0.94421,
+  "fold_auc": [
+    0.94233,
+    0.94559,
+    0.94946,
+    0.94501,
+    0.93937
+  ],
+  "fold_std": 0.00338,
+  "minutes": 8.48,
+  "iters": [
+    3,
+    5,
+    3,
+    4,
+    6
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.93969,
+      "minutes": 2.56
+    },
+    {
+      "seed": 43,
+      "oof_auc": 0.93863,
+      "minutes": 2.95
+    },
+    {
+      "seed": 44,
+      "oof_auc": 0.93677,
+      "minutes": 2.97
+    }
+  ],
+  "seed_avg": 3,
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94332,
+      0.94535,
+      0.94497,
+      0.93827,
+      0.93403
+    ]
+  },
+  "seed_std": 0.00148,
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      4,
+      5,
+      4
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "minutes": 2.22,
+    "test_spearman_vs_ref": 0.96737
+  }
+}

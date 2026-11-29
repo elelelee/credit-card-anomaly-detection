@@ -1,0 +1,85 @@
+{
+ "386-stack-370pool-metas26": {
+  "own_within_bin_auc": 0.49921
+ },
+ "rows": [
+  {
+   "base": "386-stack-370pool-metas26",
+   "member": "__ref__",
+   "spearman": 0.9129,
+   "within_bin_auc": 0.50709,
+   "within_bin_auc_fold": [
+    0.4986,
+    0.51048,
+    0.51714,
+    0.50917,
+    0.49804
+   ],
+   "base_own_fold": [
+    0.50353,
+    0.49983,
+    0.5051,
+    0.51115,
+    0.49509
+   ],
+   "missed_fraud_promoted": 0.1867,
+   "band_normal_promoted": 0.1518,
+   "promote_ratio": 1.229,
+   "n_missed_fraud": 2518,
+   "top_auc_member": 0.66548,
+   "top_auc_base": 0.78129
+  },
+  {
+   "base": "386-stack-370pool-metas26",
+   "member": "423-mlp-valcat-colsel",
+   "spearman": 0.9276,
+   "within_bin_auc": 0.48635,
+   "within_bin_auc_fold": [
+    0.47315,
+    0.49625,
+    0.48631,
+    0.48268,
+    0.48851
+   ],
+   "base_own_fold": [
+    0.50353,
+    0.49983,
+    0.5051,
+    0.51115,
+    0.49509
+   ],
+   "missed_fraud_promoted": 0.1052,
+   "band_normal_promoted": 0.0762,
+   "promote_ratio": 1.381,
+   "n_missed_fraud": 2518,
+   "top_auc_member": 0.74382,
+   "top_auc_base": 0.78129
+  },
+  {
+   "base": "386-stack-370pool-metas26",
+   "member": "390-nn-grid-seedavg/mlp-valcat",
+   "spearman": 0.9173,
+   "within_bin_auc": 0.48324,
+   "within_bin_auc_fold": [
+    0.47161,
+    0.4962,
+    0.48299,
+    0.48418,
+    0.4816
+   ],
+   "base_own_fold": [
+    0.50353,
+    0.49983,
+    0.5051,
+    0.51115,
+    0.49509
+   ],
+   "missed_fraud_promoted": 0.106,
+   "band_normal_promoted": 0.0759,
+   "promote_ratio": 1.397,
+   "n_missed_fraud": 2518,
+   "top_auc_member": 0.74376,
+   "top_auc_base": 0.78129
+  }
+ ]
+}
