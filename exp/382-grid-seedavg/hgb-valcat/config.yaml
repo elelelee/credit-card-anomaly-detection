@@ -1,0 +1,23 @@
+# 382 격자: 트리 계열 4개 × 입력 4종을 같은 조건(seed 3개 확률 평균, 안쪽 10%로 멈춤, train 전체 refit)으로 돌린다 (사용자 지시 2026-11-26).
+# 이 칸: 모델 hgb(설정은 hgb-raw와 같다) × 입력 원본 24열 + 값 임베딩용 범주 열 26개 (valcat).
+# 처음 격자에서는 뺐다 — sklearn HGB가 범주 수준이 max_bins(255)를 넘는 열을 받지 않는다. 2026-11-29 사용자 요청으로 다시 돌린다:
+# 수준이 250개를 넘는 범주 열은 학습 행에서 많이 나온 250개 수준만 남기고 나머지를 결측으로 둔다(cat_top_levels, 라벨 미사용).
+# 원본 숫자 열이 같이 들어가므로 값 자체는 남는다. 다른 valcat 칸(xgb·lgbm·cat)은 수준을 자르지 않았다 — 이 칸만의 차이다
+exp_id: 382-grid-seedavg/hgb-valcat
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+test_refit: true
+data: train
+features: [raw, valcat]
+seeds: [42, 43, 44]
+seed_avg: true
+model:
+  type: hgb
+  early_stopping_rounds: 200
+  early_stopping_metric: logloss
+  params:
+    learning_rate: 0.05
+    max_iter: 10000
+    l2_regularization: 1.0
+    cat_top_levels: 250

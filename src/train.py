@@ -605,6 +605,16 @@ def fit_predict(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, out=None):
         def str_cols(X):  # target encoding 열 이름이 np.str_라 sklearn이 이름 형식이 섞였다고 거부한다
             return X.set_axis([str(c) for c in X.columns], axis=1)
 
+        params = dict(params)
+        cap = int(params.pop("cat_top_levels", 0))
+        if cap:  # sklearn HGB는 범주 수준이 max_bins(255)를 넘는 열을 받지 않는다(382 hgb × valcat을 뺀 이유, 2026-11-29 다시 돌림).
+            # 그런 열은 학습 행에서 많이 나온 cap개 수준만 남기고 나머지를 결측으로 둔다(라벨 미사용). 같은 수준 집합을 세 프레임에 쓴다
+            X_tr, X_va, X_te = (X.copy() for X in (X_tr, X_va, X_te))
+            for c in X_tr.columns:
+                if isinstance(X_tr[c].dtype, pd.CategoricalDtype) and len(X_tr[c].cat.categories) > cap:
+                    keep = list(X_tr[c].value_counts().index[:cap])  # CategoricalIndex를 그대로 주면 원래 수준이 다 남는다
+                    for X in (X_tr, X_va, X_te):
+                        X[c] = X[c].cat.set_categories(keep)
         m = HistGradientBoostingClassifier(**params, early_stopping=True, scoring="loss", n_iter_no_change=es,
                                            random_state=seed)
         X_va_s = str_cols(X_va)
