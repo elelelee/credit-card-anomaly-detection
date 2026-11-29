@@ -15,8 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def cells_in_order(sel_dir):
-    m = re.search(r"for cell in ([^;]+);", (sel_dir / "chain.sh").read_text(encoding="utf-8"))
-    return m.group(1).split() if m else sorted(p.name for p in sel_dir.iterdir() if (p / "config.yaml").exists())
+    """체인 스크립트(*.sh, 줄이 여럿이면 파일 이름 순)의 `for cell in ...` 순서."""
+    out = []
+    for sh in sorted(sel_dir.glob("*.sh")):
+        for m in re.finditer(r"for cell in ([^;]+);", sh.read_text(encoding="utf-8")):
+            out += [c for c in m.group(1).split() if c not in out]
+    return out or sorted(p.name for p in sel_dir.iterdir() if (p / "config.yaml").exists())
 
 
 def read_rounds(cell_dir):
@@ -51,13 +55,14 @@ def main(sel_dir, mem_dir):
     status = (sel_dir / "run_status.txt").read_text(encoding="utf-8").splitlines() if (sel_dir / "run_status.txt").exists() else []
     now = time.time()
     print(time.strftime("%H:%M", time.localtime(now)), "기준")
+    sn, mn = sel_dir.name.split("-")[0], mem_dir.name.split("-")[0]  # 상태 줄의 실험 번호 (예: 425 열 선택, 426 멤버)
     for cell in cells_in_order(sel_dir):
         cd = sel_dir / cell
-        started = any(l.startswith(f"start 419 {cell} ") for l in status)
-        sel_done = any(l.startswith(f"done 419 {cell} ") for l in status)
-        sel_fail = any(l.startswith(f"FAILED 419 {cell} ") for l in status)
-        mem_done = any(l.startswith(f"done 420 {cell} ") for l in status)
-        mem_fail = any(l.startswith(f"FAILED 420 {cell} ") for l in status)
+        started = any(l.startswith(f"start {sn} {cell} ") for l in status)
+        sel_done = any(l.startswith(f"done {sn} {cell} ") for l in status)
+        sel_fail = any(l.startswith(f"FAILED {sn} {cell} ") for l in status)
+        mem_done = any(l.startswith(f"done {mn} {cell} ") for l in status)
+        mem_fail = any(l.startswith(f"FAILED {mn} {cell} ") for l in status)
         if not started:
             print(f"{cell}: 대기")
             continue
@@ -89,4 +94,8 @@ def main(sel_dir, mem_dir):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    main(ROOT / (a[0] if a else "exp/419-nn-colselect-ablate"), ROOT / (a[1] if len(a) > 1 else "exp/420-nn-fe-colsel"))
+    main(ROOT / (a[0] if a else "exp/425-nn-colselect-split"), ROOT / (a[1] if len(a) > 1 else "exp/426-nn-colsel-split"))
+    tail = [l for l in ((ROOT / (a[0] if a else "exp/425-nn-colselect-split")) / "run_status.txt").read_text(encoding="utf-8").splitlines()
+            if re.match(r"(start|done|FAILED) \d{3}-", l)]
+    for l in tail:  # 스택 바꿔 넣기 등 칸 밖의 단계
+        print(l)

@@ -1,0 +1,52 @@
+# 426 칸: deepfm-fe — 420-nn-fe-colsel/deepfm-fe와 설정이 같고 열 선택만 425-nn-colselect-split/deepfm-fe(확인용 holdout B를 더한 규칙)로 바꾼 멤버
+exp_id: 426-nn-colsel-split/deepfm-fe
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+test_refit: true
+data: train
+features:
+- raw
+- ratio
+- freq
+- digit
+- digit_all
+- digitx
+- arith
+- cyc
+- flag
+- count
+- grpstat
+- resid
+- unsup
+- rowstat
+- noise
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds:
+- 42
+- 43
+- 44
+seed_avg: true
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: deepfm
+    k: 16
+    n_bins: 32
+    discrete_max: 32
+    hidden:
+    - 256
+    - 128
+    dropout: 0.3
+    lr: 0.002
+    weight_decay: 1.0e-05
+    batch_size: 4096
+    max_epochs: 40
+    onehot_max_unique: 30
+fold_cols: exp/425-nn-colselect-split/deepfm-fe

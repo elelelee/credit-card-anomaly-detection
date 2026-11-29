@@ -13,6 +13,12 @@
 순위 상관 군집(평균 연결 |ρ| > cluster_rho)마다 하나까지만 뺀다 — 겹치는 열 둘은 혼자서는 둘 다 없어도 되는 것처럼 보이므로 한 번에
 빼지 않고, 빼고 난 뒤 다음 라운드에서 다시 잰다. 뺄 열이 없거나 max_rounds에 닿으면 멈춘다.
 
+확인용 holdout (config check_holdout, 2026-11-30 사용자 결정 — `425`부터): 고르는 holdout(A — 멈춤 시점·Δ·placebo)과 겹치지 않게 학습 행에서 사기 비율을
+맞춰 check_holdout 비율을 더 뗀다(B). B는 고르는 데 쓰지 않고, 라운드마다 열을 줄여 다시 학습한 기준 모델을 B의 check_metric(auc 기본 — 대회 지표)으로
+직전 라운드와 비교하는 데만 쓴다. 조금이라도 나빠지면 직전에 뺀 열을 되돌리고 멈춘다. 같은 holdout으로 고르고 확인하면 그 행에 맞춘 선택도 확인을
+통과하기 때문이다(`422` fold 2: 고른 holdout에서 AUC +0.0049, 바깥 fold −0.00097). max_rounds 라운드에서 뺀 열도 기준 모델만 한 번 더 학습해
+같은 확인을 거친다. check_holdout이 없으면 이전(413·422)과 같다.
+
 config (exp/<exp_id>/config.yaml): member(고를 멤버의 config), seed, placebo, placebo_eps, max_drop_per_round, cluster_rho,
 max_rounds, model_chunk(한 번에 forward하는 모델 수), parts(0~4 = 바깥 fold, full = test refit용 train 전체),
 full_rule(majority면 full을 다시 고르지 않고 바깥 fold 다섯 선택 중 3개 이상에서 남은 열로 — 모두 train 라벨만 쓴다).
@@ -128,8 +134,9 @@ class BatchedAdamW:
             p.grad = None
 
 
-def train_round(ref, data, mask_num, mask_cat, mcfg, scfg, n_placebo, dev, log):
-    """모델 M개를 함께 학습하고 모델마다 (best holdout logloss, best epoch, 그 epoch의 holdout AUC)를 돌려준다."""
+def train_round(ref, data, mask_num, mask_cat, mcfg, scfg, n_placebo, dev, log, check=None):
+    """모델 M개를 함께 학습하고 모델마다 (best holdout logloss, best epoch, 그 epoch의 holdout AUC)를 돌려준다.
+    check = (B 수치 텐서, B 범주 텐서, B 라벨)이면 기준 모델(0번)이 A로 고른 best epoch에서 낸 B 예측의 (logloss, AUC)를 넷째 값으로 더 돌려준다."""
     p = mcfg["params"]
     tn_t, tc_t, ty_t, vn_t, vc_t, vy = data
     M = mask_num.shape[0]
@@ -151,6 +158,7 @@ def train_round(ref, data, mask_num, mask_cat, mcfg, scfg, n_placebo, dev, log):
     plat_bad = torch.zeros(M, dtype=torch.long, device=dev)
     stopped = torch.zeros(M, dtype=torch.bool, device=dev)
     best_prob = torch.zeros((M, len(vy)), device=dev)
+    best_prob_b = torch.zeros(len(check[2]), device=dev) if check is not None else None
     vy_t = torch.from_numpy(vy.astype(np.float64)).to(dev)
     hid = model.hidden
     torch.manual_seed(int(scfg["seed"]) + 1)  # 배치 순서·dropout 마스크: 모든 모델·모든 라운드에 같다
@@ -190,6 +198,10 @@ def train_round(ref, data, mask_num, mask_cat, mcfg, scfg, n_placebo, dev, log):
             imp = ll < best[act]  # early stopping: nn.py와 같이 엄격한 부등호, 인내 es
             best[act[imp]], best_ep[act[imp]], wait[act[imp]] = ll[imp], epoch, 0
             best_prob[act[imp]] = prob[imp]
+            if check is not None and int(act[0]) == 0 and bool(imp[0]):  # 기준 모델이 A에서 나아진 epoch의 B 예측만 남긴다
+                bn_t, bc_t, _ = check
+                for r in range(0, len(bn_t), 16384):
+                    best_prob_b[r:r + 16384] = torch.sigmoid(model(model.ple(bn_t[r:r + 16384]), bc_t[r:r + 16384], act[:1]))[0]
             wait[act[~imp]] += 1
             stopped |= wait >= es
             lr[stopped] = 0.0
@@ -199,7 +211,12 @@ def train_round(ref, data, mask_num, mask_cat, mcfg, scfg, n_placebo, dev, log):
             break
     bp = best_prob.cpu().numpy()
     auc = [competition_metric(vy, bp[m]) for m in range(M)]
-    return best.cpu().numpy(), best_ep.cpu().numpy(), np.array(auc)
+    if check is None:
+        return best.cpu().numpy(), best_ep.cpu().numpy(), np.array(auc)
+    pb_, by = best_prob_b.double().cpu().numpy(), check[2]
+    pc = np.clip(pb_, 1e-15, 1 - 1e-15)
+    b_ll = float(-(by * np.log(pc) + (1 - by) * np.log(1 - pc)).mean())
+    return best.cpu().numpy(), best_ep.cpu().numpy(), np.array(auc), (b_ll, float(competition_metric(by, pb_)))
 
 
 def clusters(tn, names_num, cat_names, rho, seed):
@@ -226,46 +243,78 @@ def select_part(part, X_tr, y_tr, cat_cols, mcfg, scfg, dev, log, rounds_f):
     for c in (0, 1):
         idx_c = np.flatnonzero(y_tr == c)
         h[rng.choice(idx_c, int(round(hold * len(idx_c))), replace=False)] = True
-    X_fit, X_hold = X_tr.iloc[np.flatnonzero(~h)], X_tr.iloc[np.flatnonzero(h)]
-    y_fit, y_hold = y_tr[~h], y_tr[h]
+    b = check_mask(y_tr, h, seed, part, float(scfg["check_holdout"])) if scfg.get("check_holdout") else np.zeros(len(y_tr), bool)
+    X_fit, X_hold = X_tr.iloc[np.flatnonzero(~h & ~b)], X_tr.iloc[np.flatnonzero(h)]
+    y_fit, y_hold = y_tr[~h & ~b], y_tr[h]
+    X_chk, y_chk = (X_tr.iloc[np.flatnonzero(b)], y_tr[b]) if b.any() else (X_hold.iloc[:2], None)
     max_u = p.get("onehot_max_unique", 30)
-    (tn, tc), (vn, vc), _, n_num, cards = _prep(X_fit, X_hold, X_hold.iloc[:2], cat_cols, max_u, seed)
+    (tn, tc), (vn, vc), (bn, bc), n_num, cards = _prep(X_fit, X_hold, X_chk, cat_cols, max_u, seed)
     num = [c for c in X_fit.columns if c not in cat_cols]
     wide = [c for c in num if X_fit[c].nunique() > max_u]
     names_num = wide + [c for c in num if c not in wide]  # _prep의 열 순서
-    del X_fit, X_hold
+    del X_fit, X_hold, X_chk
+    if y_chk is not None:
+        log(f"  {part}: 학습 {int((~h & ~b).sum()):,}행 · 고르는 holdout A {int(h.sum()):,}행 · 확인 holdout B {int(b.sum()):,}행 "
+            f"(사기 {int(y_chk.sum())}) · 확인 지표 B {scfg.get('check_metric', 'auc')}")
     cl = clusters(tn, names_num, list(cat_cols), float(scfg.get("cluster_rho", 0.9)), seed)
     torch.manual_seed(seed)  # fit_predict_nn과 같은 순서로 초기값을 만든다 (seed 42 멤버의 첫 초기값과 같다)
     np.random.seed(seed)
     ref = build_model(p, n_num, cards, tn, seed)
     to = lambda a: torch.from_numpy(a).to(dev)  # noqa: E731
     data = (to(tn), to(tc), to(y_fit.astype(np.float32)), to(vn), to(vc), y_hold)
+    check = (to(bn), to(bc), y_chk.astype(np.float64)) if y_chk is not None else None
+    use_auc = scfg.get("check_metric", "auc") == "auc"
     names = names_num + list(cat_cols)
     active = list(names)
     n_pl = int(scfg.get("placebo", 4))
     hist = []
-    prev = None  # (직전 라운드 기준 logloss, 직전 라운드의 열 목록, 직전 라운드에 뺀 열)
-    for r in range(1, int(scfg.get("max_rounds", 8)) + 1):
+    prev = None  # (직전 라운드 기준 logloss, 직전 라운드의 열 목록, 직전 라운드에 뺀 열, 직전 라운드 B (logloss, AUC))
+    max_r = int(scfg.get("max_rounds", 8))
+    for r in range(1, max_r + (2 if check is not None else 1)):
         t0 = time.time()
-        M = 1 + n_pl + len(active)
+        verify_only = r > max_r  # max_rounds 라운드에서 뺀 열을 확인만 한다 (기준 모델 하나)
+        if verify_only and prev is None:
+            break
+        n_pl_r = 0 if verify_only else n_pl
+        M = 1 if verify_only else 1 + n_pl + len(active)
         keep = np.array([c in active for c in names], np.float32)
         masks = np.tile(keep, (M, 1))
-        for j, c in enumerate(active):
-            masks[1 + n_pl + j, names.index(c)] = 0.0
+        if not verify_only:
+            for j, c in enumerate(active):
+                masks[1 + n_pl + j, names.index(c)] = 0.0
         mt = torch.from_numpy(masks)
-        log(f"  {part} 라운드 {r}: 열 {len(active)}개 · 모델 {M}개")
-        ll, ep, auc = train_round(ref, data, mt[:, :n_num], mt[:, n_num:], mcfg, scfg, n_pl, dev, log)
-        if scfg.get("revert_if_worse") and prev is not None and ll[0] > prev[0]:
-            # 사용자 결정(2026-11-29 "조금이라도 나빠지면 빼지 마"): 한 번에 뺀 뒤 기준이 조금이라도 나빠지면 그 라운드에 뺀 열을 되돌리고 멈춘다
+        log(f"  {part} 라운드 {r}: 열 {len(active)}개 · 모델 {M}개" + (" (마지막 라운드에 뺀 열 확인만)" if verify_only else ""))
+        res = train_round(ref, data, mt[:, :n_num], mt[:, n_num:], mcfg, scfg, n_pl_r, dev, log, check=check)
+        ll, ep, auc = res[:3]
+        bchk = res[3] if check is not None else None
+        if check is not None and prev is not None:
+            worse = bchk[1] < prev[3][1] if use_auc else bchk[0] > prev[3][0]
+        else:
+            worse = prev is not None and ll[0] > prev[0]
+        if scfg.get("revert_if_worse") and prev is not None and worse:
+            # 사용자 결정(2026-11-29 "조금이라도 나빠지면 빼지 마"): 한 번에 뺀 뒤 기준이 조금이라도 나빠지면 그 라운드에 뺀 열을 되돌리고 멈춘다.
+            # check_holdout이 있으면 고르는 데 쓰지 않은 B로 판단한다 (2026-11-30)
             rec = dict(part=str(part), round=r, n_active=len(active), base_logloss=float(ll[0]), base_auc=float(auc[0]),
                        base_epoch=int(ep[0]), reverted=prev[2], prev_base_logloss=prev[0], dropped=[],
                        minutes=round((time.time() - t0) / 60, 2))
+            if bchk is not None:
+                rec.update(check_logloss=bchk[0], check_auc=bchk[1], prev_check_logloss=prev[3][0], prev_check_auc=prev[3][1])
             hist.append(rec)
             with open(rounds_f, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            log(f"  {part} 라운드 {r}: 기준 logloss {ll[0]:.6f} > 직전 {prev[0]:.6f} → 직전에 뺀 {len(prev[2])}열을 되돌리고 멈춘다 · "
-                f"{rec['minutes']}분")
+            what = (f"B AUC {bchk[1]:.5f} < 직전 {prev[3][1]:.5f}" if use_auc else f"B logloss {bchk[0]:.6f} > 직전 {prev[3][0]:.6f}") \
+                if bchk is not None else f"기준 logloss {ll[0]:.6f} > 직전 {prev[0]:.6f}"
+            log(f"  {part} 라운드 {r}: {what} → 직전에 뺀 {len(prev[2])}열을 되돌리고 멈춘다 · {rec['minutes']}분")
             active = prev[1]
+            break
+        if verify_only:
+            rec = dict(part=str(part), round=r, n_active=len(active), base_logloss=float(ll[0]), base_auc=float(auc[0]),
+                       base_epoch=int(ep[0]), verify_only=True, check_logloss=bchk[0], check_auc=bchk[1],
+                       prev_check_logloss=prev[3][0], prev_check_auc=prev[3][1], dropped=[], minutes=round((time.time() - t0) / 60, 2))
+            hist.append(rec)
+            with open(rounds_f, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            log(f"  {part} 라운드 {r}: B AUC {bchk[1]:.5f} (직전 {prev[3][1]:.5f}) → 마지막에 뺀 {len(prev[2])}열을 남긴다 · {rec['minutes']}분")
             break
         d_pl = ll[1:1 + n_pl] - ll[0]
         thr = float(np.max(np.abs(d_pl)))
@@ -286,14 +335,16 @@ def select_part(part, X_tr, y_tr, cat_cols, mcfg, scfg, dev, log, rounds_f):
                    auc_delta={c: round(float(auc[1 + n_pl + j] - auc[0]), 6) for j, c in enumerate(active)},
                    epoch={c: int(ep[1 + n_pl + j]) for j, c in enumerate(active)},
                    cluster={c: cl[c] for c in active}, minutes=round((time.time() - t0) / 60, 2))
+        if bchk is not None:
+            rec.update(check_logloss=bchk[0], check_auc=bchk[1])
         hist.append(rec)
         with open(rounds_f, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-        log(f"  {part} 라운드 {r}: 기준 logloss {ll[0]:.6f} · placebo 폭 {thr:.2e} · Δ<0 {rec['n_below_zero']}개 · "
-            f"폭 밖 {len(cand)}개 · 뺌 {drop} · {rec['minutes']}분")
+        log(f"  {part} 라운드 {r}: 기준 logloss {ll[0]:.6f}" + (f" · B AUC {bchk[1]:.5f}" if bchk is not None else "")
+            + f" · placebo 폭 {thr:.2e} · Δ<0 {rec['n_below_zero']}개 · 폭 밖 {len(cand)}개 · 뺌 {drop} · {rec['minutes']}분")
         if not drop:
             break
-        prev = (float(ll[0]), list(active), list(drop))
+        prev = (float(ll[0]), list(active), list(drop), bchk)
         active = [c for c in active if c not in drop]
     return active, hist
 
@@ -332,6 +383,16 @@ def part_data(part, X, y, fold, te, keep):
     if T_tr is not None:
         X_tr = pd.concat([X_tr, T_tr], axis=1)
     return X_tr, y_tr
+
+
+def check_mask(y_tr, h, seed, part, frac):
+    """확인용 holdout B: 고르는 holdout h와 겹치지 않게, 학습 행 전체의 frac 비율을 사기 비율을 맞춰 뗀다 (seed는 h와 다른 흐름)."""
+    rng = np.random.default_rng(seed * 100 + (99 if part == "full" else int(part)) + 50_000)
+    b = np.zeros(len(y_tr), bool)
+    for c in (0, 1):
+        idx_c = np.flatnonzero((y_tr == c) & ~h)
+        b[rng.choice(idx_c, int(round(frac * int((y_tr == c).sum()))), replace=False)] = True
+    return b
 
 
 def holdout_mask(y_tr, seed, part, hold):

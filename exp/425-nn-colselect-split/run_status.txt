@@ -1,0 +1,3 @@
+# 425: 확인용 holdout B를 더한 열 선택 (사용자 결정 2026-11-30 — MLP부터 다시). 두 줄: lane_mlp.sh · lane_ablate.sh
+start 425 mlp-valcat 01:20
+start 425 tabm-fe 01:20

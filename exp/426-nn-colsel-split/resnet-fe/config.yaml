@@ -1,0 +1,42 @@
+# 426 칸: resnet-fe — 420-nn-fe-colsel/resnet-fe와 설정이 같고 열 선택만 425-nn-colselect-split/resnet-fe(확인용 holdout B를 더한 규칙)로 바꾼 멤버
+exp_id: 426-nn-colsel-split/resnet-fe
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+test_refit: true
+data: train
+features:
+- raw
+- ratio
+- freq
+- digit
+- digit_all
+- digitx
+- arith
+- cyc
+- flag
+- count
+- grpstat
+- resid
+- unsup
+- rowstat
+- noise
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds:
+- 42
+- 43
+- 44
+seed_avg: true
+model:
+  type: pytabkit
+  cls: Resnet_RTDL_D_Classifier
+  early_stopping_metric: logloss
+  params:
+    batch_size: 1024
+    max_epochs: 40
+    es_patience: 6
+fold_cols: exp/425-nn-colselect-split/resnet-fe

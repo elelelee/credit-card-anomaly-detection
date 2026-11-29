@@ -1,0 +1,20 @@
+# 425 칸: mlp-fe — 413-mlp-colselect(src/col_select.py — 열마다 다시 학습 + placebo)와 같은 방법·규칙에 확인용 holdout을 더함(사용자 결정 2026-11-30): 고르는 holdout A(10%, 멈춤·Δ)와 겹치지 않는 B(10%)를 더 떼고,
+# 라운드마다 열을 줄여 다시 학습한 기준 모델을 B의 AUC로 직전 라운드와 비교해 조금이라도 나빠지면 되돌리고 멈춘다. 마지막 라운드에 뺀 열도 같은 확인을 거친다.
+# 고른 열로 만든 멤버는 426-nn-colsel-split/mlp-fe
+exp_id: 425-nn-colselect-split/mlp-fe
+pipeline: 03-nn
+member: exp/390-nn-grid-seedavg/mlp-fe/config.yaml
+seed: 42
+holdout: 0.1
+check_holdout: 0.1
+check_metric: auc
+placebo: 4
+placebo_eps: 1.0e-3
+max_drop_per_round: 15
+cluster_rho: 0.9
+max_rounds: 4
+model_chunk: 12
+tf32: true
+parts: [0, 1, 2, 3, 4, full]
+full_rule: majority
+revert_if_worse: true

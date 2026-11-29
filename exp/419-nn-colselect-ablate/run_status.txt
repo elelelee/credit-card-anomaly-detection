@@ -3,3 +3,4 @@
 start 419 tabm-fe 00:35
 start 419 tabm-fe 00:43
 # 00:43 줄은 옛 대기 체인(22:04에 띄움, TaskStop 뒤에도 sh가 남음)이 424가 끝나자 같은 칸을 또 띄운 것 — 00:48에 그 체인과 중복 실행을 껐다. 라운드를 끝내기 전이라 rounds.jsonl·cols에는 쓰지 않았다
+# 01:20 멈춤(사용자 결정 2026-11-30): 고르는 holdout과 확인하는 holdout이 같아서 — 확인용 holdout B를 더한 규칙으로 MLP부터 다시(425·426). tabm-fe는 fold 0만 끝남(옛 규칙)

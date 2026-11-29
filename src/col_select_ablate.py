@@ -10,7 +10,12 @@
    빼는 결정은 이렇게 매번 재학습으로 확인한다. 뺄 열이 없거나 max_rounds에 닿아도 멈춘다.
 바깥 fold마다 그 fold의 학습 행 안에서만 고른다(nested). test refit용 열은 다섯 fold 선택의 과반(full_rule majority).
 
-config (exp/<exp_id>/<칸>/config.yaml): member, seed, holdout, max_drop_per_round, cluster_rho, max_rounds, revert_if_worse, parts, full_rule
+확인용 holdout (config check_holdout, 2026-11-30 사용자 결정 — `425`부터): 고르는 holdout(A — 멈춤 시점·지우기 중요도)과 겹치지 않게 B를 더 떼고,
+4의 '나빠지면 되돌리기'를 B의 check_metric(auc 기본 — 대회 지표)으로 판단한다. B는 고르는 데 쓰지 않는다. max_rounds 라운드에서 뺀 열도 모델을
+한 번 더 학습해 같은 확인을 거친다. 자세한 이유는 src/col_select.py 머리말. check_holdout이 없으면 이전(419)과 같다.
+
+config (exp/<exp_id>/<칸>/config.yaml): member, seed, holdout, check_holdout, check_metric, max_drop_per_round, cluster_rho, max_rounds,
+revert_if_worse, parts, full_rule
 출력: cols_fold<k>.txt·cols_full.txt, rounds.jsonl(라운드마다 열별 Δ), metrics.json, select.log
 """
 import json
@@ -25,7 +30,7 @@ from sklearn.metrics import log_loss
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from col_select import clusters, holdout_mask, majority_full, member_data, part_data  # noqa: E402
+from col_select import check_mask, clusters, holdout_mask, majority_full, member_data, part_data  # noqa: E402
 from metric import competition_metric  # noqa: E402
 from train import fit_predict, set_deterministic  # noqa: E402
 
@@ -60,30 +65,59 @@ def ablation_deltas(predict, X_hold, y_hold, base_ll, fills, cat_cols):
 def select_part(part, X_tr, y_tr, cat_cols, mcfg, scfg, log, rounds_f):
     seed = int(scfg["seed"])
     h = holdout_mask(y_tr, seed, part, float(scfg.get("holdout", 0.1)))
-    X_fit, X_hold = X_tr.iloc[np.flatnonzero(~h)], X_tr.iloc[np.flatnonzero(h)]
-    y_fit, y_hold = y_tr[~h], y_tr[h]
+    b = check_mask(y_tr, h, seed, part, float(scfg["check_holdout"])) if scfg.get("check_holdout") else np.zeros(len(y_tr), bool)
+    X_fit, X_hold = X_tr.iloc[np.flatnonzero(~h & ~b)], X_tr.iloc[np.flatnonzero(h)]
+    y_fit, y_hold = y_tr[~h & ~b], y_tr[h]
+    chk = bool(b.any())
+    X_chk, y_chk = (X_tr.iloc[np.flatnonzero(b)], y_tr[b]) if chk else (None, None)
+    use_auc = scfg.get("check_metric", "auc") == "auc"
+    if chk:
+        log(f"  {part}: 학습 {int((~h & ~b).sum()):,}행 · 고르는 holdout A {int(h.sum()):,}행 · 확인 holdout B {int(b.sum()):,}행 "
+            f"(사기 {int(y_chk.sum())}) · 확인 지표 B {scfg.get('check_metric', 'auc')}")
     num = [c for c in X_fit.columns if c not in cat_cols]
     samp = X_fit[num].sample(n=min(200_000, len(X_fit)), random_state=seed)
     cl = clusters(samp.fillna(samp.median()).to_numpy(np.float64), num, list(cat_cols), float(scfg.get("cluster_rho", 0.9)), seed)
     fills = fill_values(X_fit, cat_cols)
     active = list(X_tr.columns)
-    prev, hist = None, []
-    for r in range(1, int(scfg.get("max_rounds", 4)) + 1):
+    prev, hist = None, []  # prev = (직전 기준 logloss, 직전 열 목록, 직전에 뺀 열, 직전 B (logloss, AUC))
+    max_r = int(scfg.get("max_rounds", 4))
+    for r in range(1, max_r + (2 if chk else 1)):
         t0 = time.time()
+        verify_only = r > max_r  # max_rounds 라운드에서 뺀 열을 확인만 한다
+        if verify_only and prev is None:
+            break
         cc = [c for c in cat_cols if c in active]
-        o = {"want_predictor": True}
-        p_hold, _, it, _ = fit_predict(mcfg, seed, X_fit[active], y_fit, X_hold[active], y_hold, X_hold[active].iloc[:2], cc, out=o)
+        o = None if verify_only else {"want_predictor": True}
+        p_hold, p_chk, it, _ = fit_predict(mcfg, seed, X_fit[active], y_fit, X_hold[active], y_hold,
+                                           X_chk[active] if chk else X_hold[active].iloc[:2], cc, out=o)
         base = float(log_loss(y_hold, np.clip(p_hold, 1e-15, 1 - 1e-15)))
         base_auc = float(competition_metric(y_hold, p_hold))
-        if scfg.get("revert_if_worse") and prev is not None and base > prev[0]:
+        bchk = (float(log_loss(y_chk, np.clip(p_chk, 1e-15, 1 - 1e-15))), float(competition_metric(y_chk, p_chk))) if chk else None
+        if chk and prev is not None:
+            worse = bchk[1] < prev[3][1] if use_auc else bchk[0] > prev[3][0]
+        else:
+            worse = prev is not None and base > prev[0]
+        if scfg.get("revert_if_worse") and prev is not None and worse:
             rec = dict(part=str(part), round=r, n_active=len(active), base_logloss=base, base_auc=base_auc, base_iters=it,
                        reverted=prev[2], prev_base_logloss=prev[0], dropped=[], minutes=round((time.time() - t0) / 60, 2))
+            if chk:
+                rec.update(check_logloss=bchk[0], check_auc=bchk[1], prev_check_logloss=prev[3][0], prev_check_auc=prev[3][1])
             hist.append(rec)
             with open(rounds_f, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            log(f"  {part} 라운드 {r}: 기준 logloss {base:.6f} > 직전 {prev[0]:.6f} → 직전에 뺀 {len(prev[2])}열을 되돌리고 멈춘다 · "
-                f"{rec['minutes']}분")
+            what = (f"B AUC {bchk[1]:.5f} < 직전 {prev[3][1]:.5f}" if use_auc else f"B logloss {bchk[0]:.6f} > 직전 {prev[3][0]:.6f}") \
+                if chk else f"기준 logloss {base:.6f} > 직전 {prev[0]:.6f}"
+            log(f"  {part} 라운드 {r}: {what} → 직전에 뺀 {len(prev[2])}열을 되돌리고 멈춘다 · {rec['minutes']}분")
             active = prev[1]
+            break
+        if verify_only:
+            rec = dict(part=str(part), round=r, n_active=len(active), base_logloss=base, base_auc=base_auc, base_iters=it, verify_only=True,
+                       check_logloss=bchk[0], check_auc=bchk[1], prev_check_logloss=prev[3][0], prev_check_auc=prev[3][1], dropped=[],
+                       minutes=round((time.time() - t0) / 60, 2))
+            hist.append(rec)
+            with open(rounds_f, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            log(f"  {part} 라운드 {r}: B AUC {bchk[1]:.5f} (직전 {prev[3][1]:.5f}) → 마지막에 뺀 {len(prev[2])}열을 남긴다 · {rec['minutes']}분")
             break
         d = ablation_deltas(o["predictor"], X_hold[active], y_hold, base, fills, cc)
         cand = sorted((c for c in active if d[c] < 0), key=lambda c: d[c])
@@ -98,14 +132,16 @@ def select_part(part, X_tr, y_tr, cat_cols, mcfg, scfg, log, rounds_f):
         rec = dict(part=str(part), round=r, n_active=len(active), base_logloss=base, base_auc=base_auc, base_iters=it,
                    n_below_zero=len(cand), dropped=drop, delta={c: round(v, 7) for c, v in sorted(d.items(), key=lambda t: t[1])},
                    cluster={c: cl[c] for c in active}, minutes=round((time.time() - t0) / 60, 2))
+        if chk:
+            rec.update(check_logloss=bchk[0], check_auc=bchk[1])
         hist.append(rec)
         with open(rounds_f, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-        log(f"  {part} 라운드 {r}: 열 {len(active)}개 · 기준 logloss {base:.6f} (AUC {base_auc:.5f}, 반복 {it}) · Δ<0 {len(cand)}개 · "
-            f"뺌 {drop} · {rec['minutes']}분")
+        log(f"  {part} 라운드 {r}: 열 {len(active)}개 · 기준 logloss {base:.6f} (AUC {base_auc:.5f}, 반복 {it})"
+            + (f" · B AUC {bchk[1]:.5f}" if chk else "") + f" · Δ<0 {len(cand)}개 · 뺌 {drop} · {rec['minutes']}분")
         if not drop:
             break
-        prev = (base, list(active), list(drop))
+        prev = (base, list(active), list(drop), bchk)
         active = [c for c in active if c not in drop]
     return active, hist
 

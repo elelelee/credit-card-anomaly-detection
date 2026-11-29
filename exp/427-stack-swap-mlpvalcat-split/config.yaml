@@ -1,0 +1,18 @@
+# 427: t008(386 + 390 mlp-valcat)의 MLP 자리를 426-nn-colsel-split/mlp-valcat(확인용 holdout을 더한 규칙으로 고른 열의 mlp-valcat)로 바꿔 본다 — 386에 넣고 메타 전부·3단계를 다시 맞춰
+# t008(0.951989)과 비교한다. 규칙은 424-stack-swap-mlpvalcat-colsel와 같다(src/seq_stack.py)
+exp_id: 427-stack-swap-mlpvalcat-split
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+base: 386-stack-370pool-metas26
+max_not_up: 1
+passes: 1
+skip_metas:
+- cat_raw
+- cat_mem
+workers: 1
+keep_rejected: true
+candidates:
+- 426-nn-colsel-split/mlp-valcat
+groups:
+  nn_fe:
+  - 426-nn-colsel-split/mlp-valcat
