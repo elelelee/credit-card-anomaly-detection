@@ -1,0 +1,23 @@
+{
+ "n_cols": 122,
+ "n_numeric": 117,
+ "n_rows": 200000,
+ "pairs_gt_0.8": 77,
+ "cols_gt_0.8": 48,
+ "pairs_gt_0.9": 23,
+ "cols_gt_0.9": 31,
+ "pairs_gt_0.95": 7,
+ "cols_gt_0.95": 11,
+ "pairs_gt_0.99": 5,
+ "cols_gt_0.99": 7,
+ "eig_min": 0.00035454242724972985,
+ "eig_max": 13.959691964033691,
+ "cond": 39373.82634942269,
+ "eig_lt_0_01": 7,
+ "eig_lt_0_05": 21,
+ "vif_gt_10": 47,
+ "vif_gt_100": 7,
+ "vif_gt_1000": 2,
+ "clusters_avg_gt_0.9": 101,
+ "clusters_avg_gt_0.95": 111
+}

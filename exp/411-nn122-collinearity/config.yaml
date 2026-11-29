@@ -1,0 +1,8 @@
+exp_id: 411-nn122-collinearity
+pipeline: 03-nn
+# 진단: 신경망 멤버(062 TabM·068 RealMLP·134 MLP-PLR·390 *-fe 칸)가 쓰는 122열 입력의 공선성. 학습 없음 (src/collinearity.py)
+source: exp/068-realmlp-nols/config.yaml
+columns: exp/068-realmlp-nols/features.txt
+fold: 0
+sample: 200000
+seed: 0

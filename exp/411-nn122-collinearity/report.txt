@@ -1,0 +1,51 @@
+열 122개 중 수치 117개 · 쌍 6786개 · 표본 200000행 (fold 0 학습 행)
+|rho|>0.8: 쌍 77 (같은 그룹 40, 다른 그룹 37), 걸린 열 48
+|rho|>0.9: 쌍 23 (같은 그룹 10, 다른 그룹 13), 걸린 열 31
+|rho|>0.95: 쌍 7 (같은 그룹 4, 다른 그룹 3), 걸린 열 11
+|rho|>0.99: 쌍 5 (같은 그룹 4, 다른 그룹 1), 걸린 열 7
+가장 겹치는 쌍:
+  0.9996  gz_mrisk_by_mcat [grpstat] ~ grank_mrisk_by_mcat [grpstat]
+  0.9961  boolpat [flag] ~ cnt_boolpat [count]
+  0.9946  gz_mrisk_by_mcat [grpstat] ~ gratio_mrisk_by_mcat [grpstat]
+  0.9939  gratio_mrisk_by_mcat [grpstat] ~ grank_mrisk_by_mcat [grpstat]
+  0.9906  gz_amt_by_mcat [grpstat] ~ gratio_amt_by_mcat [grpstat]
+  0.9781  risk_flag_count [ratio] ~ cnt_cvv_disp_boolpat [count]
+  0.9544  velocity_score [raw] ~ te_q20vel_txn [te]
+  0.9492  mahalanobis [unsup] ~ iso_score [unsup]
+  0.9435  merchant_risk_score [raw] ~ te_q20dist_q20mrisk [te]
+  0.9433  txn_count_last_24h [raw] ~ te_q20dist_txn [te]
+  0.9421  merchant_risk_score [raw] ~ te_q20amt_q20mrisk [te]
+  0.9413  merchant_risk_score [raw] ~ te_q20bal_q20mrisk [te]
+  0.9380  velocity_x_merchant_risk [ratio] ~ rk_vel_plus_mrisk [rowstat]
+  0.9371  merchant_risk_score [raw] ~ te_mrisk_dg_p1 [te]
+  0.9292  pred_vel [resid] ~ te_q20hrs_txn [te]
+  0.9285  te_mcat_auth [te] ~ te_mcat_card_auth [te]
+  0.9262  te_auth_chan [te] ~ te_card_auth_chan [te]
+  0.9197  te_q20amt_q20mrisk [te] ~ te_q20dist_q20mrisk [te]
+  0.9193  te_q20dist_q20mrisk [te] ~ te_q20bal_q20mrisk [te]
+  0.9170  te_q20amt_q20mrisk [te] ~ te_q20bal_q20mrisk [te]
+  0.9161  rk_vel_plus_mrisk [rowstat] ~ te_q20vel_q20mrisk [te]
+  0.9130  velocity_score [raw] ~ te_x_vel [te]
+  0.9067  merchant_risk_score [raw] ~ te_x_mrisk [te]
+  0.8978  te_auth_chan [te] ~ te_auth_chan_dev [te]
+  0.8972  te_x_vel [te] ~ te_q20vel_txn [te]
+상관행렬 고유값 최소 3.55e-04 · 최대 14.0 · 조건수 3.94e+04 · 0.01 미만 7개 · 0.05 미만 21개
+VIF>10 47개 · >100 7개 · >1000 2개
+  VIF 1557  gz_mrisk_by_mcat [grpstat]
+  VIF 1319  grank_mrisk_by_mcat [grpstat]
+  VIF 599  boolpat [flag]
+  VIF 553  cnt_boolpat [count]
+  VIF 209  gratio_mrisk_by_mcat [grpstat]
+  VIF 152  risk_flag_count [ratio]
+  VIF 119  cnt_cvv_disp_boolpat [count]
+  VIF 98  velocity_score [raw]
+  VIF 87  rk_vel_plus_mrisk [rowstat]
+  VIF 76  merchant_risk_score [raw]
+  VIF 74  gratio_amt_by_mcat [grpstat]
+  VIF 66  gz_amt_by_mcat [grpstat]
+  VIF 53  hours_since_last_txn [raw]
+  VIF 45  rk_hrs_plus_vel [rowstat]
+  VIF 42  cvv_boolpat [flag]
+평균 |rho|>0.9로 묶은 군집: 101개 (열 117개)
+평균 |rho|>0.95로 묶은 군집: 111개 (열 117개)
+그룹별 수치 열 수: te 59, raw 19, grpstat 7, unsup 7, freq 4, count 4, resid 4, rowstat 4, arith 3, ratio 2, digit_all 2, flag 2
