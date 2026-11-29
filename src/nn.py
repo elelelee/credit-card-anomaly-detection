@@ -823,8 +823,11 @@ def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=No
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, mode="min", factor=0.5, patience=2)
     bce = torch.nn.BCEWithLogitsLoss()
     bs = p.get("batch_size", 2048)
-    # TabM은 (행 × k × hidden) 활성값이 생겨 큰 배치로 예측하면 GPU 메모리(8GB)를 넘는다
-    pred_bs = p.get("predict_batch_size", 8192 if p.get("arch") == "tabm" else 65536)
+    # TabM은 (행 × k × hidden) 활성값이 생겨 큰 배치로 예측하면 GPU 메모리(8GB)를 넘는다.
+    # PLE 수치 임베딩도 (행 × 수치 열 × 구간 수) 중간 텐서가 커서, 122열 입력에서 65536행 예측이 4.85GB를 잡는다(2026-11-29 측정 — 학습은 0.5GB).
+    # 예측 배치는 결과를 바꾸지 않으므로 PLE를 쓰면 8192로 둔다
+    big = p.get("arch") == "tabm" or p.get("num_embedding") == "ple"
+    pred_bs = p.get("predict_batch_size", 8192 if big else 65536)
 
     def loss_fn(out, yb):  # TabM은 (B, k) logit: 멤버 k개의 손실 평균
         return bce(out, yb[:, None].expand_as(out) if out.dim() == 2 else yb)
@@ -876,7 +879,11 @@ def fit_predict_nn(cfg, seed, X_tr, y_tr, X_va, y_va, X_te, cat_cols, margins=No
     curves = {k: (np.arange(1, len(v) + 1), np.asarray(v)) for k, v in hist.items()}
     if want:
         out["predictor"] = lambda X: predict(*enc(X))
-    return predict(vn, vc, m_va), predict(sn, sc, m_te), best_epoch, curves
+    p_va_out, p_te_out = predict(vn, vc, m_va), predict(sn, sc, m_te)
+    if not want:  # 다음 seed·fold나 다른 프로세스가 GPU 메모리를 쓸 수 있게 잡아 둔 캐시를 놓는다 (예측 함수를 넘길 때는 모델을 남긴다)
+        del model, opt, tn_t, tc_t, ty_t
+        torch.cuda.empty_cache()
+    return p_va_out, p_te_out, best_epoch, curves
 
 
 def p_arch(cfg):
