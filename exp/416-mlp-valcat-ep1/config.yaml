@@ -1,0 +1,36 @@
+# 390 mlp-valcat(스택 t021의 멤버)을 holdout best epoch → 1 epoch 고정·마지막 epoch로 (사용자 제안 2026-11-29 — "1 epoch MLP는 기존 멤버들과 다를 것 같다").
+# 덜 학습한 판이 풀의 멤버와 얼마나·어디서 다르게 틀리는지 보려는 멤버다. 스택에 넣어 맞추지는 않는다(사용자 결정 2026-11-29: 유사성만 본다).
+# 고르는 것이 없으므로 fixed_fit(holdout 없이 학습 fold 전체, test는 train 전체). 나머지 설정은 390 mlp-valcat 그대로
+exp_id: 416-mlp-valcat-ep1
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+fixed_fit: true
+test_refit: true
+data: train
+features:
+- raw
+- valcat
+seeds:
+- 42
+- 43
+- 44
+seed_avg: true
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    num_embedding: ple
+    n_bins: 32
+    d_num: 16
+    hidden:
+    - 256
+    - 128
+    dropout: 0.3
+    lr: 0.002
+    weight_decay: 1.0e-05
+    batch_size: 4096
+    emb_dim_max: 8
+    max_epochs: 40
+    fixed_epochs: 1   # 검증 셋으로 고르지 않고 1 epoch만 돈 가중치 (src/nn.py)
+    onehot_max_unique: 30

@@ -1,0 +1,54 @@
+{
+  "exp_id": "416-mlp-valcat-ep1",
+  "oof_auc": 0.93936,
+  "fold_auc": [
+    0.94004,
+    0.9415,
+    0.94674,
+    0.94012,
+    0.93166
+  ],
+  "fold_std": 0.00484,
+  "minutes": 2.02,
+  "iters": [
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.93014,
+      "minutes": 0.75
+    },
+    {
+      "seed": 43,
+      "oof_auc": 0.93403,
+      "minutes": 0.64
+    },
+    {
+      "seed": 44,
+      "oof_auc": 0.93123,
+      "minutes": 0.63
+    }
+  ],
+  "seed_avg": 3,
+  "seed_std": 0.00201,
+  "test_refit": {
+    "mode": "fixed",
+    "iters": [
+      1,
+      1,
+      1
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "minutes": 0.42,
+    "test_spearman_vs_ref": 0.91552
+  }
+}
