@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from col_select import clusters, holdout_mask, majority_full, member_data, part_data  # noqa: E402
 from metric import competition_metric  # noqa: E402
-from train import fit_predict  # noqa: E402
+from train import fit_predict, set_deterministic  # noqa: E402
 
 
 def fill_values(X_fit, cat_cols):
@@ -116,6 +116,7 @@ def main(config_path):
     scfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     mcfg_all = yaml.safe_load((ROOT / scfg["member"]).read_text(encoding="utf-8"))
     mcfg = mcfg_all["model"]
+    set_deterministic(scfg.get("deterministic", True))
     logf = open(exp_dir / "select.log", "a", encoding="utf-8")
 
     def log(msg):

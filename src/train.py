@@ -55,6 +55,11 @@ import sys
 import time
 from pathlib import Path
 
+# 결정적 GPU 연산(2026-11-29 사용자 결정 "켜기만"): 같은 seed로 두 번 학습한 MLP의 예측이 최대 0.099까지 달랐다 — 범주 임베딩 기울기 합 등
+# 더하는 순서가 실행마다 바뀌는 연산 때문이다. cuBLAS 작업 공간 설정은 CUDA가 처음 초기화되기 전에 있어야 해서 import 전에 둔다.
+# 켜는 것은 set_deterministic(main·열 선택 스크립트가 부른다). config deterministic: false면 끈다
+os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+
 import numpy as np
 import pandas as pd
 import yaml
@@ -998,10 +1003,20 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None,
     return metrics
 
 
+def set_deterministic(on=True):
+    """torch의 결정적 알고리즘을 켠다. 결정적 구현이 없는 연산은 멈추지 않고 경고만 낸다(warn_only) — 그 연산은 여전히 실행마다 다를 수 있다.
+    같은 seed·같은 설정이면 같은 결과가 나와 판 비교(바꾼 것 하나)가 재실행 잡음 없이 된다. 속도 차이는 잡음 안이었다(25만 행 PLE MLP 4 epoch)."""
+    import torch
+
+    torch.use_deterministic_algorithms(bool(on), warn_only=True)
+    torch.backends.cudnn.benchmark = False
+
+
 def main(config_path):
     config_path = Path(config_path).resolve()
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     exp_dir = config_path.parent
+    set_deterministic(cfg.get("deterministic", True))
     # fold_cache: true — 끝난 fold의 예측을 exp/<exp_id>/fold_cache/에 남겨, 중단 뒤 다시 돌리면 남은 fold만 학습한다.
     # config가 바뀌면 남은 파일을 쓰지 않고 멈춘다. 실험이 끝나면 지운다 (fold 하나가 긴 모델용, 결과는 같다)
     if cfg.get("fold_cache"):

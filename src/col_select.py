@@ -20,10 +20,12 @@ full_rule(majority면 full을 다시 고르지 않고 바깥 fold 다섯 선택 
 """
 import json
 import math
+import os
 import sys
 import time
 from pathlib import Path
 
+os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")  # 결정적 GPU 연산 (train.py set_deterministic과 같다)
 import numpy as np
 import pandas as pd
 import torch
@@ -362,6 +364,7 @@ def main(config_path):
     mcfg = mcfg_all["model"]
     assert mcfg["type"] == "nn" and mcfg["params"].get("arch", "mlp") == "mlp" and mcfg["params"].get("num_embedding") == "ple"
     torch.backends.cuda.matmul.allow_tf32 = bool(scfg.get("tf32", True))  # 고르는 데만 쓴다. 멤버 학습은 nn.py 그대로(fp32)
+    torch.use_deterministic_algorithms(bool(scfg.get("deterministic", True)), warn_only=True)
     dev = torch.device("cuda")
     logf = open(exp_dir / "select.log", "a", encoding="utf-8")
 
