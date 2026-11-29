@@ -1,0 +1,19 @@
+# 421 보조 진단: 414(열 고른 mlp-fe)가 기존 멤버가 틀리는 행을 맞히는지 (src/complement.py --hard, 417과 같은 방법·문턱). 원래 판 390 mlp-fe와 스택의 390 mlp-valcat을 나란히 둔다
+exp_id: 421-stack-swap-mlp-colsel/complement
+pipeline: 03-nn
+n_bins: 1000
+ref_corr: 0.92
+base:
+- 386-stack-370pool-metas26
+members:
+- 414-mlp-fe-colsel
+- 390-nn-grid-seedavg/mlp-fe
+- 390-nn-grid-seedavg/mlp-valcat
+hard:
+  pools:
+    p386: {from: exp/386-stack-370pool-metas26/config.yaml}
+    t008: {from: exp/400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat/config.yaml}
+  stacks:
+    s386: 386-stack-370pool-metas26
+    t008: 400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat
+  k_mult: [1, 2]

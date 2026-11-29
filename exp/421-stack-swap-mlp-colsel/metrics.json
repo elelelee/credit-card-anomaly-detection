@@ -1,0 +1,27 @@
+{
+  "exp_id": "421-stack-swap-mlp-colsel",
+  "base": "386-stack-370pool-metas26",
+  "final_stack": "386-stack-370pool-metas26",
+  "added": [],
+  "n_trials": 1,
+  "oof_auc": 0.95197,
+  "fold_auc": [
+    0.95096,
+    0.95242,
+    0.95714,
+    0.95228,
+    0.94748
+  ],
+  "fold_std": 0.0031,
+  "vs_base": 0.0,
+  "vs_base_fold": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "vs_base_up": 0,
+  "max_not_up": 1,
+  "minutes": 20.1
+}

@@ -1,0 +1,64 @@
+{
+  "exp_id": "414-mlp-fe-colsel",
+  "oof_auc": 0.94588,
+  "fold_auc": [
+    0.9456,
+    0.94823,
+    0.95163,
+    0.94599,
+    0.94071
+  ],
+  "fold_std": 0.00357,
+  "minutes": 10.31,
+  "iters": [
+    5,
+    4,
+    2,
+    6,
+    5
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94283,
+      "minutes": 3.5
+    },
+    {
+      "seed": 43,
+      "oof_auc": 0.94383,
+      "minutes": 3.46
+    },
+    {
+      "seed": 44,
+      "oof_auc": 0.94245,
+      "minutes": 3.35
+    }
+  ],
+  "seed_avg": 3,
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94505,
+      0.94849,
+      0.94795,
+      0.94061,
+      0.94076
+    ]
+  },
+  "seed_std": 0.00071,
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      4,
+      4,
+      5
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "minutes": 2.2,
+    "test_spearman_vs_ref": 0.976
+  }
+}
