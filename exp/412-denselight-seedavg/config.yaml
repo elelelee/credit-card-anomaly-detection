@@ -1,0 +1,11 @@
+# 412: LightAutoML denselight 구조(src/nn.py arch denselight)를 390 격자와 같은 입력 3종 × seed 3개 평균으로. 사용자 요청 2026-11-29.
+# 구조와 학습 기본값은 LightAutoML TorchModel이 denselight에 주는 값을 따른다: 은닉 512 × 3, dropout 0.1, 입력 dropout 0.1, ReLU,
+# Adam lr 3e-4·weight decay 0, batch 1024(학습 행 10만 초과), 20 epoch. 다른 점: 수치 임베딩은 390 MLP 칸과 같은 PLE(LightAutoML 기본 embedder는
+# 호출하는 쪽 preset이 정한다), 학습률 감쇠는 우리 루프의 ReduceLROnPlateau(0.5, 2), 멈춤은 nested holdout logloss로 5 epoch 인내,
+# 상위 checkpoint 평균(SWA)은 하지 않는다.
+exp_id: 412-denselight-seedavg
+pipeline: 03-nn
+members:
+- 412-denselight-seedavg/raw
+- 412-denselight-seedavg/valcat
+- 412-denselight-seedavg/fe

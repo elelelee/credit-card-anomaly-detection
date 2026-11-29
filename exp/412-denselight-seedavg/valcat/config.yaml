@@ -1,0 +1,37 @@
+# 412 칸: denselight × valcat. 입력·fold·seed·nested 설정은 390 mlp-valcat과 같고 model.params만 다르다
+exp_id: 412-denselight-seedavg/valcat
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+test_refit: true
+data: train
+features:
+- raw
+- valcat
+seeds:
+- 42
+- 43
+- 44
+seed_avg: true
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: denselight
+    num_embedding: ple
+    n_bins: 32
+    d_num: 16
+    hidden:
+    - 512
+    - 512
+    - 512
+    dropout: 0.1
+    input_dropout: 0.1
+    detach_input: true
+    lr: 0.0003
+    weight_decay: 0.0
+    batch_size: 1024
+    emb_dim_max: 8
+    max_epochs: 20
+    onehot_max_unique: 30

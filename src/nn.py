@@ -1,6 +1,6 @@
 """03-nn: 범주 임베딩 신경망. train.py의 fit_predict(kind="nn")가 부른다.
 
-구조는 config params의 arch로 고른다: mlp(기본) | tabm | ftt(FT-Transformer) | dcn(DCN-v2) | deepfm | node | tabnet | grownet | mnca | sae.
+구조는 config params의 arch로 고른다: mlp(기본) | denselight | tabm | ftt(FT-Transformer) | dcn(DCN-v2) | deepfm | node | tabnet | grownet | mnca | sae.
 학습 루프·전처리는 공통이다. grownet은 단계별 부스팅 루프(fit_predict_grownet), mnca는 학습 행을 후보로 쓰는 루프(fit_predict_mnca)를 따로 쓴다.
 
 입력 전처리는 학습 fold에서만 맞춘다:
@@ -44,6 +44,45 @@ class MLP(torch.nn.Module):
             xn = torch.relu(torch.einsum("bnt,ntd->bnd", self.ple(xn), self.num_w) + self.num_b).flatten(1)
         parts = [xn] + [emb(xc[:, i]) for i, emb in enumerate(self.embs)]
         return self.net(torch.cat(parts, dim=1)).squeeze(1)
+
+
+class DenseLight(torch.nn.Module):
+    """LightAutoML의 denselight (lightautoml/ml_algo/torch_based/nn_models.py DenseLightModel, concat_input=True).
+
+    입력(수치 값 또는 PLE 임베딩 + 범주 임베딩을 이은 것) → 입력 dropout → 은닉 블록(Linear(bias 없음) → BatchNorm → ReLU → Dropout)을
+    쌓되, 둘째 블록부터는 앞 블록의 출력에 원본 입력을 다시 이어 붙여 넣는다. 마지막 블록의 출력 → Linear → logit.
+    MLP와 다른 점은 입력을 블록마다 다시 넣는 것 하나다(ResNet처럼 더하지 않고 잇는다. DenseNet처럼 중간 출력을 다 잇는 `dense`와도 다르다).
+    LightAutoML은 다시 넣는 입력 사본을 detach한다 — 임베딩은 첫 블록을 통해서만 기울기를 받는다. detach_input으로 따른다."""
+
+    def __init__(self, n_num, cards, emb_dim_max, hidden, dropout, edges=None, d_num=16, input_dropout=0.1,
+                 detach_input=True):
+        super().__init__()
+        self.embs = torch.nn.ModuleList(
+            [torch.nn.Embedding(n, min(emb_dim_max, (n + 1) // 2)) for n in cards])
+        self.ple = PLE(edges) if edges is not None else None
+        if self.ple is not None:
+            self.num_w = torch.nn.Parameter(torch.randn(n_num, self.ple.T, d_num) / np.sqrt(self.ple.T))
+            self.num_b = torch.nn.Parameter(torch.zeros(n_num, d_num))
+        d_in = (n_num * d_num if self.ple is not None else n_num) + sum(e.embedding_dim for e in self.embs)
+        self.drop0 = torch.nn.Dropout(input_dropout)
+        self.detach_input = detach_input
+        blocks, d = [], d_in
+        for h in hidden:
+            blocks.append(torch.nn.Sequential(torch.nn.Linear(d, h, bias=False), torch.nn.BatchNorm1d(h),
+                                              torch.nn.ReLU(), torch.nn.Dropout(dropout)))
+            d = d_in + h
+        self.blocks = torch.nn.ModuleList(blocks)
+        self.fc = torch.nn.Linear(hidden[-1], 1)
+
+    def forward(self, xn, xc):
+        if self.ple is not None:
+            xn = torch.relu(torch.einsum("bnt,ntd->bnd", self.ple(xn), self.num_w) + self.num_b).flatten(1)
+        x = torch.cat([xn] + [emb(xc[:, i]) for i, emb in enumerate(self.embs)], dim=1)
+        inp = x.detach() if self.detach_input else x
+        x = self.drop0(x)
+        for j, block in enumerate(self.blocks):
+            x = block(x if j == 0 else torch.cat([x, inp], dim=1))
+        return self.fc(x).squeeze(1)
 
 
 class SAE(torch.nn.Module):
@@ -666,6 +705,11 @@ def build_model(p, n_num, cards, tn, seed):
         edges = quantile_edges(tn, p.get("n_bins", 32), seed) if p.get("num_embedding") == "ple" else None
         return MLP(n_num, cards, p.get("emb_dim_max", 8), p.get("hidden", [256, 128]), p.get("dropout", 0.3),
                    edges=edges, d_num=p.get("d_num", 16))
+    if arch == "denselight":  # 기본값은 LightAutoML TorchModel이 denselight에 주는 값(은닉 512 × 3, dropout 0.1, 입력 dropout 0.1)
+        edges = quantile_edges(tn, p.get("n_bins", 32), seed) if p.get("num_embedding") == "ple" else None
+        return DenseLight(n_num, cards, p.get("emb_dim_max", 8), p.get("hidden", [512, 512, 512]), p.get("dropout", 0.1),
+                          edges=edges, d_num=p.get("d_num", 16), input_dropout=p.get("input_dropout", 0.1),
+                          detach_input=p.get("detach_input", True))
     if arch == "tabm":
         return TabM(n_num, cards, p.get("emb_dim_max", 8), quantile_edges(tn, p.get("n_bins", 32), seed),
                     p.get("d_num", 16), p.get("hidden", [256, 256, 256]), p.get("dropout", 0.1), p.get("k", 32))

@@ -1,0 +1,343 @@
+"""413: MLP 입력 열을 하나씩 빼 보는 backward 선택. 바깥 fold마다 그 fold의 학습 행 안 holdout으로만 고른다 (nested, CLAUDE.md).
+
+한 라운드에 모델 M개를 텐서 한 묶음(앞 차원 M)으로 동시에 학습한다 — 작은 MLP 하나는 GPU를 다 쓰지 못해서다:
+- 기준 모델 1개: 지금 남은 열 전부
+- placebo P개: 기준과 같되 초기값만 아주 조금(파라미터 표준편차 × placebo_eps) 흔든 것. 학습 무작위성이 낳는 차이의 폭을 잰다
+- 지금 남은 열에서 하나씩 뺀 모델 n개
+모든 모델은 같은 초기값(멤버 config로 만든 seed 초기값을 복사)·같은 배치 순서·같은 dropout 마스크를 쓴다(공통 난수). 기준과 뺀 모델의
+차이에 학습 무작위성이 덜 섞이게 하려는 것이다. 열을 빼는 것은 그 열의 입력(PLE 임베딩 또는 범주 임베딩 출력)을 0으로 두는 것이고,
+첫 층에서 그 열이 없는 모델과 같다. 학습 설정(구조·학습률·감쇠·멈춤)은 멤버 config의 nn 설정을 그대로 따른다(src/nn.py fit_predict_nn).
+
+점수는 모델마다 holdout logloss의 최솟값(best epoch). Δ_c = (c를 뺀 모델) − (기준), 음수면 빼서 좋아진 것이다.
+규칙(돌리기 전에 정함, 2026-11-29): 라운드마다 Δ_c < −(placebo |Δ|의 최댓값)인 열을 Δ가 작은 순으로 최대 max_drop_per_round개 빼되,
+순위 상관 군집(평균 연결 |ρ| > cluster_rho)마다 하나까지만 뺀다 — 겹치는 열 둘은 혼자서는 둘 다 없어도 되는 것처럼 보이므로 한 번에
+빼지 않고, 빼고 난 뒤 다음 라운드에서 다시 잰다. 뺄 열이 없거나 max_rounds에 닿으면 멈춘다.
+
+config (exp/<exp_id>/config.yaml): member(고를 멤버의 config), seed, placebo, placebo_eps, max_drop_per_round, cluster_rho,
+max_rounds, model_chunk(한 번에 forward하는 모델 수), parts(0~4 = 바깥 fold, full = test refit용 train 전체).
+출력: cols_<part>.txt(남은 열, 원래 열 순서), rounds.jsonl(라운드마다 모델별 점수), metrics.json
+"""
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+import yaml
+from scipy.cluster.hierarchy import fcluster, linkage
+from scipy.spatial.distance import squareform
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from data import load_features, load_folds, load_test_ids  # noqa: E402
+from features import add_features, select_features  # noqa: E402
+from metric import competition_metric  # noqa: E402
+from nn import MLP, _prep, build_model  # noqa: E402
+
+
+class BatchedMLP(torch.nn.Module):
+    """src/nn.py MLP(PLE 수치 임베딩) M개를 앞 차원으로 쌓은 것. 초기값은 ref를 복사한다. mask_num (M, n_num)·mask_cat (M, n_cat)이 0인 열은 뺀 것."""
+
+    def __init__(self, ref, M, mask_num, mask_cat):
+        super().__init__()
+        assert isinstance(ref, MLP) and ref.ple is not None, "PLE 수치 임베딩 MLP만 지원한다"
+
+        def rep(t):
+            return torch.nn.Parameter(t.detach().clone()[None].repeat(M, *[1] * t.dim()))
+
+        self.ple = ref.ple
+        self.num_w, self.num_b = rep(ref.num_w), rep(ref.num_b)
+        self.embs = torch.nn.ParameterList([rep(e.weight) for e in ref.embs])
+        lin = [m for m in ref.net if isinstance(m, torch.nn.Linear)]
+        bns = [m for m in ref.net if isinstance(m, torch.nn.BatchNorm1d)]
+        self.Ws = torch.nn.ParameterList([rep(m.weight.T) for m in lin])  # (M, d_in, d_out)
+        self.bs = torch.nn.ParameterList([rep(m.bias) for m in lin])
+        self.gam = torch.nn.ParameterList([rep(b.weight) for b in bns])
+        self.bet = torch.nn.ParameterList([rep(b.bias) for b in bns])
+        for i, b in enumerate(bns):
+            self.register_buffer(f"rm{i}", b.running_mean[None].repeat(M, 1).clone())
+            self.register_buffer(f"rv{i}", b.running_var[None].repeat(M, 1).clone())
+        self.n_bn = len(bns)
+        self.p = next(m.p for m in ref.net if isinstance(m, torch.nn.Dropout))
+        self.hidden = [m.weight.shape[0] for m in lin[:-1]]
+        self.register_buffer("mask_num", mask_num.float())
+        self.register_buffer("mask_cat", mask_cat.float())
+
+    def forward(self, z, xc, idx, drop=None):
+        """z: PLE 출력 (B, n_num, T) — 모델 공통. idx: 이 묶음의 모델 번호. drop: 학습 때 층마다 (B, h) dropout 배율(모델 공통). 출력 (len(idx), B) logit."""
+        e = torch.relu(torch.einsum("bnt,mntd->mbnd", z, self.num_w[idx]) + self.num_b[idx][:, None])
+        parts = [(e * self.mask_num[idx][:, None, :, None]).flatten(2)]
+        for i, E in enumerate(self.embs):
+            parts.append(E[idx][:, xc[:, i]] * self.mask_cat[idx, i][:, None, None])
+        x = torch.cat(parts, dim=2)
+        for j in range(self.n_bn):
+            x = torch.baddbmm(self.bs[j][idx][:, None], x, self.Ws[j][idx])
+            rm, rv = getattr(self, f"rm{j}"), getattr(self, f"rv{j}")
+            if drop is not None:  # BatchNorm1d 학습 모드와 같다: 배치 통계로 정규화하고 이동 평균(momentum 0.1, 불편 분산)을 갱신
+                mu, var = x.mean(1), x.var(1, unbiased=False)
+                with torch.no_grad():
+                    n = x.shape[1]
+                    rm[idx] = 0.9 * rm[idx] + 0.1 * mu
+                    rv[idx] = 0.9 * rv[idx] + 0.1 * var * n / (n - 1)
+            else:
+                mu, var = rm[idx], rv[idx]
+            x = (x - mu[:, None]) / torch.sqrt(var[:, None] + 1e-5) * self.gam[j][idx][:, None] + self.bet[j][idx][:, None]
+            x = torch.relu(x)
+            if drop is not None:
+                x = x * drop[j]
+        return torch.baddbmm(self.bs[-1][idx][:, None], x, self.Ws[-1][idx]).squeeze(2)
+
+
+class BatchedAdamW:
+    """torch.optim.AdamW와 같은 갱신을 모델마다 다른 학습률(lr 벡터, 길이 M)로. lr 0인 모델은 바뀌지 않는다."""
+
+    def __init__(self, params, lr, wd, betas=(0.9, 0.999), eps=1e-8):
+        self.params, self.lr, self.wd, self.b1, self.b2, self.eps = list(params), lr, wd, betas[0], betas[1], eps
+        self.m = [torch.zeros_like(p) for p in self.params]
+        self.v = [torch.zeros_like(p) for p in self.params]
+        self.t = 0
+
+    @torch.no_grad()
+    def step(self):
+        self.t += 1
+        bc1, bc2 = 1 - self.b1 ** self.t, 1 - self.b2 ** self.t
+        for p, m, v in zip(self.params, self.m, self.v):
+            g = p.grad if p.grad is not None else torch.zeros_like(p)
+            lr = self.lr.view(-1, *[1] * (p.dim() - 1))
+            p.mul_(1 - lr * self.wd)
+            m.mul_(self.b1).add_(g, alpha=1 - self.b1)
+            v.mul_(self.b2).addcmul_(g, g, value=1 - self.b2)
+            p.sub_(lr / bc1 * m / (v.sqrt() / math.sqrt(bc2) + self.eps))
+
+    def zero_grad(self):
+        for p in self.params:
+            p.grad = None
+
+
+def train_round(ref, data, mask_num, mask_cat, mcfg, scfg, n_placebo, dev, log):
+    """모델 M개를 함께 학습하고 모델마다 (best holdout logloss, best epoch, 그 epoch의 holdout AUC)를 돌려준다."""
+    p = mcfg["params"]
+    tn_t, tc_t, ty_t, vn_t, vc_t, vy = data
+    M = mask_num.shape[0]
+    model = BatchedMLP(ref, M, mask_num, mask_cat).to(dev)
+    g = torch.Generator(device="cpu").manual_seed(int(scfg["seed"]) + 7)
+    with torch.no_grad():  # placebo: 모델 1..P의 초기값을 조금 흔든다
+        for q in model.parameters():
+            sd = float(q[0].float().std()) if q[0].numel() > 1 else 0.0
+            for i in range(1, 1 + n_placebo):
+                q[i] += float(scfg["placebo_eps"]) * sd * torch.randn(q[i].shape, generator=g).to(dev)
+    lr = torch.full((M,), float(p.get("lr", 1e-3)), device=dev)
+    opt = BatchedAdamW(model.parameters(), lr, float(p.get("weight_decay", 1e-5)))
+    bs, es, max_ep = int(p.get("batch_size", 2048)), int(mcfg.get("early_stopping_rounds", 5)), int(p.get("max_epochs", 40))
+    chunk = int(scfg.get("model_chunk", 16))
+    best = torch.full((M,), float("inf"), device=dev, dtype=torch.float64)
+    best_ep = torch.zeros(M, dtype=torch.long, device=dev)
+    wait = torch.zeros(M, dtype=torch.long, device=dev)
+    plat_best = torch.full((M,), float("inf"), device=dev, dtype=torch.float64)
+    plat_bad = torch.zeros(M, dtype=torch.long, device=dev)
+    stopped = torch.zeros(M, dtype=torch.bool, device=dev)
+    best_prob = torch.zeros((M, len(vy)), device=dev)
+    vy_t = torch.from_numpy(vy.astype(np.float64)).to(dev)
+    hid = model.hidden
+    torch.manual_seed(int(scfg["seed"]) + 1)  # 배치 순서·dropout 마스크: 모든 모델·모든 라운드에 같다
+    t0 = time.time()
+    for epoch in range(1, max_ep + 1):
+        act = torch.nonzero(~stopped).flatten()
+        model.train()
+        perm = torch.randperm(len(tn_t), device=dev)
+        for i in range(0, len(perm), bs):
+            idx = perm[i:i + bs]
+            z, xc, yb = model.ple(tn_t[idx]), tc_t[idx], ty_t[idx]
+            drop = [(torch.rand((len(idx), h), device=dev) > model.p).float() / (1 - model.p) for h in hid]
+            for c in range(0, len(act), chunk):
+                mi = act[c:c + chunk]
+                out = model(z, xc, mi, drop)
+                torch.nn.functional.binary_cross_entropy_with_logits(
+                    out, yb[None].expand_as(out), reduction="none").mean(1).sum().backward()
+            opt.step()
+            opt.zero_grad()
+        model.eval()
+        prob = torch.zeros((len(act), len(vy)), device=dev)
+        with torch.no_grad():
+            for r in range(0, len(vy), 16384):
+                z, xc = model.ple(vn_t[r:r + 16384]), vc_t[r:r + 16384]
+                for c in range(0, len(act), chunk):
+                    prob[c:c + chunk, r:r + 16384] = torch.sigmoid(model(z, xc, act[c:c + chunk]))
+            pp = prob.double().clamp(1e-15, 1 - 1e-15)
+            ll = -(vy_t * pp.log() + (1 - vy_t) * (1 - pp).log()).mean(1)
+            # ReduceLROnPlateau(mode min, factor 0.5, patience 2, threshold 1e-4 rel) — nn.py와 같다
+            pb = ll < plat_best[act] * (1 - 1e-4)
+            plat_best[act[pb]] = ll[pb]
+            plat_bad[act[pb]] = 0
+            plat_bad[act[~pb]] += 1
+            cut = act[plat_bad[act] > 2]
+            lr[cut] *= 0.5
+            plat_bad[cut] = 0
+            imp = ll < best[act]  # early stopping: nn.py와 같이 엄격한 부등호, 인내 es
+            best[act[imp]], best_ep[act[imp]], wait[act[imp]] = ll[imp], epoch, 0
+            best_prob[act[imp]] = prob[imp]
+            wait[act[~imp]] += 1
+            stopped |= wait >= es
+            lr[stopped] = 0.0
+        log(f"    epoch {epoch}: 학습 중 {len(act)}개 · 기준 holdout logloss {best[0].item():.6f} (epoch {best_ep[0].item()}) · "
+            f"{time.time() - t0:.0f}s")
+        if bool(stopped.all()):
+            break
+    bp = best_prob.cpu().numpy()
+    auc = [competition_metric(vy, bp[m]) for m in range(M)]
+    return best.cpu().numpy(), best_ep.cpu().numpy(), np.array(auc)
+
+
+def clusters(tn, names_num, cat_names, rho, seed):
+    """수치 열의 순위 상관 군집 번호(평균 연결, |ρ| > rho이면 같은 군집). 범주 열은 각자 군집 하나."""
+    rng = np.random.default_rng(seed)
+    S = pd.DataFrame(tn[rng.choice(len(tn), min(200_000, len(tn)), replace=False)], columns=names_num)
+    R = np.nan_to_num(S.rank().corr().to_numpy(), nan=0.0)
+    D = 1 - np.abs(R)
+    np.fill_diagonal(D, 0)
+    lab = fcluster(linkage(squareform(D, checks=False), "average"), 1 - rho, "distance")
+    out = {c: int(v) for c, v in zip(names_num, lab)}
+    out.update({c: int(lab.max()) + 1 + i for i, c in enumerate(cat_names)})
+    return out
+
+
+def select_part(part, X_tr, y_tr, cat_cols, mcfg, scfg, dev, log, rounds_f):
+    seed = int(scfg["seed"])
+    p = mcfg["params"]
+    hold = float(scfg.get("holdout", 0.1))
+    # holdout: train.py와 같은 방식(바깥 fold k는 seed*100+k, 전체 train은 full_fit과 같은 seed*100+99)으로 사기 비율을 맞춰 뗀다.
+    # 그래서 seed 42의 멤버 학습이 멈춤 시점을 고를 holdout과 같은 행이다
+    rng = np.random.default_rng(seed * 100 + (99 if part == "full" else int(part)))
+    h = np.zeros(len(y_tr), bool)
+    for c in (0, 1):
+        idx_c = np.flatnonzero(y_tr == c)
+        h[rng.choice(idx_c, int(round(hold * len(idx_c))), replace=False)] = True
+    X_fit, X_hold = X_tr.iloc[np.flatnonzero(~h)], X_tr.iloc[np.flatnonzero(h)]
+    y_fit, y_hold = y_tr[~h], y_tr[h]
+    max_u = p.get("onehot_max_unique", 30)
+    (tn, tc), (vn, vc), _, n_num, cards = _prep(X_fit, X_hold, X_hold.iloc[:2], cat_cols, max_u, seed)
+    num = [c for c in X_fit.columns if c not in cat_cols]
+    wide = [c for c in num if X_fit[c].nunique() > max_u]
+    names_num = wide + [c for c in num if c not in wide]  # _prep의 열 순서
+    del X_fit, X_hold
+    cl = clusters(tn, names_num, list(cat_cols), float(scfg.get("cluster_rho", 0.9)), seed)
+    torch.manual_seed(seed)  # fit_predict_nn과 같은 순서로 초기값을 만든다 (seed 42 멤버의 첫 초기값과 같다)
+    np.random.seed(seed)
+    ref = build_model(p, n_num, cards, tn, seed)
+    to = lambda a: torch.from_numpy(a).to(dev)  # noqa: E731
+    data = (to(tn), to(tc), to(y_fit.astype(np.float32)), to(vn), to(vc), y_hold)
+    names = names_num + list(cat_cols)
+    active = list(names)
+    n_pl = int(scfg.get("placebo", 4))
+    hist = []
+    for r in range(1, int(scfg.get("max_rounds", 8)) + 1):
+        t0 = time.time()
+        M = 1 + n_pl + len(active)
+        keep = np.array([c in active for c in names], np.float32)
+        masks = np.tile(keep, (M, 1))
+        for j, c in enumerate(active):
+            masks[1 + n_pl + j, names.index(c)] = 0.0
+        mt = torch.from_numpy(masks)
+        log(f"  {part} 라운드 {r}: 열 {len(active)}개 · 모델 {M}개")
+        ll, ep, auc = train_round(ref, data, mt[:, :n_num], mt[:, n_num:], mcfg, scfg, n_pl, dev, log)
+        d_pl = ll[1:1 + n_pl] - ll[0]
+        thr = float(np.max(np.abs(d_pl)))
+        d = {c: float(ll[1 + n_pl + j] - ll[0]) for j, c in enumerate(active)}
+        cand = sorted((c for c in active if d[c] < -thr), key=lambda c: d[c])
+        drop, used = [], set()
+        for c in cand:
+            if cl[c] in used:
+                continue
+            drop.append(c)
+            used.add(cl[c])
+            if len(drop) >= int(scfg.get("max_drop_per_round", 10)):
+                break
+        rec = dict(part=str(part), round=r, n_active=len(active), base_logloss=float(ll[0]), base_auc=float(auc[0]),
+                   base_epoch=int(ep[0]), placebo_delta=[float(v) for v in d_pl], threshold=thr,
+                   n_below_zero=int(sum(v < 0 for v in d.values())), n_below_threshold=len(cand), dropped=drop,
+                   delta={c: round(v, 7) for c, v in sorted(d.items(), key=lambda t: t[1])},
+                   auc_delta={c: round(float(auc[1 + n_pl + j] - auc[0]), 6) for j, c in enumerate(active)},
+                   epoch={c: int(ep[1 + n_pl + j]) for j, c in enumerate(active)},
+                   cluster={c: cl[c] for c in active}, minutes=round((time.time() - t0) / 60, 2))
+        hist.append(rec)
+        with open(rounds_f, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        log(f"  {part} 라운드 {r}: 기준 logloss {ll[0]:.6f} · placebo 폭 {thr:.2e} · Δ<0 {rec['n_below_zero']}개 · "
+            f"폭 밖 {len(cand)}개 · 뺌 {drop} · {rec['minutes']}분")
+        if not drop:
+            break
+        active = [c for c in active if c not in drop]
+    return active, hist
+
+
+def main(config_path):
+    config_path = Path(config_path).resolve()
+    exp_dir = config_path.parent
+    scfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    mcfg_all = yaml.safe_load((ROOT / scfg["member"]).read_text(encoding="utf-8"))
+    mcfg = mcfg_all["model"]
+    assert mcfg["type"] == "nn" and mcfg["params"].get("arch", "mlp") == "mlp" and mcfg["params"].get("num_embedding") == "ple"
+    torch.backends.cuda.matmul.allow_tf32 = bool(scfg.get("tf32", True))  # 고르는 데만 쓴다. 멤버 학습은 nn.py 그대로(fp32)
+    dev = torch.device("cuda")
+    logf = open(exp_dir / "select.log", "a", encoding="utf-8")
+
+    def log(msg):
+        print(msg, flush=True)
+        logf.write(msg + "\n")
+        logf.flush()
+
+    # 피처는 train.py main과 같은 순서로 만든다 (target encoding 표 → 파생 열 → feature_keep)
+    X, y, fold, X_te, cat_cols = load_features(mcfg_all.get("data", "train"))
+    te = None
+    if "target_enc" in mcfg_all:
+        from target_enc import NestedTE
+
+        both = pd.concat([X, X_te], ignore_index=True)
+        te = NestedTE(both, y, fold, mcfg_all["target_enc"].get("smooth", 30.0),
+                      ids=np.r_[load_folds()["id"].to_numpy(), load_test_ids()])
+        del both
+    X, X_te, cat_cols, col_group = add_features(X, X_te, cat_cols, mcfg_all.get("features", "raw"), return_groups=True)
+    del X_te
+    keep = None
+    if "feature_keep" in mcfg_all:
+        keep = set(select_features(pd.read_csv(ROOT / mcfg_all["feature_keep"]["from"]), mcfg_all["feature_keep"]))
+        X = X[[c for c in X.columns if c in keep]]
+        cat_cols = [c for c in cat_cols if c in keep]
+    rounds_f = exp_dir / "rounds.jsonl"
+    summary = {}
+    for part in scfg.get("parts", [0, 1, 2, 3, 4, "full"]):
+        out_f = exp_dir / f"cols_{'full' if part == 'full' else f'fold{part}'}.txt"
+        if out_f.exists():
+            log(f"{part}: {out_f.name}가 있어 건너뛴다")
+            continue
+        t0 = time.time()
+        if part == "full":
+            T_tr, _ = te.full_features(keep) if te is not None else (None, None)
+            X_tr, y_tr = X.reset_index(drop=True), y
+        else:
+            tr_idx = np.flatnonzero(fold != int(part))
+            T_tr = te.fold_features(int(part), keep)[0] if te is not None else None
+            X_tr, y_tr = X.iloc[tr_idx].reset_index(drop=True), y[tr_idx]
+        if T_tr is not None:
+            X_tr = pd.concat([X_tr, T_tr], axis=1)
+        del T_tr
+        log(f"{part}: 학습 행 {len(X_tr):,} · 열 {X_tr.shape[1]}")
+        active, hist = select_part(part, X_tr, y_tr, cat_cols, mcfg, scfg, dev, log, rounds_f)
+        cols = [c for c in X_tr.columns if c in set(active)]  # 원래 열 순서
+        removed = [c for c in X_tr.columns if c not in set(active)]
+        del X_tr
+        out_f.write_text("\n".join(cols) + "\n", encoding="utf-8")
+        summary[str(part)] = dict(n_start=len(cols) + len(removed), n_kept=len(cols), removed=removed,
+                                  rounds=len(hist), minutes=round((time.time() - t0) / 60, 1))
+        log(f"{part}: {len(cols) + len(removed)}열 → {len(cols)}열 · 뺀 열 {removed} · {summary[str(part)]['minutes']}분")
+        prev = json.loads((exp_dir / "metrics.json").read_text(encoding="utf-8")) if (exp_dir / "metrics.json").exists() else {}
+        prev.update(summary)
+        (exp_dir / "metrics.json").write_text(json.dumps(prev, ensure_ascii=False, indent=1), encoding="utf-8")
+        torch.cuda.empty_cache()
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

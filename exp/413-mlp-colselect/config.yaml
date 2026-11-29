@@ -1,0 +1,16 @@
+# 413: MLP(390 mlp-fe — PLE 수치 임베딩, 122열 입력) 입력 열의 backward 선택. 사용자 요청 2026-11-29 ("feature 하나하나씩", "여러 학습을 병렬로").
+# 바깥 fold마다 그 fold 학습 행 안의 holdout(seed 42 멤버가 멈춤을 고르는 것과 같은 10%)으로만 고른다. 규칙은 src/col_select.py 머리말 — 돌리기 전에 정했다.
+# 고른 열로 학습한 멤버는 414 (config fold_cols: exp/413-mlp-colselect)
+exp_id: 413-mlp-colselect
+pipeline: 03-nn
+member: exp/390-nn-grid-seedavg/mlp-fe/config.yaml
+seed: 42
+holdout: 0.1
+placebo: 4
+placebo_eps: 1.0e-3
+max_drop_per_round: 10
+cluster_rho: 0.9
+max_rounds: 8
+model_chunk: 16
+tf32: true
+parts: [0, 1, 2, 3, 4, full]

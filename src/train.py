@@ -710,7 +710,10 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
             X_va = pd.concat([X_va.reset_index(drop=True), T_va], axis=1)
             X_te_k = pd.concat([X_te, T_te], axis=1)
             del T_tr, T_va, T_te
-        sel_tr = (fold[tr_idx] == -1) if rows == "orig" else band[tr_idx] if band is not None else None
+        cc = cat_cols
+        if cfg.get("fold_cols"):  # 413: 바깥 fold k의 학습 행 안에서 고른 열만 쓴다 (src/col_select.py의 cols_fold<k>.txt)
+            X_tr, X_va, X_te_k, cc = _fold_cols(cfg, f"fold{k}", X_tr, X_va, X_te_k, cat_cols)
+        sel_tr =(fold[tr_idx] == -1) if rows == "orig" else band[tr_idx] if band is not None else None
         if sel_tr is not None:
             X_tr, tr_idx = X_tr.iloc[np.flatnonzero(sel_tr)], tr_idx[sel_tr]
         if band is not None:
@@ -748,13 +751,13 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
             X_both = pd.concat([X_va, X_te_k], ignore_index=True)  # fold k 행과 test를 한 번에 예측한다
             del X_va, X_te_k
             p_hold, p_both, it, cv = fit_predict(cfg["model"], seed, X_fit, y_tr_all[~h], X_hold, y_tr_all[h], X_both,
-                                                 cat_cols, out={} if refit else out)
+                                                 cc, out={} if refit else out)
             hold_auc.append(competition_metric(y_tr_all[h], p_hold))
             if refit:  # holdout으로 정한 반복 수를 행 비율만큼 늘려(÷(1−hold)) 학습 fold 전체로 멈춤 없이 다시 학습한다
                 rcfg = {**cfg["model"], "early_stopping_rounds": None,
                         "params": {**cfg["model"]["params"], "n_estimators": max(1, int(round(it / (1 - hold))))}}
                 # 평가 셋 자리의 holdout은 학습 행이라 곡선 기록용일 뿐이다. 곡선·반복 수는 holdout 학습의 것을 남긴다
-                _, p_both, _, _ = fit_predict(rcfg, seed, X_tr, y_tr_all, X_hold, y_tr_all[h], X_both, cat_cols, out=out)
+                _, p_both, _, _ = fit_predict(rcfg, seed, X_tr, y_tr_all, X_hold, y_tr_all[h], X_both, cc, out=out)
                 del X_tr
             del X_fit, X_hold, X_both
             p_va, p_te = p_both[:n_va], p_both[n_va:]
@@ -763,11 +766,11 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
             X_both = pd.concat([X_va, X_te_k], ignore_index=True)
             del X_va, X_te_k
             _, p_both, it, cv = fit_predict(cfg["model"], seed, X_tr, y[tr_idx], X_tr.iloc[:FIXED_VA_ROWS],
-                                            y[tr_idx][:FIXED_VA_ROWS], X_both, cat_cols, out=out)
+                                            y[tr_idx][:FIXED_VA_ROWS], X_both, cc, out=out)
             del X_tr, X_both
             p_va, p_te = p_both[:n_va], p_both[n_va:]
         else:
-            p_va, p_te, it, cv = fit_predict(cfg["model"], seed, X_tr, y[tr_idx], X_va, y[va_idx], X_te_k, cat_cols,
+            p_va, p_te, it, cv = fit_predict(cfg["model"], seed, X_tr, y[tr_idx], X_va, y[va_idx], X_te_k, cc,
                                              out=out)
             del X_tr, X_va, X_te_k
         if cache_f is not None and not cache_f.exists():
@@ -824,6 +827,18 @@ def run_seed(cfg, seed, X, y, fold, X_te, cat_cols, te=None, keep=None, info=Non
                                  fold_auc=[round(a, 5) for a in glm_auc])
         info["_glm_arrays"] = (glm_oof, glm_pred)
     return oof, pred, fold_auc, iters, fold_curves, time.time() - t0 + cached_sec, gains
+
+
+def _fold_cols(cfg, part, *frames_and_cats):
+    """config fold_cols: <exp 디렉토리> — 그 안의 cols_<part>.txt(part: fold0~fold4, full)에 적힌 열만 남긴다. 열 순서는 원래 순서."""
+    *frames, cat_cols = frames_and_cats
+    f = ROOT / cfg["fold_cols"] / f"cols_{part}.txt"
+    want = {c.strip() for c in f.read_text(encoding="utf-8").splitlines() if c.strip()}
+    miss = want - set(frames[0].columns)
+    if miss:
+        raise ValueError(f"{f.name}의 열이 입력에 없다: {sorted(miss)[:10]}")
+    cols = [c for c in frames[0].columns if c in want]
+    return (*[X[cols] for X in frames], [c for c in cat_cols if c in want])
 
 
 def importance_table(gains, col_group):
@@ -911,6 +926,8 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None,
         T_tr, T_te = te.full_features(keep)
         X_full, X_te_full = pd.concat([X_full, T_tr], axis=1), pd.concat([X_te, T_te], axis=1)
         del T_tr, T_te
+    if cfg.get("fold_cols"):  # 413: train 전체 안에서 고른 열(cols_full.txt)
+        X_full, X_te_full, cat_cols = _fold_cols(cfg, "full", X_full, X_te_full, cat_cols)
     seeds = cfg.get("seeds", [42])
     pred, t0, used = np.zeros(len(X_te)), time.time(), []
     hold_f = float(rcfg.get("es_holdout") or 0.1)
