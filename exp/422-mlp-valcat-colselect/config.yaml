@@ -1,0 +1,18 @@
+# 422: 채택된 스택 t008에 실제로 든 MLP(390 mlp-valcat — 원본 24열 + 값 범주 열, PLE MLP)의 입력 열을 413과 같은 방식·규칙으로 고른다
+# (src/col_select.py — 기준 1벌 + placebo 4벌 + 열 하나씩 뺀 판을 한 묶음으로 학습, placebo 폭 밖·군집마다 하나·최대 15개, 다음 라운드 기준이
+# 조금이라도 나빠지면 되돌리고 멈춤, test refit 열은 다섯 fold 과반). 사용자 결정 2026-11-29 "TabM보다 먼저". 고른 열로 만든 멤버는 423, 스택 바꿔 넣기는 424
+exp_id: 422-mlp-valcat-colselect
+pipeline: 03-nn
+member: exp/390-nn-grid-seedavg/mlp-valcat/config.yaml
+seed: 42
+holdout: 0.1
+placebo: 4
+placebo_eps: 1.0e-3
+max_drop_per_round: 15
+cluster_rho: 0.9
+max_rounds: 4
+model_chunk: 12
+tf32: true
+parts: [0, 1, 2, 3, 4, full]
+full_rule: majority
+revert_if_worse: true

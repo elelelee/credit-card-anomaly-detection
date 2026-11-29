@@ -1,0 +1,34 @@
+# 423: 390 mlp-valcat에서 입력 열만 바꿈 — 바깥 fold마다 학습 행 안에서 고른 열(422). 모델·seed·nested·refit 설정은 390 mlp-valcat과 같다
+exp_id: 423-mlp-valcat-colsel
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+test_refit: true
+data: train
+features:
+- raw
+- valcat
+seeds:
+- 42
+- 43
+- 44
+seed_avg: true
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    num_embedding: ple
+    n_bins: 32
+    d_num: 16
+    hidden:
+    - 256
+    - 128
+    dropout: 0.3
+    lr: 0.002
+    weight_decay: 1.0e-05
+    batch_size: 4096
+    emb_dim_max: 8
+    max_epochs: 40
+    onehot_max_unique: 30
+fold_cols: exp/422-mlp-valcat-colselect

@@ -1,0 +1,18 @@
+# 424: t008(386 + 390 mlp-valcat)의 MLP 자리를 423(같은 mlp-valcat을 바깥 fold마다 고른 열로 다시 학습한 판)으로 바꿔 본다 — 386에 423을 넣고
+# 메타 전부·3단계를 다시 맞춰 t008과 비교한다. 400의 8번째 시도(386에 원래 mlp-valcat을 넣어 t008이 된 시도)와 같은 조건이다. 규칙은 src/seq_stack.py
+exp_id: 424-stack-swap-mlpvalcat-colsel
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+base: 386-stack-370pool-metas26
+max_not_up: 1
+passes: 1
+skip_metas:
+- cat_raw
+- cat_mem
+workers: 1
+keep_rejected: true
+candidates:
+- 423-mlp-valcat-colsel
+groups:
+  nn_fe:
+  - 423-mlp-valcat-colsel
