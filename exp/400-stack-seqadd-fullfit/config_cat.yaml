@@ -1,0 +1,158 @@
+# 400의 CatBoost 메타 단계 (사용자 요청 2026-11-29): 1·2바퀴에서 GPU 학습과 겹쳐 건너뛴 cat_raw·cat_mem 두 메타에만 후보를 넣어 본다.
+# 시작 스택은 main 단계가 남긴 t021이다(trials.jsonl의 남김을 따라간다). phase가 cat이라 main 단계의 기록과 따로 센다.
+# 후보 목록·묶음은 config.yaml과 같다(채점 fold로 멈춘 dim LightGBM 6개는 빠진 그대로). CatBoost 메타는 프로세스마다 RAM 5.6 GB라 2개씩
+exp_id: 400-stack-seqadd-fullfit
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+base: 386-stack-370pool-metas26
+max_not_up: 1
+passes: 2
+workers: 2
+keep_rejected: false
+candidates:
+- 390-nn-grid-seedavg/node-raw
+- 390-nn-grid-seedavg/tabnet-valcat
+- 390-nn-grid-seedavg/node-valcat
+- 390-nn-grid-seedavg/dcn-valcat
+- 390-nn-grid-seedavg/tabnet-raw
+- 382-grid-seedavg/xgb-valcat
+- 390-nn-grid-seedavg/grownet-raw
+- 390-nn-grid-seedavg/mlp-valcat
+- 390-nn-grid-seedavg/resnet-raw
+- 390-nn-grid-seedavg/mlp-fe
+- 382-grid-seedavg/lgbm-valcat
+- 209-public-wide/gpu-gx-target-first-lm
+- 209-public-wide/gpu-gx-digit-transformer
+- 390-nn-grid-seedavg/ftt-raw
+- 390-nn-grid-seedavg/dcn-raw
+- 390-nn-grid-seedavg/dcn-fe
+- 390-nn-grid-seedavg/tabnet-fe
+- 405-public-more/masaya-xgbd2-s42
+- 405-public-more/masaya-xgbd2-distill
+- 390-nn-grid-seedavg/deepfm-raw
+- 390-nn-grid-seedavg/grownet-valcat
+- 390-nn-grid-seedavg/mlp-raw
+- 390-nn-grid-seedavg/gnn-raw
+- 390-nn-grid-seedavg/mlpplr-raw
+- 390-nn-grid-seedavg/deepfm-valcat
+- 390-nn-grid-seedavg/deepfm-fe
+- 382-grid-seedavg/cat-fe
+- 390-nn-grid-seedavg/resnet-valcat
+- 390-nn-grid-seedavg/resnet-fe
+- 382-grid-seedavg/cat-fen
+- 382-grid-seedavg/hgb-raw
+- 382-grid-seedavg/cat-raw
+- 390-nn-grid-seedavg/tabm-raw
+- 390-nn-grid-seedavg/grownet-fe
+- 390-nn-grid-seedavg/gnn-valcat
+- 382-grid-seedavg/lgbm-raw
+- 382-grid-seedavg/hgb-fe
+- 390-nn-grid-seedavg/mnca-raw
+- 382-grid-seedavg/xgb-raw
+- 382-grid-seedavg/hgb-fen
+- 390-nn-grid-seedavg/gnn-fe
+- 390-nn-grid-seedavg/tabm-fe
+- 382-grid-seedavg/cat-valcat
+- 390-nn-grid-seedavg/tabm-valcat
+- 382-grid-seedavg/lgbm-fe
+- 390-nn-grid-seedavg/mlpplr-valcat
+- 382-grid-seedavg/xgb-fe
+- 382-grid-seedavg/lgbm-fen
+- 382-grid-seedavg/xgb-fen
+- 390-nn-grid-seedavg/mlpplr-fe
+- 405-public-more/dim-m025-fm-hires-v1
+- 405-public-more/dim-m059-glm-hires-mste-j1
+- 405-public-more/dim-m052-realmlp-mste-k3
+- 405-public-more/dim-m053-tabm-official-mste-k3
+- 405-public-more/dim-m055-realmlp-s6e8-mste-k3
+- 405-public-more/dim-m058-tabm-official-j1-k3
+- 405-public-more/dim-m010-xgb-v1-shallow-bin1024
+- 405-public-more/dim-m028-xgb-raw-d2-bin1024-mcw5
+- 405-public-more/dim-m031-xgb-v1z-d2-mste
+- 405-public-more/dim-m050-xgb-d1-mste-k3
+- 406-lm-disc-distilgpt2
+- 407-lm-disc-char-distilgpt2
+- 410-lm-disc-fixed-distilgpt2
+- 382-grid-seedavg/hgb-valcat
+- 409-lm-gen-char-distilgpt2
+groups:
+  nn_raw:
+  - 409-lm-gen-char-distilgpt2
+  - 407-lm-disc-char-distilgpt2
+  - 410-lm-disc-fixed-distilgpt2
+  - 406-lm-disc-distilgpt2
+  - 390-nn-grid-seedavg/node-raw
+  - 390-nn-grid-seedavg/tabnet-raw
+  - 390-nn-grid-seedavg/grownet-raw
+  - 390-nn-grid-seedavg/resnet-raw
+  - 390-nn-grid-seedavg/ftt-raw
+  - 390-nn-grid-seedavg/dcn-raw
+  - 390-nn-grid-seedavg/deepfm-raw
+  - 390-nn-grid-seedavg/mlp-raw
+  - 390-nn-grid-seedavg/gnn-raw
+  - 390-nn-grid-seedavg/mlpplr-raw
+  - 390-nn-grid-seedavg/tabm-raw
+  - 390-nn-grid-seedavg/mnca-raw
+  - 209-public-wide/gpu-gx-target-first-lm
+  - 209-public-wide/gpu-gx-digit-transformer
+  nn_fe:
+  - 390-nn-grid-seedavg/tabnet-valcat
+  - 390-nn-grid-seedavg/node-valcat
+  - 390-nn-grid-seedavg/dcn-valcat
+  - 390-nn-grid-seedavg/mlp-valcat
+  - 390-nn-grid-seedavg/mlp-fe
+  - 390-nn-grid-seedavg/dcn-fe
+  - 390-nn-grid-seedavg/tabnet-fe
+  - 390-nn-grid-seedavg/grownet-valcat
+  - 390-nn-grid-seedavg/deepfm-valcat
+  - 390-nn-grid-seedavg/deepfm-fe
+  - 390-nn-grid-seedavg/resnet-valcat
+  - 390-nn-grid-seedavg/resnet-fe
+  - 390-nn-grid-seedavg/grownet-fe
+  - 390-nn-grid-seedavg/gnn-valcat
+  - 390-nn-grid-seedavg/gnn-fe
+  - 390-nn-grid-seedavg/tabm-fe
+  - 390-nn-grid-seedavg/tabm-valcat
+  - 390-nn-grid-seedavg/mlpplr-valcat
+  - 390-nn-grid-seedavg/mlpplr-fe
+  - 405-public-more/dim-m052-realmlp-mste-k3
+  - 405-public-more/dim-m053-tabm-official-mste-k3
+  - 405-public-more/dim-m055-realmlp-s6e8-mste-k3
+  - 405-public-more/dim-m058-tabm-official-j1-k3
+  gbdt_raw:
+  - 382-grid-seedavg/hgb-valcat
+  - 382-grid-seedavg/hgb-raw
+  - 382-grid-seedavg/cat-raw
+  - 382-grid-seedavg/lgbm-raw
+  - 382-grid-seedavg/xgb-raw
+  - 405-public-more/dim-m028-xgb-raw-d2-bin1024-mcw5
+  - 405-public-more/dim-m060-lgbm-raw-d2-balint-cat
+  gbdt_fe:
+  - 382-grid-seedavg/xgb-valcat
+  - 382-grid-seedavg/lgbm-valcat
+  - 382-grid-seedavg/cat-fe
+  - 382-grid-seedavg/cat-fen
+  - 382-grid-seedavg/hgb-fe
+  - 382-grid-seedavg/hgb-fen
+  - 382-grid-seedavg/cat-valcat
+  - 382-grid-seedavg/lgbm-fe
+  - 382-grid-seedavg/xgb-fe
+  - 382-grid-seedavg/lgbm-fen
+  - 382-grid-seedavg/xgb-fen
+  - 405-public-more/masaya-xgbd2-s42
+  - 405-public-more/masaya-xgbd2-distill
+  - 405-public-more/dim-m010-xgb-v1-shallow-bin1024
+  - 405-public-more/dim-m016-lgbm-v1z-d2-bin1024
+  - 405-public-more/dim-m030-lgbm-v1-d2-mste
+  - 405-public-more/dim-m031-xgb-v1z-d2-mste
+  - 405-public-more/dim-m047-lgbm-mste-plus-k3-bag3
+  - 405-public-more/dim-m049-lgbm-mste-plus-k3-kmap-bag3
+  - 405-public-more/dim-m050-xgb-d1-mste-k3
+  - 405-public-more/dim-m056-lgbm-mste-k3-j1-bag3
+  other_fe:
+  - 405-public-more/dim-m025-fm-hires-v1
+  - 405-public-more/dim-m059-glm-hires-mste-j1
+phase: cat
+only_metas:
+- cat_raw
+- cat_mem
