@@ -103,6 +103,7 @@ candidates:
 - 409-lm-gen-char-distilgpt2
 # 2026-11-29 20:3x: DenseLight 412의 세 칸을 후보에 더한다(사용자 요청 — "DenseLight 돌려"). raw는 nn_raw, valcat·fe는 nn_fe 묶음.
 #   413 열 선택이 GPU를 크게 쓰는 동안이라 workers 3 → 2 (결과는 차례로 본 것과 같다)
+#   → 21:0x에 멈췄다: 이 실험은 남긴 시도를 따라가 t021(채택되지 않은 판)에서 시작한다. 채택된 t008 위에서 재도록 418로 옮겼다(사용자 지적 2026-11-29). raw·valcat 두 시도의 기록은 trials.jsonl에 남는다
 - 412-denselight-seedavg/raw
 - 412-denselight-seedavg/valcat
 - 412-denselight-seedavg/fe

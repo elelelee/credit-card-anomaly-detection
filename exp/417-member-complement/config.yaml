@@ -1,5 +1,6 @@
 # 417 진단: 멤버가 기준 스택이 틀리는 행을 맞히는지 (src/complement.py). 사용자 질문 2026-11-29 "기존 멤버들이 못 맞추는 거를 얘는 맞추는지".
-# 기준은 386(400의 차례 더하기가 시작한 스택 — 400이 남긴 세 칸이 아직 없다)과 t021(지금 스택, exp/400-stack-seqadd-fullfit/oof.npy).
+# 기준은 386(400의 차례 더하기가 시작한 스택)과 t008(채택된 스택 — 404에 든 403의 기반, 386 + 390 mlp-valcat).
+# [정정] 처음에는 t021(400 스크립트가 마지막에 남긴 판, 채택되지 않음)을 '지금 스택'으로 잘못 썼다 — 사용자 지적 2026-11-29
 # 멤버: DenseLight 412 세 칸, 400이 남긴 세 칸(mlp-valcat·tabnet-fe·grownet-valcat), 400이 되돌린 신경망 칸 몇 개(같은 크기 비교용)
 exp_id: 417-member-complement
 pipeline: 03-nn
@@ -7,7 +8,7 @@ n_bins: 1000
 ref_corr: 0.92
 base:
 - 386-stack-370pool-metas26
-- 400-stack-seqadd-fullfit
+- 400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat
 members:
 - 412-denselight-seedavg/raw
 - 412-denselight-seedavg/valcat
@@ -25,12 +26,12 @@ members:
 - 390-nn-grid-seedavg/mlpplr-fe
 # 어려운 행 기준(사용자 지적 2026-11-29 — "멤버들 전부 다 잘 맞추는 거를 제외한 것들을 기준으로"): python src/complement.py <config> --hard
 # 맞힘: 멤버마다 자기 상위 k행(k = 사기 행 수 × k_mult)을 사기로 볼 때 사기는 그 안, 정상은 밖. 기존 멤버 전부가 맞힌 행을 빼고 남은 행에서 잰다.
-# 기존 멤버는 두 판: 386의 10개(400이 남긴 세 칸도 후보로 공정하게 잰다), 지금 스택 t021의 13개. 문턱은 돌리기 전에 1P·2P로 정했다
+# 기존 멤버는 두 판: 386의 10개(400이 남긴 세 칸도 후보로 공정하게 잰다), 채택된 스택 t008의 11개. 문턱은 돌리기 전에 1P·2P로 정했다
 hard:
   pools:
     p386: {from: exp/386-stack-370pool-metas26/config.yaml}
-    t021: {from: exp/400-stack-seqadd-fullfit/t021-390-nn-grid-seedavg__grownet-valcat/config.yaml}
+    t008: {from: exp/400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat/config.yaml}
   stacks:
     s386: 386-stack-370pool-metas26
-    t021: 400-stack-seqadd-fullfit
+    t008: 400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat
   k_mult: [1, 2]

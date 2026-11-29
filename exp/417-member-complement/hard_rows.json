@@ -50,17 +50,17 @@
    },
    {
     "kind": "stack",
-    "name": "t021",
-    "hard_auc": 0.17834,
+    "name": "t008",
+    "hard_auc": 0.17758,
     "hard_auc_fold": [
-     0.16811,
-     0.1757,
-     0.19672,
-     0.17604,
-     0.17498
+     0.16762,
+     0.17482,
+     0.1956,
+     0.17545,
+     0.17445
     ],
-    "hard_fraud_right": 0.1872,
-    "hard_normal_right": 0.4638,
+    "hard_fraud_right": 0.1873,
+    "hard_normal_right": 0.4639,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -71,7 +71,7 @@
      0.0,
      0.0
     ],
-    "all_auc": 0.95202
+    "all_auc": 0.95199
    },
    {
     "kind": "pool",
@@ -700,28 +700,28 @@
    },
    {
     "kind": "cand",
-    "name": "__ref__t021",
-    "hard_auc": 0.2651,
+    "name": "__ref__t008",
+    "hard_auc": 0.26466,
     "hard_auc_fold": [
-     0.2464,
-     0.26101,
-     0.29047,
-     0.26871,
-     0.2589
+     0.2462,
+     0.26051,
+     0.28964,
+     0.26829,
+     0.25859
     ],
-    "hard_fraud_right": 0.1504,
-    "hard_normal_right": 0.6224,
+    "hard_fraud_right": 0.1502,
+    "hard_normal_right": 0.623,
     "none_fraud_right": 0.0562,
-    "none_normal_right": 0.3999,
-    "none_auc": 0.08104,
+    "none_normal_right": 0.3991,
+    "none_auc": 0.08078,
     "none_auc_fold": [
-     0.076,
-     0.07479,
-     0.09464,
-     0.08563,
-     0.07507
+     0.07602,
+     0.07446,
+     0.09421,
+     0.08531,
+     0.07476
     ],
-    "all_auc": 0.93488
+    "all_auc": 0.93486
    }
   ]
  },
@@ -776,17 +776,17 @@
    },
    {
     "kind": "stack",
-    "name": "t021",
-    "hard_auc": 0.2097,
+    "name": "t008",
+    "hard_auc": 0.2091,
     "hard_auc_fold": [
-     0.20685,
-     0.19351,
-     0.24436,
-     0.20475,
-     0.19999
+     0.20645,
+     0.19276,
+     0.24326,
+     0.2043,
+     0.19961
     ],
-    "hard_fraud_right": 0.2559,
-    "hard_normal_right": 0.4217,
+    "hard_fraud_right": 0.2549,
+    "hard_normal_right": 0.4216,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -797,7 +797,7 @@
      0.0,
      0.0
     ],
-    "all_auc": 0.95202
+    "all_auc": 0.95199
    },
    {
     "kind": "pool",
@@ -1426,33 +1426,33 @@
    },
    {
     "kind": "cand",
-    "name": "__ref__t021",
-    "hard_auc": 0.28519,
+    "name": "__ref__t008",
+    "hard_auc": 0.28481,
     "hard_auc_fold": [
-     0.27657,
-     0.27638,
-     0.32056,
-     0.28059,
-     0.2726
+     0.27631,
+     0.27601,
+     0.31986,
+     0.28019,
+     0.27242
     ],
-    "hard_fraud_right": 0.2106,
+    "hard_fraud_right": 0.211,
     "hard_normal_right": 0.5643,
-    "none_fraud_right": 0.0632,
-    "none_normal_right": 0.3064,
-    "none_auc": 0.06459,
+    "none_fraud_right": 0.0629,
+    "none_normal_right": 0.3066,
+    "none_auc": 0.06437,
     "none_auc_fold": [
-     0.05702,
-     0.07308,
-     0.07275,
-     0.0668,
-     0.05521
+     0.05698,
+     0.07288,
+     0.07214,
+     0.06665,
+     0.05506
     ],
-    "all_auc": 0.93488
+    "all_auc": 0.93486
    }
   ]
  },
  {
-  "pool": "t021",
+  "pool": "t008",
   "pool_members": [
    "318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg",
    "318-member-fullfit/111-svm-rbf-te",
@@ -1464,33 +1464,31 @@
    "196-public-lm/lm-goodpjw-s7",
    "365-realmlp-mega4-fixedfit",
    "368-realmlp-valcat-ep4-fixedfit",
-   "390-nn-grid-seedavg/mlp-valcat",
-   "390-nn-grid-seedavg/tabnet-fe",
-   "390-nn-grid-seedavg/grownet-valcat"
+   "390-nn-grid-seedavg/mlp-valcat"
   ],
   "k_mult": 1,
   "k": 11689,
   "n_rows": 699960,
-  "n_hard": 18761,
-  "hard_fraud": 7122,
-  "hard_normal": 11639,
-  "none_fraud": 4531,
-  "none_normal": 2262,
+  "n_hard": 17841,
+  "hard_fraud": 6973,
+  "hard_normal": 10868,
+  "none_fraud": 4616,
+  "none_normal": 2455,
   "all_fraud": 11689,
   "rows": [
    {
     "kind": "stack",
     "name": "s386",
-    "hard_auc": 0.22232,
+    "hard_auc": 0.19368,
     "hard_auc_fold": [
-     0.2138,
-     0.21479,
-     0.235,
-     0.23396,
-     0.21237
+     0.18449,
+     0.18926,
+     0.21214,
+     0.19245,
+     0.18955
     ],
-    "hard_fraud_right": 0.2154,
-    "hard_normal_right": 0.5199,
+    "hard_fraud_right": 0.1986,
+    "hard_normal_right": 0.4858,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -1505,17 +1503,17 @@
    },
    {
     "kind": "stack",
-    "name": "t021",
-    "hard_auc": 0.22363,
+    "name": "t008",
+    "hard_auc": 0.19392,
     "hard_auc_fold": [
-     0.21488,
-     0.21648,
-     0.23697,
-     0.23492,
-     0.2133
+     0.18486,
+     0.18951,
+     0.21269,
+     0.19242,
+     0.18976
     ],
-    "hard_fraud_right": 0.2145,
-    "hard_normal_right": 0.5194,
+    "hard_fraud_right": 0.1979,
+    "hard_normal_right": 0.4854,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -1526,21 +1524,21 @@
      0.0,
      0.0
     ],
-    "all_auc": 0.95202
+    "all_auc": 0.95199
    },
    {
     "kind": "pool",
     "name": "318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg",
-    "hard_auc": 0.21609,
+    "hard_auc": 0.19094,
     "hard_auc_fold": [
-     0.20213,
-     0.21277,
-     0.2275,
-     0.22714,
-     0.20969
+     0.17651,
+     0.18996,
+     0.20859,
+     0.19029,
+     0.18906
     ],
-    "hard_fraud_right": 0.2001,
-    "hard_normal_right": 0.5105,
+    "hard_fraud_right": 0.183,
+    "hard_normal_right": 0.4758,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -1556,16 +1554,16 @@
    {
     "kind": "pool",
     "name": "318-member-fullfit/111-svm-rbf-te",
-    "hard_auc": 0.19899,
+    "hard_auc": 0.17625,
     "hard_auc_fold": [
-     0.19317,
-     0.19339,
-     0.20592,
-     0.20727,
-     0.19409
+     0.17095,
+     0.17378,
+     0.18756,
+     0.17422,
+     0.17421
     ],
-    "hard_fraud_right": 0.1613,
-    "hard_normal_right": 0.4868,
+    "hard_fraud_right": 0.1434,
+    "hard_normal_right": 0.4504,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -1581,16 +1579,16 @@
    {
     "kind": "pool",
     "name": "317-glm-boost-fullfit/boost",
-    "hard_auc": 0.22209,
+    "hard_auc": 0.1948,
     "hard_auc_fold": [
-     0.21615,
-     0.21316,
-     0.2363,
-     0.23273,
-     0.211
+     0.18828,
+     0.18843,
+     0.21488,
+     0.19322,
+     0.1891
     ],
-    "hard_fraud_right": 0.2079,
-    "hard_normal_right": 0.5153,
+    "hard_fraud_right": 0.191,
+    "hard_normal_right": 0.481,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -1606,16 +1604,16 @@
    {
     "kind": "pool",
     "name": "317-glm-boost-fullfit/boost_c",
-    "hard_auc": 0.22377,
+    "hard_auc": 0.1965,
     "hard_auc_fold": [
-     0.21805,
-     0.21569,
-     0.23553,
-     0.23331,
-     0.21477
+     0.19017,
+     0.19109,
+     0.21435,
+     0.19387,
+     0.19255
     ],
-    "hard_fraud_right": 0.2082,
-    "hard_normal_right": 0.5155,
+    "hard_fraud_right": 0.1913,
+    "hard_normal_right": 0.4811,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -1631,16 +1629,16 @@
    {
     "kind": "pool",
     "name": "196-public-lm/lm-megayak",
-    "hard_auc": 0.23183,
+    "hard_auc": 0.20402,
     "hard_auc_fold": [
-     0.21916,
-     0.2266,
-     0.24838,
-     0.24199,
-     0.2212
+     0.18989,
+     0.20221,
+     0.22613,
+     0.20191,
+     0.1991
     ],
-    "hard_fraud_right": 0.2098,
-    "hard_normal_right": 0.5165,
+    "hard_fraud_right": 0.1929,
+    "hard_normal_right": 0.4821,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -1656,16 +1654,16 @@
    {
     "kind": "pool",
     "name": "196-public-lm/gpt2-masaya",
-    "hard_auc": 0.23227,
+    "hard_auc": 0.20539,
     "hard_auc_fold": [
-     0.22509,
-     0.22077,
-     0.2492,
-     0.24571,
-     0.21862
+     0.19725,
+     0.19651,
+     0.22756,
+     0.20723,
+     0.19759
     ],
-    "hard_fraud_right": 0.2106,
-    "hard_normal_right": 0.517,
+    "hard_fraud_right": 0.1937,
+    "hard_normal_right": 0.4827,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -1681,16 +1679,16 @@
    {
     "kind": "pool",
     "name": "196-public-lm/gpt2-goodpjw-s2026",
-    "hard_auc": 0.22993,
+    "hard_auc": 0.2026,
     "hard_auc_fold": [
-     0.22251,
-     0.22067,
-     0.24611,
-     0.24112,
-     0.21782
+     0.19403,
+     0.1966,
+     0.22389,
+     0.20202,
+     0.19616
     ],
-    "hard_fraud_right": 0.2082,
-    "hard_normal_right": 0.5155,
+    "hard_fraud_right": 0.1913,
+    "hard_normal_right": 0.4811,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -1706,16 +1704,16 @@
    {
     "kind": "pool",
     "name": "196-public-lm/lm-goodpjw-s7",
-    "hard_auc": 0.22469,
+    "hard_auc": 0.19723,
     "hard_auc_fold": [
-     0.21574,
-     0.21845,
-     0.23719,
-     0.23778,
-     0.21305
+     0.18678,
+     0.19415,
+     0.21601,
+     0.19776,
+     0.19133
     ],
-    "hard_fraud_right": 0.2012,
-    "hard_normal_right": 0.5112,
+    "hard_fraud_right": 0.1841,
+    "hard_normal_right": 0.4765,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -1731,16 +1729,16 @@
    {
     "kind": "pool",
     "name": "365-realmlp-mega4-fixedfit",
-    "hard_auc": 0.22924,
+    "hard_auc": 0.20158,
     "hard_auc_fold": [
-     0.22487,
-     0.22362,
-     0.23961,
-     0.23554,
-     0.22182
+     0.19781,
+     0.19855,
+     0.21751,
+     0.19364,
+     0.20024
     ],
-    "hard_fraud_right": 0.1862,
-    "hard_normal_right": 0.502,
+    "hard_fraud_right": 0.1688,
+    "hard_normal_right": 0.4667,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -1756,16 +1754,16 @@
    {
     "kind": "pool",
     "name": "368-realmlp-valcat-ep4-fixedfit",
-    "hard_auc": 0.2116,
+    "hard_auc": 0.18476,
     "hard_auc_fold": [
-     0.20324,
-     0.20509,
-     0.22167,
-     0.22253,
-     0.20368
+     0.17759,
+     0.18103,
+     0.19992,
+     0.18141,
+     0.18279
     ],
-    "hard_fraud_right": 0.1997,
-    "hard_normal_right": 0.5103,
+    "hard_fraud_right": 0.1826,
+    "hard_normal_right": 0.4755,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -1781,16 +1779,16 @@
    {
     "kind": "pool",
     "name": "390-nn-grid-seedavg/mlp-valcat",
-    "hard_auc": 0.19947,
+    "hard_auc": 0.17863,
     "hard_auc_fold": [
-     0.18508,
-     0.19642,
-     0.20984,
-     0.2119,
-     0.19582
+     0.16472,
+     0.17676,
+     0.19319,
+     0.17957,
+     0.17941
     ],
-    "hard_fraud_right": 0.1735,
-    "hard_normal_right": 0.4943,
+    "hard_fraud_right": 0.1559,
+    "hard_normal_right": 0.4584,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -1804,384 +1802,384 @@
     "all_auc": 0.94384
    },
    {
-    "kind": "pool",
-    "name": "390-nn-grid-seedavg/tabnet-fe",
-    "hard_auc": 0.1942,
-    "hard_auc_fold": [
-     0.17739,
-     0.18852,
-     0.21017,
-     0.19856,
-     0.19296
-    ],
-    "hard_fraud_right": 0.1681,
-    "hard_normal_right": 0.4909,
-    "none_fraud_right": 0.0,
-    "none_normal_right": 0.0,
-    "none_auc": 0.0,
-    "none_auc_fold": [
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0
-    ],
-    "all_auc": 0.94505
-   },
-   {
-    "kind": "pool",
-    "name": "390-nn-grid-seedavg/grownet-valcat",
-    "hard_auc": 0.20117,
-    "hard_auc_fold": [
-     0.1956,
-     0.1925,
-     0.20993,
-     0.21574,
-     0.19227
-    ],
-    "hard_fraud_right": 0.1734,
-    "hard_normal_right": 0.4942,
-    "none_fraud_right": 0.0,
-    "none_normal_right": 0.0,
-    "none_auc": 0.0,
-    "none_auc_fold": [
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0
-    ],
-    "all_auc": 0.94444
-   },
-   {
     "kind": "cand",
     "name": "412-denselight-seedavg/raw",
-    "hard_auc": 0.20507,
+    "hard_auc": 0.18983,
     "hard_auc_fold": [
-     0.19304,
-     0.20063,
-     0.21084,
-     0.21146,
-     0.20375
+     0.17758,
+     0.18694,
+     0.1986,
+     0.1882,
+     0.19364
     ],
-    "hard_fraud_right": 0.1667,
-    "hard_normal_right": 0.522,
-    "none_fraud_right": 0.0102,
-    "none_normal_right": 0.0526,
-    "none_auc": 0.00229,
+    "hard_fraud_right": 0.1542,
+    "hard_normal_right": 0.5032,
+    "none_fraud_right": 0.0126,
+    "none_normal_right": 0.0688,
+    "none_auc": 0.0038,
     "none_auc_fold": [
-     0.0025,
-     0.00169,
-     0.00159,
-     0.00253,
-     0.00203
+     0.00332,
+     0.00331,
+     0.00251,
+     0.00489,
+     0.00367
     ],
     "all_auc": 0.94241
    },
    {
     "kind": "cand",
     "name": "412-denselight-seedavg/valcat",
-    "hard_auc": 0.20648,
+    "hard_auc": 0.18916,
     "hard_auc_fold": [
-     0.19348,
-     0.19737,
-     0.22219,
-     0.21268,
-     0.20934
+     0.17567,
+     0.18201,
+     0.20773,
+     0.1874,
+     0.19565
     ],
-    "hard_fraud_right": 0.1699,
-    "hard_normal_right": 0.5224,
-    "none_fraud_right": 0.0071,
-    "none_normal_right": 0.0407,
-    "none_auc": 0.00142,
+    "hard_fraud_right": 0.157,
+    "hard_normal_right": 0.4995,
+    "none_fraud_right": 0.0106,
+    "none_normal_right": 0.0578,
+    "none_auc": 0.00258,
     "none_auc_fold": [
-     0.00092,
-     0.00072,
-     0.00102,
-     0.00195,
-     0.00237
+     0.00214,
+     0.00188,
+     0.00154,
+     0.00342,
+     0.00386
     ],
     "all_auc": 0.94285
    },
    {
     "kind": "cand",
     "name": "412-denselight-seedavg/fe",
-    "hard_auc": 0.20841,
+    "hard_auc": 0.18738,
     "hard_auc_fold": [
-     0.20084,
-     0.20515,
-     0.21447,
-     0.21851,
-     0.20225
+     0.17914,
+     0.1856,
+     0.1978,
+     0.18784,
+     0.18612
     ],
-    "hard_fraud_right": 0.1869,
-    "hard_normal_right": 0.5172,
-    "none_fraud_right": 0.0064,
-    "none_normal_right": 0.0225,
-    "none_auc": 0.00068,
+    "hard_fraud_right": 0.1709,
+    "hard_normal_right": 0.4899,
+    "none_fraud_right": 0.0084,
+    "none_normal_right": 0.0289,
+    "none_auc": 0.00104,
     "none_auc_fold": [
-     0.00059,
-     0.00101,
-     0.00103,
-     0.00044,
-     0.00028
+     0.00086,
+     0.00135,
+     0.0014,
+     0.00062,
+     0.00076
     ],
     "all_auc": 0.9456
    },
    {
     "kind": "cand",
-    "name": "390-nn-grid-seedavg/mlp-raw",
-    "hard_auc": 0.19937,
+    "name": "390-nn-grid-seedavg/tabnet-fe",
+    "hard_auc": 0.18436,
     "hard_auc_fold": [
-     0.18951,
-     0.19202,
-     0.20702,
-     0.20834,
-     0.19956
+     0.16949,
+     0.17931,
+     0.19666,
+     0.19204,
+     0.18218
     ],
-    "hard_fraud_right": 0.1665,
-    "hard_normal_right": 0.5127,
-    "none_fraud_right": 0.0068,
-    "none_normal_right": 0.0318,
-    "none_auc": 0.00121,
+    "hard_fraud_right": 0.1639,
+    "hard_normal_right": 0.4932,
+    "none_fraud_right": 0.0097,
+    "none_normal_right": 0.0468,
+    "none_auc": 0.00232,
     "none_auc_fold": [
-     0.00175,
-     0.00079,
-     0.00074,
-     0.00127,
-     0.00126
+     0.00204,
+     0.00123,
+     0.00075,
+     0.00675,
+     0.00124
+    ],
+    "all_auc": 0.94505
+   },
+   {
+    "kind": "cand",
+    "name": "390-nn-grid-seedavg/grownet-valcat",
+    "hard_auc": 0.18895,
+    "hard_auc_fold": [
+     0.18097,
+     0.18358,
+     0.20214,
+     0.18868,
+     0.18538
+    ],
+    "hard_fraud_right": 0.1645,
+    "hard_normal_right": 0.494,
+    "none_fraud_right": 0.0106,
+    "none_normal_right": 0.0379,
+    "none_auc": 0.00183,
+    "none_auc_fold": [
+     0.00071,
+     0.00135,
+     0.00199,
+     0.00217,
+     0.00137
+    ],
+    "all_auc": 0.94444
+   },
+   {
+    "kind": "cand",
+    "name": "390-nn-grid-seedavg/mlp-raw",
+    "hard_auc": 0.18336,
+    "hard_auc_fold": [
+     0.17315,
+     0.1777,
+     0.19334,
+     0.18453,
+     0.18826
+    ],
+    "hard_fraud_right": 0.1537,
+    "hard_normal_right": 0.4907,
+    "none_fraud_right": 0.01,
+    "none_normal_right": 0.0428,
+    "none_auc": 0.00202,
+    "none_auc_fold": [
+     0.00235,
+     0.00142,
+     0.00096,
+     0.00295,
+     0.00227
     ],
     "all_auc": 0.94419
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/mlp-fe",
-    "hard_auc": 0.21138,
+    "hard_auc": 0.18975,
     "hard_auc_fold": [
-     0.20161,
-     0.21012,
-     0.2145,
-     0.22125,
-     0.20438
+     0.17841,
+     0.19072,
+     0.19785,
+     0.18989,
+     0.18736
     ],
-    "hard_fraud_right": 0.1865,
-    "hard_normal_right": 0.5196,
-    "none_fraud_right": 0.0073,
-    "none_normal_right": 0.027,
-    "none_auc": 0.00074,
+    "hard_fraud_right": 0.1715,
+    "hard_normal_right": 0.4916,
+    "none_fraud_right": 0.0091,
+    "none_normal_right": 0.033,
+    "none_auc": 0.00122,
     "none_auc_fold": [
-     0.00051,
-     0.00056,
-     0.00049,
-     0.00032,
-     0.0005
+     0.00089,
+     0.00089,
+     0.00083,
+     0.00078,
+     0.00109
     ],
     "all_auc": 0.94551
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/tabm-valcat",
-    "hard_auc": 0.20388,
+    "hard_auc": 0.18222,
     "hard_auc_fold": [
-     0.19385,
-     0.19692,
-     0.21582,
-     0.20893,
-     0.20593
+     0.1723,
+     0.17778,
+     0.19732,
+     0.17746,
+     0.18787
     ],
-    "hard_fraud_right": 0.1876,
-    "hard_normal_right": 0.5094,
-    "none_fraud_right": 0.0022,
-    "none_normal_right": 0.0062,
-    "none_auc": 0.00011,
+    "hard_fraud_right": 0.1721,
+    "hard_normal_right": 0.4798,
+    "none_fraud_right": 0.0043,
+    "none_normal_right": 0.0094,
+    "none_auc": 0.00023,
     "none_auc_fold": [
-     8e-05,
-     0.00028,
-     3e-05,
-     7e-05,
-     0.00013
+     0.00025,
+     0.00036,
+     0.00018,
+     0.00017,
+     0.0002
     ],
     "all_auc": 0.94797
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/tabm-fe",
-    "hard_auc": 0.2108,
+    "hard_auc": 0.18831,
     "hard_auc_fold": [
-     0.19908,
-     0.20638,
-     0.21693,
-     0.21827,
-     0.21097
+     0.17513,
+     0.18602,
+     0.20015,
+     0.18571,
+     0.19287
     ],
-    "hard_fraud_right": 0.1903,
-    "hard_normal_right": 0.5159,
-    "none_fraud_right": 0.0068,
-    "none_normal_right": 0.0208,
-    "none_auc": 0.00046,
+    "hard_fraud_right": 0.1745,
+    "hard_normal_right": 0.487,
+    "none_fraud_right": 0.0082,
+    "none_normal_right": 0.0261,
+    "none_auc": 0.00076,
     "none_auc_fold": [
-     0.00034,
-     0.00037,
-     0.00044,
-     0.00036,
-     0.00065
+     0.00045,
+     0.00061,
+     0.00102,
+     0.00047,
+     0.00107
     ],
     "all_auc": 0.9483
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/resnet-valcat",
-    "hard_auc": 0.21521,
+    "hard_auc": 0.19211,
     "hard_auc_fold": [
-     0.20812,
-     0.20262,
-     0.22857,
-     0.21935,
-     0.21274
+     0.18603,
+     0.18238,
+     0.20921,
+     0.18448,
+     0.19475
     ],
-    "hard_fraud_right": 0.1921,
-    "hard_normal_right": 0.5173,
-    "none_fraud_right": 0.0062,
-    "none_normal_right": 0.0119,
-    "none_auc": 0.00027,
+    "hard_fraud_right": 0.1771,
+    "hard_normal_right": 0.4873,
+    "none_fraud_right": 0.0076,
+    "none_normal_right": 0.0196,
+    "none_auc": 0.00053,
     "none_auc_fold": [
-     0.00052,
-     0.00017,
-     0.0001,
-     0.00016,
-     0.00037
+     0.00086,
+     0.00042,
+     0.00061,
+     0.0003,
+     0.00051
     ],
     "all_auc": 0.94705
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/deepfm-valcat",
-    "hard_auc": 0.21436,
+    "hard_auc": 0.19056,
     "hard_auc_fold": [
-     0.20683,
-     0.20296,
-     0.22902,
-     0.22114,
-     0.21142
+     0.1835,
+     0.18228,
+     0.20923,
+     0.18482,
+     0.19235
     ],
-    "hard_fraud_right": 0.19,
-    "hard_normal_right": 0.517,
-    "none_fraud_right": 0.006,
-    "none_normal_right": 0.0141,
-    "none_auc": 0.00036,
+    "hard_fraud_right": 0.1747,
+    "hard_normal_right": 0.4856,
+    "none_fraud_right": 0.0084,
+    "none_normal_right": 0.0204,
+    "none_auc": 0.0007,
     "none_auc_fold": [
-     0.00075,
-     0.00013,
-     3e-05,
-     0.0002,
-     0.00062
+     0.001,
+     0.00044,
+     0.00042,
+     0.00054,
+     0.00079
     ],
     "all_auc": 0.9474
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/node-raw",
-    "hard_auc": 0.20218,
+    "hard_auc": 0.1882,
     "hard_auc_fold": [
-     0.19267,
-     0.19816,
-     0.2094,
-     0.20703,
-     0.20286
+     0.17794,
+     0.18698,
+     0.19641,
+     0.18646,
+     0.19289
     ],
-    "hard_fraud_right": 0.1671,
-    "hard_normal_right": 0.5125,
-    "none_fraud_right": 0.0088,
-    "none_normal_right": 0.0389,
-    "none_auc": 0.0017,
+    "hard_fraud_right": 0.1559,
+    "hard_normal_right": 0.4946,
+    "none_fraud_right": 0.0128,
+    "none_normal_right": 0.0603,
+    "none_auc": 0.00344,
     "none_auc_fold": [
-     0.00172,
-     0.00158,
-     0.00178,
-     0.00124,
-     0.00199
+     0.00272,
+     0.00442,
+     0.00243,
+     0.00323,
+     0.004
     ],
     "all_auc": 0.94237
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/mlpplr-fe",
-    "hard_auc": 0.20343,
+    "hard_auc": 0.1814,
     "hard_auc_fold": [
-     0.19209,
-     0.19817,
-     0.21281,
-     0.2168,
-     0.19664
+     0.16955,
+     0.17819,
+     0.19567,
+     0.1835,
+     0.1797
     ],
-    "hard_fraud_right": 0.1945,
-    "hard_normal_right": 0.5106,
-    "none_fraud_right": 0.0018,
-    "none_normal_right": 0.0053,
-    "none_auc": 4e-05,
+    "hard_fraud_right": 0.1784,
+    "hard_normal_right": 0.4795,
+    "none_fraud_right": 0.0035,
+    "none_normal_right": 0.0086,
+    "none_auc": 0.00014,
     "none_auc_fold": [
-     4e-05,
-     5e-05,
-     1e-05,
-     3e-05,
-     3e-05
+     9e-05,
+     0.00018,
+     0.00013,
+     9e-05,
+     0.00011
     ],
     "all_auc": 0.94925
    },
    {
     "kind": "cand",
     "name": "__ref__s386",
-    "hard_auc": 0.29157,
+    "hard_auc": 0.27431,
     "hard_auc_fold": [
-     0.27548,
-     0.28455,
-     0.31532,
-     0.3024,
-     0.27941
+     0.25722,
+     0.26865,
+     0.29957,
+     0.27863,
+     0.26725
     ],
-    "hard_fraud_right": 0.1626,
-    "hard_normal_right": 0.6465,
-    "none_fraud_right": 0.0523,
-    "none_normal_right": 0.3855,
-    "none_auc": 0.07297,
+    "hard_fraud_right": 0.1556,
+    "hard_normal_right": 0.6308,
+    "none_fraud_right": 0.0542,
+    "none_normal_right": 0.3959,
+    "none_auc": 0.07704,
     "none_auc_fold": [
-     0.07137,
-     0.07086,
-     0.08194,
-     0.07313,
-     0.06761
+     0.07417,
+     0.07319,
+     0.08915,
+     0.08028,
+     0.06928
     ],
     "all_auc": 0.93484
    },
    {
     "kind": "cand",
-    "name": "__ref__t021",
-    "hard_auc": 0.29244,
+    "name": "__ref__t008",
+    "hard_auc": 0.27448,
     "hard_auc_fold": [
-     0.27599,
-     0.28551,
-     0.31674,
-     0.30324,
-     0.28016
+     0.25728,
+     0.26867,
+     0.29992,
+     0.27886,
+     0.26755
     ],
-    "hard_fraud_right": 0.1632,
-    "hard_normal_right": 0.6466,
-    "none_fraud_right": 0.0525,
-    "none_normal_right": 0.3855,
-    "none_auc": 0.07339,
+    "hard_fraud_right": 0.1557,
+    "hard_normal_right": 0.6314,
+    "none_fraud_right": 0.0544,
+    "none_normal_right": 0.3951,
+    "none_auc": 0.07712,
     "none_auc_fold": [
-     0.07124,
-     0.07112,
-     0.08269,
-     0.07408,
-     0.06801
+     0.07397,
+     0.07303,
+     0.08936,
+     0.0808,
+     0.06936
     ],
-    "all_auc": 0.93488
+    "all_auc": 0.93486
    }
   ]
  },
  {
-  "pool": "t021",
+  "pool": "t008",
   "pool_members": [
    "318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg",
    "318-member-fullfit/111-svm-rbf-te",
@@ -2193,33 +2191,31 @@
    "196-public-lm/lm-goodpjw-s7",
    "365-realmlp-mega4-fixedfit",
    "368-realmlp-valcat-ep4-fixedfit",
-   "390-nn-grid-seedavg/mlp-valcat",
-   "390-nn-grid-seedavg/tabnet-fe",
-   "390-nn-grid-seedavg/grownet-valcat"
+   "390-nn-grid-seedavg/mlp-valcat"
   ],
   "k_mult": 2,
   "k": 23378,
   "n_rows": 699960,
-  "n_hard": 35115,
-  "hard_fraud": 5453,
-  "hard_normal": 29662,
-  "none_fraud": 2995,
-  "none_normal": 6934,
+  "n_hard": 33223,
+  "hard_fraud": 5307,
+  "hard_normal": 27916,
+  "none_fraud": 3070,
+  "none_normal": 7489,
   "all_fraud": 11689,
   "rows": [
    {
     "kind": "stack",
     "name": "s386",
-    "hard_auc": 0.25976,
+    "hard_auc": 0.22864,
     "hard_auc_fold": [
-     0.25627,
-     0.23744,
-     0.29216,
-     0.26502,
-     0.24606
+     0.2232,
+     0.20727,
+     0.26347,
+     0.22794,
+     0.22126
     ],
-    "hard_fraud_right": 0.2885,
-    "hard_normal_right": 0.4751,
+    "hard_fraud_right": 0.2689,
+    "hard_normal_right": 0.4423,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -2234,17 +2230,17 @@
    },
    {
     "kind": "stack",
-    "name": "t021",
-    "hard_auc": 0.26121,
+    "name": "t008",
+    "hard_auc": 0.22913,
     "hard_auc_fold": [
-     0.25737,
-     0.23942,
-     0.29436,
-     0.26602,
-     0.24702
+     0.22361,
+     0.20807,
+     0.26425,
+     0.22804,
+     0.22161
     ],
-    "hard_fraud_right": 0.2897,
-    "hard_normal_right": 0.4754,
+    "hard_fraud_right": 0.2693,
+    "hard_normal_right": 0.4424,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -2255,21 +2251,21 @@
      0.0,
      0.0
     ],
-    "all_auc": 0.95202
+    "all_auc": 0.95199
    },
    {
     "kind": "pool",
     "name": "318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg",
-    "hard_auc": 0.25061,
+    "hard_auc": 0.22337,
     "hard_auc_fold": [
-     0.24421,
-     0.23355,
-     0.27993,
-     0.25083,
-     0.24337
+     0.21609,
+     0.20656,
+     0.25463,
+     0.21924,
+     0.22068
     ],
-    "hard_fraud_right": 0.2599,
-    "hard_normal_right": 0.4699,
+    "hard_fraud_right": 0.2395,
+    "hard_normal_right": 0.4367,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -2285,16 +2281,16 @@
    {
     "kind": "pool",
     "name": "318-member-fullfit/111-svm-rbf-te",
-    "hard_auc": 0.23704,
+    "hard_auc": 0.211,
     "hard_auc_fold": [
-     0.23203,
-     0.22406,
-     0.25471,
-     0.24279,
-     0.22902
+     0.20381,
+     0.19817,
+     0.23238,
+     0.21232,
+     0.207
     ],
-    "hard_fraud_right": 0.2147,
-    "hard_normal_right": 0.4616,
+    "hard_fraud_right": 0.1931,
+    "hard_normal_right": 0.4279,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -2310,16 +2306,16 @@
    {
     "kind": "pool",
     "name": "317-glm-boost-fullfit/boost",
-    "hard_auc": 0.2595,
+    "hard_auc": 0.22977,
     "hard_auc_fold": [
-     0.26075,
-     0.2351,
-     0.28934,
-     0.26375,
-     0.24674
+     0.22917,
+     0.20612,
+     0.26198,
+     0.22798,
+     0.22353
     ],
-    "hard_fraud_right": 0.2749,
-    "hard_normal_right": 0.4726,
+    "hard_fraud_right": 0.2549,
+    "hard_normal_right": 0.4396,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -2335,16 +2331,16 @@
    {
     "kind": "pool",
     "name": "317-glm-boost-fullfit/boost_c",
-    "hard_auc": 0.26145,
+    "hard_auc": 0.23149,
     "hard_auc_fold": [
-     0.26278,
-     0.23749,
-     0.28973,
-     0.26507,
-     0.25013
+     0.23122,
+     0.2083,
+     0.26251,
+     0.22868,
+     0.22645
     ],
-    "hard_fraud_right": 0.2767,
-    "hard_normal_right": 0.473,
+    "hard_fraud_right": 0.2568,
+    "hard_normal_right": 0.44,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -2360,16 +2356,16 @@
    {
     "kind": "pool",
     "name": "196-public-lm/lm-megayak",
-    "hard_auc": 0.26608,
+    "hard_auc": 0.2358,
     "hard_auc_fold": [
-     0.25828,
-     0.24806,
-     0.30154,
-     0.26987,
-     0.25097
+     0.22625,
+     0.21861,
+     0.2731,
+     0.23416,
+     0.22677
     ],
-    "hard_fraud_right": 0.2742,
-    "hard_normal_right": 0.4725,
+    "hard_fraud_right": 0.2542,
+    "hard_normal_right": 0.4395,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -2385,16 +2381,16 @@
    {
     "kind": "pool",
     "name": "196-public-lm/gpt2-masaya",
-    "hard_auc": 0.26805,
+    "hard_auc": 0.23912,
     "hard_auc_fold": [
-     0.26417,
-     0.24415,
-     0.30253,
-     0.27662,
-     0.25086
+     0.23396,
+     0.21648,
+     0.2758,
+     0.24182,
+     0.2273
     ],
-    "hard_fraud_right": 0.2751,
-    "hard_normal_right": 0.4727,
+    "hard_fraud_right": 0.2551,
+    "hard_normal_right": 0.4397,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -2410,16 +2406,16 @@
    {
     "kind": "pool",
     "name": "196-public-lm/gpt2-goodpjw-s2026",
-    "hard_auc": 0.26751,
+    "hard_auc": 0.23827,
     "hard_auc_fold": [
-     0.26467,
-     0.24893,
-     0.30025,
-     0.27001,
-     0.25214
+     0.23419,
+     0.2207,
+     0.27378,
+     0.23463,
+     0.22804
     ],
-    "hard_fraud_right": 0.276,
-    "hard_normal_right": 0.4728,
+    "hard_fraud_right": 0.2561,
+    "hard_normal_right": 0.4399,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -2435,16 +2431,16 @@
    {
     "kind": "pool",
     "name": "196-public-lm/lm-goodpjw-s7",
-    "hard_auc": 0.2601,
+    "hard_auc": 0.23041,
     "hard_auc_fold": [
-     0.25352,
-     0.24631,
-     0.28885,
-     0.26593,
-     0.24481
+     0.22103,
+     0.21772,
+     0.26227,
+     0.23017,
+     0.22149
     ],
-    "hard_fraud_right": 0.2555,
-    "hard_normal_right": 0.4691,
+    "hard_fraud_right": 0.235,
+    "hard_normal_right": 0.4358,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -2460,16 +2456,16 @@
    {
     "kind": "pool",
     "name": "365-realmlp-mega4-fixedfit",
-    "hard_auc": 0.26582,
+    "hard_auc": 0.23613,
     "hard_auc_fold": [
-     0.26932,
-     0.2491,
-     0.29225,
-     0.26469,
-     0.25324
+     0.23492,
+     0.22104,
+     0.26604,
+     0.22919,
+     0.23034
     ],
-    "hard_fraud_right": 0.2404,
-    "hard_normal_right": 0.4663,
+    "hard_fraud_right": 0.2195,
+    "hard_normal_right": 0.4329,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -2485,16 +2481,16 @@
    {
     "kind": "pool",
     "name": "368-realmlp-valcat-ep4-fixedfit",
-    "hard_auc": 0.25021,
+    "hard_auc": 0.22124,
     "hard_auc_fold": [
-     0.24534,
-     0.2321,
-     0.27737,
-     0.25701,
-     0.23794
+     0.2134,
+     0.2049,
+     0.25072,
+     0.2216,
+     0.21595
     ],
-    "hard_fraud_right": 0.2687,
-    "hard_normal_right": 0.4715,
+    "hard_fraud_right": 0.2485,
+    "hard_normal_right": 0.4384,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -2510,16 +2506,16 @@
    {
     "kind": "pool",
     "name": "390-nn-grid-seedavg/mlp-valcat",
-    "hard_auc": 0.23272,
+    "hard_auc": 0.20925,
     "hard_auc_fold": [
-     0.22291,
-     0.22339,
-     0.25945,
-     0.23708,
-     0.22291
+     0.19915,
+     0.20105,
+     0.23674,
+     0.20794,
+     0.20316
     ],
-    "hard_fraud_right": 0.2191,
-    "hard_normal_right": 0.4624,
+    "hard_fraud_right": 0.1977,
+    "hard_normal_right": 0.4288,
     "none_fraud_right": 0.0,
     "none_normal_right": 0.0,
     "none_auc": 0.0,
@@ -2533,379 +2529,379 @@
     "all_auc": 0.94384
    },
    {
-    "kind": "pool",
-    "name": "390-nn-grid-seedavg/tabnet-fe",
-    "hard_auc": 0.23075,
-    "hard_auc_fold": [
-     0.20848,
-     0.21395,
-     0.2631,
-     0.23398,
-     0.23082
-    ],
-    "hard_fraud_right": 0.2136,
-    "hard_normal_right": 0.4614,
-    "none_fraud_right": 0.0,
-    "none_normal_right": 0.0,
-    "none_auc": 0.0,
-    "none_auc_fold": [
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0
-    ],
-    "all_auc": 0.94505
-   },
-   {
-    "kind": "pool",
-    "name": "390-nn-grid-seedavg/grownet-valcat",
-    "hard_auc": 0.23476,
-    "hard_auc_fold": [
-     0.23238,
-     0.22127,
-     0.25762,
-     0.23911,
-     0.22653
-    ],
-    "hard_fraud_right": 0.2224,
-    "hard_normal_right": 0.463,
-    "none_fraud_right": 0.0,
-    "none_normal_right": 0.0,
-    "none_auc": 0.0,
-    "none_auc_fold": [
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0
-    ],
-    "all_auc": 0.94444
-   },
-   {
     "kind": "cand",
     "name": "412-denselight-seedavg/raw",
-    "hard_auc": 0.24004,
+    "hard_auc": 0.22385,
     "hard_auc_fold": [
-     0.22535,
-     0.23187,
-     0.26483,
-     0.23497,
-     0.23745
+     0.20981,
+     0.21711,
+     0.24814,
+     0.21726,
+     0.22374
     ],
-    "hard_fraud_right": 0.2146,
-    "hard_normal_right": 0.4929,
-    "none_fraud_right": 0.0117,
-    "none_normal_right": 0.0467,
-    "none_auc": 0.00243,
+    "hard_fraud_right": 0.2012,
+    "hard_normal_right": 0.474,
+    "none_fraud_right": 0.016,
+    "none_normal_right": 0.0622,
+    "none_auc": 0.00428,
     "none_auc_fold": [
-     0.00285,
-     0.0027,
-     0.00156,
-     0.00194,
-     0.00238
+     0.00544,
+     0.00524,
+     0.00311,
+     0.00309,
+     0.00396
     ],
     "all_auc": 0.94241
    },
    {
     "kind": "cand",
     "name": "412-denselight-seedavg/valcat",
-    "hard_auc": 0.24177,
+    "hard_auc": 0.22228,
     "hard_auc_fold": [
-     0.23134,
-     0.22746,
-     0.27362,
-     0.23748,
-     0.23936
+     0.21066,
+     0.20979,
+     0.25395,
+     0.21568,
+     0.22254
     ],
-    "hard_fraud_right": 0.2213,
-    "hard_normal_right": 0.4903,
-    "none_fraud_right": 0.013,
-    "none_normal_right": 0.0407,
-    "none_auc": 0.00181,
+    "hard_fraud_right": 0.206,
+    "hard_normal_right": 0.4682,
+    "none_fraud_right": 0.0143,
+    "none_normal_right": 0.0533,
+    "none_auc": 0.0028,
     "none_auc_fold": [
-     0.00145,
-     0.00237,
-     0.00158,
-     0.00104,
-     0.00226
+     0.00257,
+     0.00333,
+     0.00258,
+     0.00167,
+     0.00341
     ],
     "all_auc": 0.94285
    },
    {
     "kind": "cand",
     "name": "412-denselight-seedavg/fe",
-    "hard_auc": 0.24458,
+    "hard_auc": 0.2219,
     "hard_auc_fold": [
-     0.23508,
-     0.22683,
-     0.26983,
-     0.24827,
-     0.24124
+     0.2097,
+     0.20467,
+     0.24836,
+     0.22395,
+     0.22295
     ],
-    "hard_fraud_right": 0.2399,
-    "hard_normal_right": 0.4803,
-    "none_fraud_right": 0.007,
-    "none_normal_right": 0.0205,
-    "none_auc": 0.00089,
+    "hard_fraud_right": 0.2222,
+    "hard_normal_right": 0.455,
+    "none_fraud_right": 0.0091,
+    "none_normal_right": 0.0296,
+    "none_auc": 0.00139,
     "none_auc_fold": [
-     0.00157,
-     0.0003,
-     0.00108,
-     0.00094,
-     0.00061
+     0.00198,
+     0.00099,
+     0.00163,
+     0.0015,
+     0.00095
     ],
     "all_auc": 0.9456
    },
    {
     "kind": "cand",
-    "name": "390-nn-grid-seedavg/mlp-raw",
-    "hard_auc": 0.23613,
+    "name": "390-nn-grid-seedavg/tabnet-fe",
+    "hard_auc": 0.21971,
     "hard_auc_fold": [
-     0.22352,
-     0.22597,
-     0.25695,
-     0.23424,
-     0.23953
+     0.20101,
+     0.20321,
+     0.24599,
+     0.22825,
+     0.21834
     ],
-    "hard_fraud_right": 0.2177,
-    "hard_normal_right": 0.4844,
-    "none_fraud_right": 0.009,
-    "none_normal_right": 0.0314,
-    "none_auc": 0.00124,
+    "hard_fraud_right": 0.2075,
+    "hard_normal_right": 0.462,
+    "none_fraud_right": 0.013,
+    "none_normal_right": 0.0386,
+    "none_auc": 0.00245,
     "none_auc_fold": [
-     0.00161,
-     0.0013,
-     0.00066,
-     0.00139,
-     0.00117
+     0.00263,
+     0.00237,
+     0.00043,
+     0.00606,
+     0.00073
+    ],
+    "all_auc": 0.94505
+   },
+   {
+    "kind": "cand",
+    "name": "390-nn-grid-seedavg/grownet-valcat",
+    "hard_auc": 0.22258,
+    "hard_auc_fold": [
+     0.21618,
+     0.21008,
+     0.2472,
+     0.2193,
+     0.21832
+    ],
+    "hard_fraud_right": 0.2159,
+    "hard_normal_right": 0.4619,
+    "none_fraud_right": 0.0124,
+    "none_normal_right": 0.0406,
+    "none_auc": 0.00213,
+    "none_auc_fold": [
+     0.00126,
+     0.00265,
+     0.00175,
+     0.00067,
+     0.00207
+    ],
+    "all_auc": 0.94444
+   },
+   {
+    "kind": "cand",
+    "name": "390-nn-grid-seedavg/mlp-raw",
+    "hard_auc": 0.2191,
+    "hard_auc_fold": [
+     0.20591,
+     0.20986,
+     0.23714,
+     0.21651,
+     0.22621
+    ],
+    "hard_fraud_right": 0.2041,
+    "hard_normal_right": 0.4645,
+    "none_fraud_right": 0.0134,
+    "none_normal_right": 0.0417,
+    "none_auc": 0.00228,
+    "none_auc_fold": [
+     0.00315,
+     0.00242,
+     0.00114,
+     0.00215,
+     0.00235
     ],
     "all_auc": 0.94419
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/mlp-fe",
-    "hard_auc": 0.24701,
+    "hard_auc": 0.22364,
     "hard_auc_fold": [
-     0.24161,
-     0.23056,
-     0.27048,
-     0.24591,
-     0.24001
+     0.21604,
+     0.20799,
+     0.24803,
+     0.22047,
+     0.22145
     ],
-    "hard_fraud_right": 0.2368,
-    "hard_normal_right": 0.4848,
-    "none_fraud_right": 0.0093,
-    "none_normal_right": 0.0244,
-    "none_auc": 0.00107,
+    "hard_fraud_right": 0.2205,
+    "hard_normal_right": 0.4582,
+    "none_fraud_right": 0.0114,
+    "none_normal_right": 0.0327,
+    "none_auc": 0.00167,
     "none_auc_fold": [
-     0.00163,
-     0.00037,
-     0.00081,
-     0.00047,
-     0.00117
+     0.00204,
+     0.00115,
+     0.0012,
+     0.00065,
+     0.00174
     ],
     "all_auc": 0.94551
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/tabm-valcat",
-    "hard_auc": 0.23991,
+    "hard_auc": 0.21555,
     "hard_auc_fold": [
-     0.23261,
-     0.22681,
-     0.26728,
-     0.24009,
-     0.23432
+     0.20635,
+     0.20464,
+     0.24311,
+     0.21219,
+     0.21402
     ],
-    "hard_fraud_right": 0.25,
-    "hard_normal_right": 0.4749,
-    "none_fraud_right": 0.0037,
-    "none_normal_right": 0.0061,
-    "none_auc": 9e-05,
+    "hard_fraud_right": 0.2308,
+    "hard_normal_right": 0.4469,
+    "none_fraud_right": 0.0062,
+    "none_normal_right": 0.0091,
+    "none_auc": 0.00021,
     "none_auc_fold": [
-     5e-05,
-     0.00015,
-     6e-05,
-     4e-05,
-     0.00011
+     0.00017,
+     0.00034,
+     0.00013,
+     0.00014,
+     0.00018
     ],
     "all_auc": 0.94797
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/tabm-fe",
-    "hard_auc": 0.24466,
+    "hard_auc": 0.22034,
     "hard_auc_fold": [
-     0.23659,
-     0.22426,
-     0.27299,
-     0.24494,
-     0.24342
+     0.2092,
+     0.20078,
+     0.25017,
+     0.21833,
+     0.2236
     ],
-    "hard_fraud_right": 0.2439,
-    "hard_normal_right": 0.4771,
-    "none_fraud_right": 0.004,
-    "none_normal_right": 0.0144,
-    "none_auc": 0.00033,
+    "hard_fraud_right": 0.2261,
+    "hard_normal_right": 0.4497,
+    "none_fraud_right": 0.0046,
+    "none_normal_right": 0.0198,
+    "none_auc": 0.00053,
     "none_auc_fold": [
-     0.0004,
+     0.00056,
+     0.00044,
+     0.00071,
      0.00015,
-     0.00039,
-     0.00012,
-     0.00063
+     0.00082
     ],
     "all_auc": 0.9483
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/resnet-valcat",
-    "hard_auc": 0.25258,
+    "hard_auc": 0.22672,
     "hard_auc_fold": [
-     0.25221,
-     0.22944,
-     0.28476,
-     0.24958,
-     0.23947
+     0.22558,
+     0.20507,
+     0.26143,
+     0.21742,
+     0.21935
     ],
-    "hard_fraud_right": 0.2538,
-    "hard_normal_right": 0.4795,
-    "none_fraud_right": 0.006,
-    "none_normal_right": 0.0153,
-    "none_auc": 0.00036,
+    "hard_fraud_right": 0.2355,
+    "hard_normal_right": 0.4512,
+    "none_fraud_right": 0.0068,
+    "none_normal_right": 0.0216,
+    "none_auc": 0.00057,
     "none_auc_fold": [
-     0.00049,
-     0.00016,
-     0.00061,
-     2e-05,
-     0.0003
+     0.0008,
+     0.00033,
+     0.00091,
+     4e-05,
+     0.00064
     ],
     "all_auc": 0.94705
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/deepfm-valcat",
-    "hard_auc": 0.25338,
+    "hard_auc": 0.227,
     "hard_auc_fold": [
-     0.24932,
-     0.23526,
-     0.28455,
-     0.25588,
-     0.24218
+     0.22059,
+     0.21001,
+     0.26119,
+     0.22282,
+     0.2217
     ],
-    "hard_fraud_right": 0.2512,
-    "hard_normal_right": 0.482,
-    "none_fraud_right": 0.006,
-    "none_normal_right": 0.015,
-    "none_auc": 0.00045,
+    "hard_fraud_right": 0.2333,
+    "hard_normal_right": 0.4532,
+    "none_fraud_right": 0.0085,
+    "none_normal_right": 0.0216,
+    "none_auc": 0.0008,
     "none_auc_fold": [
-     0.00054,
-     0.00032,
+     0.00087,
+     0.0005,
+     0.0008,
      0.00039,
-     0.00022,
-     0.00064
+     0.0011
     ],
     "all_auc": 0.9474
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/node-raw",
-    "hard_auc": 0.23842,
+    "hard_auc": 0.22417,
     "hard_auc_fold": [
-     0.22734,
-     0.22839,
-     0.26141,
-     0.23661,
-     0.23802
+     0.21417,
+     0.21474,
+     0.24476,
+     0.22126,
+     0.22647
     ],
-    "hard_fraud_right": 0.2173,
-    "hard_normal_right": 0.487,
-    "none_fraud_right": 0.012,
-    "none_normal_right": 0.0348,
-    "none_auc": 0.00184,
+    "hard_fraud_right": 0.206,
+    "hard_normal_right": 0.4701,
+    "none_fraud_right": 0.0166,
+    "none_normal_right": 0.055,
+    "none_auc": 0.00343,
     "none_auc_fold": [
-     0.00235,
-     0.00174,
-     0.00151,
-     0.00153,
-     0.00209
+     0.00397,
+     0.00395,
+     0.00277,
+     0.003,
+     0.00342
     ],
     "all_auc": 0.94237
    },
    {
     "kind": "cand",
     "name": "390-nn-grid-seedavg/mlpplr-fe",
-    "hard_auc": 0.23841,
+    "hard_auc": 0.21475,
     "hard_auc_fold": [
-     0.23134,
-     0.22113,
-     0.26379,
-     0.24315,
-     0.23256
+     0.20526,
+     0.19904,
+     0.24135,
+     0.21553,
+     0.21352
     ],
-    "hard_fraud_right": 0.2501,
-    "hard_normal_right": 0.472,
-    "none_fraud_right": 0.0013,
-    "none_normal_right": 0.003,
-    "none_auc": 5e-05,
+    "hard_fraud_right": 0.232,
+    "hard_normal_right": 0.4426,
+    "none_fraud_right": 0.002,
+    "none_normal_right": 0.0067,
+    "none_auc": 0.0001,
     "none_auc_fold": [
-     3e-05,
+     5e-05,
+     0.00014,
      1e-05,
-     0.0,
-     0.0,
-     0.00018
+     1e-05,
+     0.00025
     ],
     "all_auc": 0.94925
    },
    {
     "kind": "cand",
     "name": "__ref__s386",
-    "hard_auc": 0.31526,
+    "hard_auc": 0.29652,
     "hard_auc_fold": [
-     0.30604,
-     0.3024,
-     0.34776,
-     0.31758,
-     0.30145
+     0.28583,
+     0.28436,
+     0.33084,
+     0.29563,
+     0.2861
     ],
-    "hard_fraud_right": 0.2276,
-    "hard_normal_right": 0.5905,
-    "none_fraud_right": 0.0571,
-    "none_normal_right": 0.2938,
-    "none_auc": 0.05853,
+    "hard_fraud_right": 0.2182,
+    "hard_normal_right": 0.5738,
+    "none_fraud_right": 0.0606,
+    "none_normal_right": 0.3004,
+    "none_auc": 0.06246,
     "none_auc_fold": [
-     0.05255,
-     0.06589,
-     0.06602,
-     0.06014,
-     0.04961
+     0.05627,
+     0.07052,
+     0.0683,
+     0.06433,
+     0.05435
     ],
     "all_auc": 0.93484
    },
    {
     "kind": "cand",
-    "name": "__ref__t021",
-    "hard_auc": 0.31621,
+    "name": "__ref__t008",
+    "hard_auc": 0.29679,
     "hard_auc_fold": [
-     0.30681,
-     0.30354,
-     0.34906,
-     0.31862,
-     0.30207
+     0.28605,
+     0.28471,
+     0.33119,
+     0.2959,
+     0.28636
     ],
-    "hard_fraud_right": 0.2279,
-    "hard_normal_right": 0.5913,
-    "none_fraud_right": 0.0591,
-    "none_normal_right": 0.2951,
-    "none_auc": 0.05902,
+    "hard_fraud_right": 0.2184,
+    "hard_normal_right": 0.5743,
+    "none_fraud_right": 0.0619,
+    "none_normal_right": 0.3011,
+    "none_auc": 0.06257,
     "none_auc_fold": [
-     0.05267,
-     0.06624,
-     0.06694,
-     0.0608,
-     0.05008
+     0.05619,
+     0.0704,
+     0.06849,
+     0.06463,
+     0.05464
     ],
-    "all_auc": 0.93488
+    "all_auc": 0.93486
    }
   ]
  }
