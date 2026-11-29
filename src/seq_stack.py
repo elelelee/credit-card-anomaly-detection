@@ -77,15 +77,43 @@ def run_blend(tdir, only=None, parts=None):
         procs.append((log, fh, subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=ROOT)))
     bad = []
     for log, fh, pr in procs:
-        if pr.wait() != 0:  # 여러 개를 같이 돌리다 메모리가 모자라 죽는 경우가 있다 — 끝난 메타는 남아 있으므로 한 번 더 돌린다
-            fh.write(f"\n--- exit {pr.returncode}, 60초 뒤 다시 돌린다\n")
+        rc = _wait_watched(pr, tdir / log, 0)
+        # 여러 개를 같이 돌리다 메모리가 모자라 죽는 경우가 있다(RAM, 또는 언어 모델과 GPU를 나눠 쓸 때 CUDA OOM) — 끝난 메타는 남아
+        # 있으므로 다시 돌린다. GPU가 모자란 때는 언어 모델의 점수 단계(10~20분)라 기다리는 시간을 늘려 가며 세 번까지 한다
+        for wait in (60, 300, 900):
+            if rc == 0:
+                break
+            fh.write(f"\n--- exit {rc}, {wait}초 뒤 다시 돌린다\n")
             fh.flush()
-            time.sleep(60)
-            if subprocess.run(pr.args, stdout=fh, stderr=subprocess.STDOUT, cwd=ROOT).returncode != 0:
-                bad.append(log)
+            time.sleep(wait)
+            off = (tdir / log).stat().st_size
+            rc = _wait_watched(subprocess.Popen(pr.args, stdout=fh, stderr=subprocess.STDOUT, cwd=ROOT), tdir / log, off)
+        if rc != 0:
+            bad.append(log)
         fh.close()
     if bad:
-        raise SystemExit(f"{tdir.name}: blend.py가 두 번 실패했다. {[str(tdir / b) for b in bad]}를 본다")
+        raise SystemExit(f"{tdir.name}: blend.py가 네 번 실패했다. {[str(tdir / b) for b in bad]}를 본다")
+
+
+def _wait_watched(pr, log_path, offset, stall=180):
+    """프로세스가 끝나기를 기다린다. 이번 시도의 로그에 Traceback이 찍힌 뒤 stall초 동안 로그가 그대로인데도 끝나지 않으면
+    걸린 것으로 보고 끝낸다(-9). CUDA OOM 뒤 프로세스가 끝나지 않고 CPU만 쓰며 4시간 걸려 있었다(2026-11-29 t083)."""
+    while True:
+        try:
+            return pr.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            st = log_path.stat()
+            with open(log_path, "rb") as f:
+                f.seek(offset)
+                failed = b"Traceback" in f.read()
+        except OSError:
+            continue
+        if failed and time.time() - st.st_mtime > stall:
+            pr.kill()
+            pr.wait()
+            return -9
 
 
 def write_cfg(tdir, cfg):
