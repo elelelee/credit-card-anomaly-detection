@@ -23,7 +23,7 @@ passes: 2
 skip_metas:
 - cat_raw
 - cat_mem
-workers: 3
+workers: 2
 keep_rejected: false
 # 2026-11-29 03:51: 66번째 dim-m060(LightGBM)이 남아 되돌렸다 — 저자 노트북이 LightGBM을 채점 fold로 early stopping한다(405 기록, CLAUDE.md 차단 규칙).
 #   같은 묶음의 LightGBM 후보 6개는 2바퀴에서 뺀다(아래 주석 처리). 1바퀴 기록은 trials.jsonl에 그대로 있다
@@ -101,8 +101,14 @@ candidates:
 - 410-lm-disc-fixed-distilgpt2
 - 382-grid-seedavg/hgb-valcat
 - 409-lm-gen-char-distilgpt2
+# 2026-11-29 20:3x: DenseLight 412의 세 칸을 후보에 더한다(사용자 요청 — "DenseLight 돌려"). raw는 nn_raw, valcat·fe는 nn_fe 묶음.
+#   413 열 선택이 GPU를 크게 쓰는 동안이라 workers 3 → 2 (결과는 차례로 본 것과 같다)
+- 412-denselight-seedavg/raw
+- 412-denselight-seedavg/valcat
+- 412-denselight-seedavg/fe
 groups:
   nn_raw:
+  - 412-denselight-seedavg/raw
   - 409-lm-gen-char-distilgpt2
   - 407-lm-disc-char-distilgpt2
   - 410-lm-disc-fixed-distilgpt2
@@ -122,6 +128,8 @@ groups:
   - 209-public-wide/gpu-gx-target-first-lm
   - 209-public-wide/gpu-gx-digit-transformer
   nn_fe:
+  - 412-denselight-seedavg/valcat
+  - 412-denselight-seedavg/fe
   - 390-nn-grid-seedavg/tabnet-valcat
   - 390-nn-grid-seedavg/node-valcat
   - 390-nn-grid-seedavg/dcn-valcat

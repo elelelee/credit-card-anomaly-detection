@@ -1,5 +1,8 @@
 # 413: MLP(390 mlp-fe — PLE 수치 임베딩, 122열 입력) 입력 열의 backward 선택. 사용자 요청 2026-11-29 ("feature 하나하나씩", "여러 학습을 병렬로").
 # 바깥 fold마다 그 fold 학습 행 안의 holdout(seed 42 멤버가 멈춤을 고르는 것과 같은 10%)으로만 고른다. 규칙은 src/col_select.py 머리말 — 돌리기 전에 정했다.
+# 2026-11-29 20:4x 첫 실행은 첫 라운드 첫 epoch 전에 멈췄다(결과 없음): 모델 127개 한 묶음이 epoch당 약 1.1분(GPU 단독)이라 라운드 8·부분 6개로는
+#   하룻밤에 끝나지 않고, 스택 측정과 GPU 메모리를 나눠 쓰며 공유 메모리로 넘쳤다. 결과를 보기 전에 규칙을 줄였다: max_rounds 8 → 4, max_drop_per_round 10 → 15,
+#   full은 다섯 fold 선택의 과반(full_rule majority), model_chunk 16 → 12. 열 마스크는 첫 층 가중치 행에 걸도록 바꿨다(계산은 같다, 단위 테스트로 확인)
 # 고른 열로 학습한 멤버는 414 (config fold_cols: exp/413-mlp-colselect)
 exp_id: 413-mlp-colselect
 pipeline: 03-nn
@@ -8,9 +11,10 @@ seed: 42
 holdout: 0.1
 placebo: 4
 placebo_eps: 1.0e-3
-max_drop_per_round: 10
+max_drop_per_round: 15
 cluster_rho: 0.9
-max_rounds: 8
-model_chunk: 16
+max_rounds: 4
+model_chunk: 12
 tf32: true
 parts: [0, 1, 2, 3, 4, full]
+full_rule: majority

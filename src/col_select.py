@@ -14,7 +14,8 @@
 빼지 않고, 빼고 난 뒤 다음 라운드에서 다시 잰다. 뺄 열이 없거나 max_rounds에 닿으면 멈춘다.
 
 config (exp/<exp_id>/config.yaml): member(고를 멤버의 config), seed, placebo, placebo_eps, max_drop_per_round, cluster_rho,
-max_rounds, model_chunk(한 번에 forward하는 모델 수), parts(0~4 = 바깥 fold, full = test refit용 train 전체).
+max_rounds, model_chunk(한 번에 forward하는 모델 수), parts(0~4 = 바깥 fold, full = test refit용 train 전체),
+full_rule(majority면 full을 다시 고르지 않고 바깥 fold 다섯 선택 중 3개 이상에서 남은 열로 — 모두 train 라벨만 쓴다).
 출력: cols_<part>.txt(남은 열, 원래 열 순서), rounds.jsonl(라운드마다 모델별 점수), metrics.json
 """
 import json
@@ -63,18 +64,26 @@ class BatchedMLP(torch.nn.Module):
         self.n_bn = len(bns)
         self.p = next(m.p for m in ref.net if isinstance(m, torch.nn.Dropout))
         self.hidden = [m.weight.shape[0] for m in lin[:-1]]
-        self.register_buffer("mask_num", mask_num.float())
-        self.register_buffer("mask_cat", mask_cat.float())
+        # 열을 빼는 마스크는 첫 층 가중치의 행에 건다: 그 열의 입력 칸에 곱해지는 행이 0이면 입력을 0으로 둔 것과 출력·기울기가 같다
+        # (빠진 열의 임베딩 파라미터도 기울기 0). 큰 활성값 (M, B, n·d)에 마스크를 곱하는 메모리 왕복을 없앤다
+        d_num = ref.num_w.shape[2]
+        dims = [e.embedding_dim for e in ref.embs]
+        row = torch.cat([mask_num.float().repeat_interleave(d_num, dim=1)]
+                        + [mask_cat[:, i:i + 1].float().expand(-1, k) for i, k in enumerate(dims)], dim=1)
+        self.register_buffer("row_mask", row)  # (M, 첫 층 입력 차원)
+        self.n_num_in = mask_num.shape[1] * d_num
+        self.cat_off = np.cumsum([self.n_num_in] + dims).tolist()
 
     def forward(self, z, xc, idx, drop=None):
         """z: PLE 출력 (B, n_num, T) — 모델 공통. idx: 이 묶음의 모델 번호. drop: 학습 때 층마다 (B, h) dropout 배율(모델 공통). 출력 (len(idx), B) logit."""
-        e = torch.relu(torch.einsum("bnt,mntd->mbnd", z, self.num_w[idx]) + self.num_b[idx][:, None])
-        parts = [(e * self.mask_num[idx][:, None, :, None]).flatten(2)]
-        for i, E in enumerate(self.embs):
-            parts.append(E[idx][:, xc[:, i]] * self.mask_cat[idx, i][:, None, None])
-        x = torch.cat(parts, dim=2)
+        e = torch.relu(torch.einsum("bnt,mntd->mbnd", z, self.num_w[idx]) + self.num_b[idx][:, None]).flatten(2)
+        W0 = self.Ws[0][idx] * self.row_mask[idx][:, :, None]
+        x = torch.baddbmm(self.bs[0][idx][:, None], e, W0[:, :self.n_num_in])
+        for i, E in enumerate(self.embs):  # 범주 임베딩은 이어 붙이지 않고 첫 층의 해당 행과 따로 곱해 더한다
+            x = x + torch.bmm(E[idx][:, xc[:, i]], W0[:, self.cat_off[i]:self.cat_off[i + 1]])
         for j in range(self.n_bn):
-            x = torch.baddbmm(self.bs[j][idx][:, None], x, self.Ws[j][idx])
+            if j > 0:
+                x = torch.baddbmm(self.bs[j][idx][:, None], x, self.Ws[j][idx])
             rm, rv = getattr(self, f"rm{j}"), getattr(self, f"rv{j}")
             if drop is not None:  # BatchNorm1d 학습 모드와 같다: 배치 통계로 정규화하고 이동 평균(momentum 0.1, 불편 분산)을 갱신
                 mu, var = x.mean(1), x.var(1, unbiased=False)
@@ -312,6 +321,22 @@ def main(config_path):
         out_f = exp_dir / f"cols_{'full' if part == 'full' else f'fold{part}'}.txt"
         if out_f.exists():
             log(f"{part}: {out_f.name}가 있어 건너뛴다")
+            continue
+        if part == "full" and scfg.get("full_rule") == "majority":
+            # test refit용 열: train 전체로 다시 고르지 않고, 바깥 fold 다섯 선택 중 과반에서 남은 열 (모두 train 라벨만 쓴다)
+            lists = [set(c.strip() for c in (exp_dir / f"cols_fold{k}.txt").read_text(encoding="utf-8").splitlines() if c.strip())
+                     for k in range(5)]
+            order = [c.strip() for c in (exp_dir / "cols_fold0.txt").read_text(encoding="utf-8").splitlines() if c.strip()]
+            order += [c for s in lists for c in sorted(s) if c not in order]
+            allc = list(dict.fromkeys(list(X.columns) + [c for c in order if c not in X.columns]))
+            cols = [c for c in allc if sum(c in s for s in lists) >= 3]
+            out_f.write_text("\n".join(cols) + "\n", encoding="utf-8")
+            summary["full"] = dict(rule="majority 3/5", n_kept=len(cols),
+                                   votes={c: sum(c in s for s in lists) for c in allc if sum(c in s for s in lists) < 5})
+            log(f"full: 다섯 fold 중 3개 이상에서 남은 열 {len(cols)}개")
+            prev = json.loads((exp_dir / "metrics.json").read_text(encoding="utf-8")) if (exp_dir / "metrics.json").exists() else {}
+            prev.update(summary)
+            (exp_dir / "metrics.json").write_text(json.dumps(prev, ensure_ascii=False, indent=1), encoding="utf-8")
             continue
         t0 = time.time()
         if part == "full":
