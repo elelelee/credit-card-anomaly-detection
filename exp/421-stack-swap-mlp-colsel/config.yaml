@@ -1,0 +1,20 @@
+# 421: 채택된 스택 t008(386 + 390 mlp-valcat)에서 MLP 자리를 바꿔 본다 — 386에 414(390 mlp-fe를 바깥 fold마다 고른 열로 다시 학습한 MLP)를 넣고
+# 메타 전부·3단계를 다시 맞춰, t008과 비교한다(사용자 요청 2026-11-29 "스택에 있던 것 대신 이거를 넣어서 돌려봐").
+# 규칙은 400·418과 같다(src/seq_stack.py). 비교 기준은 t008(0.951989)이고, 이 실험의 시작 스택 386(0.951967)은 seq_stack의 남김 판단에만 쓰인다.
+# 주의: 스택의 MLP(mlp-valcat — 원본 + 값 범주 입력)와 414의 MLP(mlp-fe — 122열 입력)는 입력이 다른 멤버다
+exp_id: 421-stack-swap-mlp-colsel
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+base: 386-stack-370pool-metas26
+max_not_up: 1
+passes: 1
+skip_metas:
+- cat_raw
+- cat_mem
+workers: 1
+keep_rejected: true
+candidates:
+- 414-mlp-fe-colsel
+groups:
+  nn_fe:
+  - 414-mlp-fe-colsel
