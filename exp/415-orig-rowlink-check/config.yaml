@@ -1,0 +1,7 @@
+exp_id: 415-orig-rowlink-check
+pipeline: 01-gbdt
+# 진단: S5E2 1위의 orig_price(원본에서 키 값의 타깃 평균)가 이 대회에서 성립하는 전제 — 대회 행이 키 값으로 원본 행과 이어지는가,
+# 이은 원본 행의 라벨이 최종 스택 OOF를 넘어서는 몫이 있는가. 학습 없음 (src/orig_rowlink.py)
+base_oof: exp/400-stack-seqadd-fullfit/oof.npy   # 최종 스택 t021 (OOF AUC 0.95202)
+min_linked: 200
+seed: 0

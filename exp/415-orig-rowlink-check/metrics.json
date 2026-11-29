@@ -1,0 +1,1760 @@
+{
+ "exp_id": "415-orig-rowlink-check",
+ "base_oof_auc": 0.9520154896728922,
+ "base_lr_auc": 0.9519496005068658,
+ "agreement": {
+  "amount_usd": {
+   "linked": 108097,
+   "top": [
+    [
+     "merchant_category",
+     0.3362720519533382,
+     0.1293837941848525
+    ],
+    [
+     "auth_method",
+     0.23242088124554797,
+     0.22421528812085442
+    ],
+    [
+     "channel",
+     0.25683413970785496,
+     0.2508580256621368
+    ],
+    [
+     "device_type",
+     0.19905270266519884,
+     0.19501003728133065
+    ]
+   ]
+  },
+  "account_balance_usd": {
+   "linked": 518865,
+   "top": [
+    [
+     "merchant_category",
+     0.15459705318339068,
+     0.11894230676572905
+    ],
+    [
+     "auth_method",
+     0.23568943752228422,
+     0.22100160928179777
+    ],
+    [
+     "txn_count_last_24h",
+     0.1793665018839197,
+     0.1747101847301321
+    ],
+    [
+     "channel",
+     0.26186002139284786,
+     0.25785319880893875
+    ]
+   ]
+  },
+  "hours_since_last_txn": {
+   "linked": 8268,
+   "top": [
+    [
+     "channel",
+     0.2739477503628447,
+     0.26390904692791484
+    ],
+    [
+     "merchant_category",
+     0.12905176584421868,
+     0.11961780358006772
+    ],
+    [
+     "card_type",
+     0.34034833091436867,
+     0.33176100628930816
+    ],
+    [
+     "device_type",
+     0.19738751814223512,
+     0.1903725205611998
+    ]
+   ]
+  },
+  "distance_from_home_km": {
+   "linked": 15880,
+   "top": [
+    [
+     "merchant_category",
+     0.12550377833753149,
+     0.12078085642317381
+    ],
+    [
+     "prior_disputes",
+     0.7057304785894206,
+     0.7013224181360201
+    ],
+    [
+     "cvv_retry_count",
+     0.7616498740554156,
+     0.7581234256926952
+    ],
+    [
+     "auth_method",
+     0.2197103274559194,
+     0.2163727959697733
+    ]
+   ]
+  },
+  "velocity_score": {
+   "linked": 362,
+   "top": [
+    [
+     "card_type",
+     0.4143646408839779,
+     0.3674033149171271
+    ],
+    [
+     "channel",
+     0.3011049723756906,
+     0.2569060773480663
+    ],
+    [
+     "hours_since_last_txn",
+     0.03314917127071823,
+     0.0055248618784530384
+    ],
+    [
+     "time_of_day_hour",
+     0.06077348066298342,
+     0.03591160220994475
+    ]
+   ]
+  },
+  "merchant_risk_score": {
+   "linked": 237,
+   "top": [
+    [
+     "merchant_category",
+     0.5527426160337553,
+     0.5021097046413502
+    ],
+    [
+     "auth_method",
+     0.21940928270042195,
+     0.18143459915611815
+    ],
+    [
+     "card_type",
+     0.32489451476793246,
+     0.3037974683544304
+    ],
+    [
+     "device_type",
+     0.22784810126582278,
+     0.2109704641350211
+    ]
+   ]
+  }
+ },
+ "scan": {
+  "real": [
+   {
+    "key": "amount_usd",
+    "linked": 108097,
+    "linked_fraud": 2214,
+    "delta": -6.284803580558496e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "account_balance_usd",
+    "linked": 518865,
+    "linked_fraud": 9621,
+    "delta": -6.056344367122435e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn",
+    "linked": 8268,
+    "linked_fraud": 55,
+    "delta": 5.469099728649951e-09,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km",
+    "linked": 15880,
+    "linked_fraud": 98,
+    "delta": -1.3424154000629684e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "velocity_score",
+    "linked": 362,
+    "linked_fraud": 31,
+    "delta": -2.8464178458698086e-08,
+    "folds_up": 1
+   },
+   {
+    "key": "merchant_risk_score",
+    "linked": 237,
+    "linked_fraud": 0,
+    "delta": -8.825138286816525e-09,
+    "folds_up": 3
+   },
+   {
+    "key": "amount_usd+txn_count_last_24h",
+    "linked": 212610,
+    "linked_fraud": 3308,
+    "delta": 1.5021379732305107e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "amount_usd+card_age_months",
+    "linked": 83679,
+    "linked_fraud": 1300,
+    "delta": -1.279023561617798e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "amount_usd+customer_age",
+    "linked": 32622,
+    "linked_fraud": 542,
+    "delta": 5.117585820002546e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "amount_usd+cvv_retry_count",
+    "linked": 150378,
+    "linked_fraud": 1533,
+    "delta": -4.009844519758943e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "amount_usd+time_of_day_hour",
+    "linked": 79486,
+    "linked_fraud": 1318,
+    "delta": 7.695147685948811e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "amount_usd+day_of_week",
+    "linked": 200618,
+    "linked_fraud": 3256,
+    "delta": -1.513014023846182e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "amount_usd+prior_disputes",
+    "linked": 178334,
+    "linked_fraud": 2562,
+    "delta": 9.434818606379736e-07,
+    "folds_up": 4
+   },
+   {
+    "key": "amount_usd+merchant_category",
+    "linked": 229014,
+    "linked_fraud": 3696,
+    "delta": -1.3765972738388754e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "amount_usd+card_type",
+    "linked": 248448,
+    "linked_fraud": 5106,
+    "delta": 5.41210927273994e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "amount_usd+auth_method",
+    "linked": 237571,
+    "linked_fraud": 3353,
+    "delta": 5.911164627558918e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "amount_usd+channel",
+    "linked": 245158,
+    "linked_fraud": 3961,
+    "delta": 3.0760578810351547e-05,
+    "folds_up": 4
+   },
+   {
+    "key": "amount_usd+device_type",
+    "linked": 219745,
+    "linked_fraud": 3467,
+    "delta": 1.2954930100894657e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "amount_usd+is_foreign_transaction",
+    "linked": 122139,
+    "linked_fraud": 2086,
+    "delta": -9.989994382619827e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "amount_usd+is_new_merchant",
+    "linked": 171895,
+    "linked_fraud": 3515,
+    "delta": -3.408678585614666e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "amount_usd+used_vpn",
+    "linked": 130745,
+    "linked_fraud": 2255,
+    "delta": -7.50882540012654e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "amount_usd+ip_country_mismatch",
+    "linked": 122815,
+    "linked_fraud": 1784,
+    "delta": -8.790894256094361e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "amount_usd+billing_shipping_mismatch",
+    "linked": 117261,
+    "linked_fraud": 1520,
+    "delta": -3.0525656115054645e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "amount_usd+is_ai_generated_scam_attempt",
+    "linked": 113050,
+    "linked_fraud": 2127,
+    "delta": -6.360003702465811e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "account_balance_usd+txn_count_last_24h",
+    "linked": 114401,
+    "linked_fraud": 1684,
+    "delta": 1.058525617447792e-05,
+    "folds_up": 4
+   },
+   {
+    "key": "account_balance_usd+card_age_months",
+    "linked": 30151,
+    "linked_fraud": 516,
+    "delta": 2.5285885636439076e-06,
+    "folds_up": 5
+   },
+   {
+    "key": "account_balance_usd+customer_age",
+    "linked": 10862,
+    "linked_fraud": 164,
+    "delta": -4.966936979489134e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "account_balance_usd+cvv_retry_count",
+    "linked": 423213,
+    "linked_fraud": 4220,
+    "delta": 1.476594791438579e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "account_balance_usd+time_of_day_hour",
+    "linked": 27949,
+    "linked_fraud": 434,
+    "delta": 9.191816563447475e-08,
+    "folds_up": 2
+   },
+   {
+    "key": "account_balance_usd+day_of_week",
+    "linked": 92706,
+    "linked_fraud": 1561,
+    "delta": 3.0938946041780824e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "account_balance_usd+prior_disputes",
+    "linked": 379633,
+    "linked_fraud": 6909,
+    "delta": -4.830333783734098e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "account_balance_usd+merchant_category",
+    "linked": 97560,
+    "linked_fraud": 1316,
+    "delta": 6.910580463204141e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "account_balance_usd+card_type",
+    "linked": 211796,
+    "linked_fraud": 3615,
+    "delta": 9.927037587509346e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "account_balance_usd+auth_method",
+    "linked": 148001,
+    "linked_fraud": 2483,
+    "delta": -2.773890118046296e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "account_balance_usd+channel",
+    "linked": 163017,
+    "linked_fraud": 2930,
+    "delta": 4.301944166673621e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "account_balance_usd+device_type",
+    "linked": 124127,
+    "linked_fraud": 2246,
+    "delta": 2.9293244201422652e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "account_balance_usd+is_foreign_transaction",
+    "linked": 485370,
+    "linked_fraud": 7356,
+    "delta": -3.6243972826310866e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "account_balance_usd+is_new_merchant",
+    "linked": 374556,
+    "linked_fraud": 5211,
+    "delta": -8.930169853593739e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "account_balance_usd+used_vpn",
+    "linked": 475711,
+    "linked_fraud": 7628,
+    "delta": -6.4046265845219e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "account_balance_usd+ip_country_mismatch",
+    "linked": 488576,
+    "linked_fraud": 7561,
+    "delta": -5.838699055460417e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "account_balance_usd+billing_shipping_mismatch",
+    "linked": 497081,
+    "linked_fraud": 8020,
+    "delta": -1.2685204041629206e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "account_balance_usd+is_ai_generated_scam_attempt",
+    "linked": 510163,
+    "linked_fraud": 8777,
+    "delta": -5.258104394667562e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+txn_count_last_24h",
+    "linked": 135142,
+    "linked_fraud": 1829,
+    "delta": -4.6387909935496907e-07,
+    "folds_up": 0
+   },
+   {
+    "key": "hours_since_last_txn+card_age_months",
+    "linked": 207066,
+    "linked_fraud": 4123,
+    "delta": -3.979205130621999e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "hours_since_last_txn+customer_age",
+    "linked": 126891,
+    "linked_fraud": 2398,
+    "delta": -8.765475371097509e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "hours_since_last_txn+cvv_retry_count",
+    "linked": 23240,
+    "linked_fraud": 551,
+    "delta": -1.4199771787293258e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "hours_since_last_txn+time_of_day_hour",
+    "linked": 213159,
+    "linked_fraud": 4405,
+    "delta": -4.843322895520252e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "hours_since_last_txn+day_of_week",
+    "linked": 166893,
+    "linked_fraud": 3296,
+    "delta": -1.2155074257114151e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "hours_since_last_txn+prior_disputes",
+    "linked": 27706,
+    "linked_fraud": 432,
+    "delta": 1.0826331608981832e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "hours_since_last_txn+merchant_category",
+    "linked": 184917,
+    "linked_fraud": 2672,
+    "delta": 1.3933774678509536e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "hours_since_last_txn+card_type",
+    "linked": 71876,
+    "linked_fraud": 1128,
+    "delta": 5.5789789649152155e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+auth_method",
+    "linked": 108216,
+    "linked_fraud": 1476,
+    "delta": 9.42922520952294e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+channel",
+    "linked": 91646,
+    "linked_fraud": 1282,
+    "delta": -2.0659524412325325e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "hours_since_last_txn+device_type",
+    "linked": 126824,
+    "linked_fraud": 1681,
+    "delta": -2.604658769445045e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+is_foreign_transaction",
+    "linked": 13087,
+    "linked_fraud": 241,
+    "delta": 5.903520319261446e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+is_new_merchant",
+    "linked": 26218,
+    "linked_fraud": 350,
+    "delta": 4.265276338455415e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "hours_since_last_txn+used_vpn",
+    "linked": 16894,
+    "linked_fraud": 590,
+    "delta": 1.0712599189943717e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+ip_country_mismatch",
+    "linked": 12380,
+    "linked_fraud": 324,
+    "delta": 2.2609755678804078e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+billing_shipping_mismatch",
+    "linked": 11656,
+    "linked_fraud": 355,
+    "delta": -2.8265302021157623e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "hours_since_last_txn+is_ai_generated_scam_attempt",
+    "linked": 8940,
+    "linked_fraud": 82,
+    "delta": 3.890518707194701e-08,
+    "folds_up": 4
+   },
+   {
+    "key": "distance_from_home_km+txn_count_last_24h",
+    "linked": 229444,
+    "linked_fraud": 2660,
+    "delta": -6.844454073506867e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km+card_age_months",
+    "linked": 157885,
+    "linked_fraud": 2715,
+    "delta": -3.1239746527411683e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "distance_from_home_km+customer_age",
+    "linked": 70441,
+    "linked_fraud": 1240,
+    "delta": -1.5008949959538498e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km+cvv_retry_count",
+    "linked": 45800,
+    "linked_fraud": 1073,
+    "delta": 8.81395148422115e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km+time_of_day_hour",
+    "linked": 151387,
+    "linked_fraud": 2722,
+    "delta": -6.904738469870608e-08,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km+day_of_week",
+    "linked": 244803,
+    "linked_fraud": 4674,
+    "delta": -1.1715060310724112e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km+prior_disputes",
+    "linked": 60979,
+    "linked_fraud": 931,
+    "delta": -1.564038238699439e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km+merchant_category",
+    "linked": 227365,
+    "linked_fraud": 3462,
+    "delta": -1.058320526192702e-05,
+    "folds_up": 0
+   },
+   {
+    "key": "distance_from_home_km+card_type",
+    "linked": 139163,
+    "linked_fraud": 2498,
+    "delta": 1.5916323337084037e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "distance_from_home_km+auth_method",
+    "linked": 215810,
+    "linked_fraud": 3503,
+    "delta": -1.7426540656062528e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km+channel",
+    "linked": 193762,
+    "linked_fraud": 2930,
+    "delta": 3.222418448856068e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "distance_from_home_km+device_type",
+    "linked": 217158,
+    "linked_fraud": 4007,
+    "delta": 6.591383912346593e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "distance_from_home_km+is_foreign_transaction",
+    "linked": 22514,
+    "linked_fraud": 343,
+    "delta": -2.132327424853031e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "distance_from_home_km+is_new_merchant",
+    "linked": 61886,
+    "linked_fraud": 1613,
+    "delta": -3.848878969092695e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "distance_from_home_km+used_vpn",
+    "linked": 28570,
+    "linked_fraud": 424,
+    "delta": -8.832596141150617e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "distance_from_home_km+ip_country_mismatch",
+    "linked": 21197,
+    "linked_fraud": 526,
+    "delta": -1.7936161317289034e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "distance_from_home_km+billing_shipping_mismatch",
+    "linked": 20394,
+    "linked_fraud": 334,
+    "delta": -2.7745737556372774e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "distance_from_home_km+is_ai_generated_scam_attempt",
+    "linked": 17427,
+    "linked_fraud": 100,
+    "delta": -8.964351725371245e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "velocity_score+txn_count_last_24h",
+    "linked": 17827,
+    "linked_fraud": 571,
+    "delta": 2.0432681070436942e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "velocity_score+card_age_months",
+    "linked": 146076,
+    "linked_fraud": 2444,
+    "delta": 3.687913419092581e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "velocity_score+customer_age",
+    "linked": 221663,
+    "linked_fraud": 3823,
+    "delta": -1.1966825356868327e-05,
+    "folds_up": 1
+   },
+   {
+    "key": "velocity_score+cvv_retry_count",
+    "linked": 2377,
+    "linked_fraud": 276,
+    "delta": 1.2790235626169988e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "velocity_score+time_of_day_hour",
+    "linked": 157449,
+    "linked_fraud": 2459,
+    "delta": 6.513200644375772e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "velocity_score+day_of_week",
+    "linked": 15725,
+    "linked_fraud": 851,
+    "delta": -1.037575236173538e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "velocity_score+prior_disputes",
+    "linked": 3205,
+    "linked_fraud": 113,
+    "delta": -2.4238055784664425e-08,
+    "folds_up": 1
+   },
+   {
+    "key": "velocity_score+merchant_category",
+    "linked": 46388,
+    "linked_fraud": 962,
+    "delta": 1.0608810593337736e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "velocity_score+card_type",
+    "linked": 9253,
+    "linked_fraud": 279,
+    "delta": 2.0720430304876913e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "velocity_score+auth_method",
+    "linked": 7715,
+    "linked_fraud": 415,
+    "delta": 2.757669265718299e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "velocity_score+channel",
+    "linked": 9038,
+    "linked_fraud": 224,
+    "delta": 8.190598407287197e-07,
+    "folds_up": 4
+   },
+   {
+    "key": "velocity_score+device_type",
+    "linked": 23461,
+    "linked_fraud": 639,
+    "delta": 2.4458062805043923e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "velocity_score+is_foreign_transaction",
+    "linked": 2145,
+    "linked_fraud": 139,
+    "delta": 2.0384826493469177e-08,
+    "folds_up": 3
+   },
+   {
+    "key": "velocity_score+is_new_merchant",
+    "linked": 1220,
+    "linked_fraud": 17,
+    "delta": -6.550489939360915e-08,
+    "folds_up": 1
+   },
+   {
+    "key": "velocity_score+used_vpn",
+    "linked": 2003,
+    "linked_fraud": 63,
+    "delta": 1.6618605458429414e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "velocity_score+ip_country_mismatch",
+    "linked": 1999,
+    "linked_fraud": 127,
+    "delta": 1.329985621634222e-08,
+    "folds_up": 2
+   },
+   {
+    "key": "velocity_score+billing_shipping_mismatch",
+    "linked": 2490,
+    "linked_fraud": 154,
+    "delta": 8.206135622135236e-07,
+    "folds_up": 4
+   },
+   {
+    "key": "velocity_score+is_ai_generated_scam_attempt",
+    "linked": 1050,
+    "linked_fraud": 127,
+    "delta": 1.3697609002605304e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+txn_count_last_24h",
+    "linked": 35111,
+    "linked_fraud": 748,
+    "delta": 2.6896784115493233e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+card_age_months",
+    "linked": 182467,
+    "linked_fraud": 2781,
+    "delta": -2.0911848789273435e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+customer_age",
+    "linked": 229462,
+    "linked_fraud": 3465,
+    "delta": -1.6498036671253047e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "merchant_risk_score+cvv_retry_count",
+    "linked": 3568,
+    "linked_fraud": 444,
+    "delta": 3.3299359791794103e-07,
+    "folds_up": 4
+   },
+   {
+    "key": "merchant_risk_score+time_of_day_hour",
+    "linked": 205344,
+    "linked_fraud": 3439,
+    "delta": 2.2000696864310498e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+day_of_week",
+    "linked": 30044,
+    "linked_fraud": 1130,
+    "delta": -5.115472756500594e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+prior_disputes",
+    "linked": 3959,
+    "linked_fraud": 179,
+    "delta": 4.996768443454869e-08,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+merchant_category",
+    "linked": 46161,
+    "linked_fraud": 774,
+    "delta": -2.6484737164489403e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "merchant_risk_score+card_type",
+    "linked": 15022,
+    "linked_fraud": 345,
+    "delta": -3.586610772821075e-07,
+    "folds_up": 0
+   },
+   {
+    "key": "merchant_risk_score+auth_method",
+    "linked": 13671,
+    "linked_fraud": 694,
+    "delta": -1.4319097600967723e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "merchant_risk_score+channel",
+    "linked": 16746,
+    "linked_fraud": 565,
+    "delta": -7.64928182461766e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "merchant_risk_score+device_type",
+    "linked": 37438,
+    "linked_fraud": 947,
+    "delta": 2.0348780107593e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "merchant_risk_score+is_foreign_transaction",
+    "linked": 2599,
+    "linked_fraud": 233,
+    "delta": 3.1472183270597753e-07,
+    "folds_up": 4
+   },
+   {
+    "key": "merchant_risk_score+is_new_merchant",
+    "linked": 2107,
+    "linked_fraud": 103,
+    "delta": 1.2044449293480142e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+used_vpn",
+    "linked": 2796,
+    "linked_fraud": 285,
+    "delta": -2.4287774924580674e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "merchant_risk_score+ip_country_mismatch",
+    "linked": 2552,
+    "linked_fraud": 139,
+    "delta": 1.5897678684595462e-07,
+    "folds_up": 5
+   },
+   {
+    "key": "merchant_risk_score+billing_shipping_mismatch",
+    "linked": 2989,
+    "linked_fraud": 201,
+    "delta": 4.32058882560149e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "merchant_risk_score+is_ai_generated_scam_attempt",
+    "linked": 962,
+    "linked_fraud": 51,
+    "delta": -5.208074538298746e-08,
+    "folds_up": 1
+   }
+  ],
+  "null": [
+   {
+    "key": "amount_usd",
+    "linked": 108097,
+    "linked_fraud": 1524,
+    "delta": -6.193569052181935e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "account_balance_usd",
+    "linked": 518865,
+    "linked_fraud": 9041,
+    "delta": -5.08881089711366e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn",
+    "linked": 8268,
+    "linked_fraud": 62,
+    "delta": 4.1018249907764925e-09,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km",
+    "linked": 15880,
+    "linked_fraud": 93,
+    "delta": -1.3580769131493753e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "velocity_score",
+    "linked": 362,
+    "linked_fraud": 0,
+    "delta": -2.970715562433668e-08,
+    "folds_up": 1
+   },
+   {
+    "key": "merchant_risk_score",
+    "linked": 237,
+    "linked_fraud": 0,
+    "delta": -8.825138286816525e-09,
+    "folds_up": 3
+   },
+   {
+    "key": "amount_usd+txn_count_last_24h",
+    "linked": 212610,
+    "linked_fraud": 2942,
+    "delta": 1.4654701452343488e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "amount_usd+card_age_months",
+    "linked": 83679,
+    "linked_fraud": 1602,
+    "delta": -1.2537911240340094e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "amount_usd+customer_age",
+    "linked": 32622,
+    "linked_fraud": 603,
+    "delta": 5.059787379080305e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "amount_usd+cvv_retry_count",
+    "linked": 150378,
+    "linked_fraud": 2883,
+    "delta": -8.010988196138769e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "amount_usd+time_of_day_hour",
+    "linked": 79486,
+    "linked_fraud": 1559,
+    "delta": 7.682345020687542e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "amount_usd+day_of_week",
+    "linked": 200618,
+    "linked_fraud": 3783,
+    "delta": -1.4973525106487529e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "amount_usd+prior_disputes",
+    "linked": 178334,
+    "linked_fraud": 4058,
+    "delta": 7.411251689015685e-07,
+    "folds_up": 4
+   },
+   {
+    "key": "amount_usd+merchant_category",
+    "linked": 229014,
+    "linked_fraud": 3439,
+    "delta": -1.2710685073358263e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "amount_usd+card_type",
+    "linked": 248448,
+    "linked_fraud": 4447,
+    "delta": 5.500547102244013e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "amount_usd+auth_method",
+    "linked": 237571,
+    "linked_fraud": 4720,
+    "delta": 5.797680807106964e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "amount_usd+channel",
+    "linked": 245158,
+    "linked_fraud": 4401,
+    "delta": 3.0447845741243817e-05,
+    "folds_up": 4
+   },
+   {
+    "key": "amount_usd+device_type",
+    "linked": 219745,
+    "linked_fraud": 3482,
+    "delta": 1.095995165956154e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "amount_usd+is_foreign_transaction",
+    "linked": 122139,
+    "linked_fraud": 2177,
+    "delta": -9.847922086025918e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "amount_usd+is_new_merchant",
+    "linked": 171895,
+    "linked_fraud": 2445,
+    "delta": -3.651804930449032e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "amount_usd+used_vpn",
+    "linked": 130745,
+    "linked_fraud": 2334,
+    "delta": -7.4955255439101975e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "amount_usd+ip_country_mismatch",
+    "linked": 122815,
+    "linked_fraud": 1717,
+    "delta": -8.660630243406686e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "amount_usd+billing_shipping_mismatch",
+    "linked": 117261,
+    "linked_fraud": 1983,
+    "delta": -3.0222369673538196e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "amount_usd+is_ai_generated_scam_attempt",
+    "linked": 113050,
+    "linked_fraud": 1708,
+    "delta": -6.321720004032194e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "account_balance_usd+txn_count_last_24h",
+    "linked": 114401,
+    "linked_fraud": 1803,
+    "delta": 1.0546972476044303e-05,
+    "folds_up": 4
+   },
+   {
+    "key": "account_balance_usd+card_age_months",
+    "linked": 30151,
+    "linked_fraud": 582,
+    "delta": 2.509571011888312e-06,
+    "folds_up": 5
+   },
+   {
+    "key": "account_balance_usd+customer_age",
+    "linked": 10862,
+    "linked_fraud": 192,
+    "delta": -5.05891729507546e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "account_balance_usd+cvv_retry_count",
+    "linked": 423213,
+    "linked_fraud": 7567,
+    "delta": 1.538246461540993e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "account_balance_usd+time_of_day_hour",
+    "linked": 27949,
+    "linked_fraud": 450,
+    "delta": 9.365833386620892e-08,
+    "folds_up": 2
+   },
+   {
+    "key": "account_balance_usd+day_of_week",
+    "linked": 92706,
+    "linked_fraud": 1521,
+    "delta": 3.1874907890916404e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "account_balance_usd+prior_disputes",
+    "linked": 379633,
+    "linked_fraud": 6740,
+    "delta": -4.470989068861009e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "account_balance_usd+merchant_category",
+    "linked": 97560,
+    "linked_fraud": 1641,
+    "delta": 6.902749706716449e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "account_balance_usd+card_type",
+    "linked": 211796,
+    "linked_fraud": 3885,
+    "delta": 9.357754019445608e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "account_balance_usd+auth_method",
+    "linked": 148001,
+    "linked_fraud": 2488,
+    "delta": -2.8398922088390677e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "account_balance_usd+channel",
+    "linked": 163017,
+    "linked_fraud": 3132,
+    "delta": 4.5424602590493635e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "account_balance_usd+device_type",
+    "linked": 124127,
+    "linked_fraud": 2084,
+    "delta": 2.8394571668366453e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "account_balance_usd+is_foreign_transaction",
+    "linked": 485370,
+    "linked_fraud": 8107,
+    "delta": -2.78228021433069e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "account_balance_usd+is_new_merchant",
+    "linked": 374556,
+    "linked_fraud": 7577,
+    "delta": -6.36590784308666e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "account_balance_usd+used_vpn",
+    "linked": 475711,
+    "linked_fraud": 7943,
+    "delta": -6.167839423865118e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "account_balance_usd+ip_country_mismatch",
+    "linked": 488576,
+    "linked_fraud": 8741,
+    "delta": -4.95929267063655e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "account_balance_usd+billing_shipping_mismatch",
+    "linked": 497081,
+    "linked_fraud": 8846,
+    "delta": -5.195023300430535e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "account_balance_usd+is_ai_generated_scam_attempt",
+    "linked": 510163,
+    "linked_fraud": 9001,
+    "delta": -4.2662085714129105e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+txn_count_last_24h",
+    "linked": 135142,
+    "linked_fraud": 2150,
+    "delta": -4.89608727893831e-07,
+    "folds_up": 0
+   },
+   {
+    "key": "hours_since_last_txn+card_age_months",
+    "linked": 207066,
+    "linked_fraud": 3911,
+    "delta": -4.033523235302816e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "hours_since_last_txn+customer_age",
+    "linked": 126891,
+    "linked_fraud": 2378,
+    "delta": -7.835728409455456e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "hours_since_last_txn+cvv_retry_count",
+    "linked": 23240,
+    "linked_fraud": 213,
+    "delta": -1.4475712731831791e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "hours_since_last_txn+time_of_day_hour",
+    "linked": 213159,
+    "linked_fraud": 3778,
+    "delta": -4.842328514054195e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "hours_since_last_txn+day_of_week",
+    "linked": 166893,
+    "linked_fraud": 2634,
+    "delta": -1.5568289709610994e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "hours_since_last_txn+prior_disputes",
+    "linked": 27706,
+    "linked_fraud": 633,
+    "delta": 1.1025207979908913e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+merchant_category",
+    "linked": 184917,
+    "linked_fraud": 3893,
+    "delta": -4.734500239633732e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "hours_since_last_txn+card_type",
+    "linked": 71876,
+    "linked_fraud": 1420,
+    "delta": 5.5624473677129416e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+auth_method",
+    "linked": 108216,
+    "linked_fraud": 2054,
+    "delta": 8.728186057238574e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+channel",
+    "linked": 91646,
+    "linked_fraud": 1759,
+    "delta": -1.8862179348433372e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "hours_since_last_txn+device_type",
+    "linked": 126824,
+    "linked_fraud": 2053,
+    "delta": -2.5677423458603243e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+is_foreign_transaction",
+    "linked": 13087,
+    "linked_fraud": 151,
+    "delta": 5.519440356982486e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+is_new_merchant",
+    "linked": 26218,
+    "linked_fraud": 443,
+    "delta": 4.316114107005831e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "hours_since_last_txn+used_vpn",
+    "linked": 16894,
+    "linked_fraud": 219,
+    "delta": 1.0707627284833876e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+ip_country_mismatch",
+    "linked": 12380,
+    "linked_fraud": 155,
+    "delta": 1.4045642626747679e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "hours_since_last_txn+billing_shipping_mismatch",
+    "linked": 11656,
+    "linked_fraud": 73,
+    "delta": -3.006761897239585e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "hours_since_last_txn+is_ai_generated_scam_attempt",
+    "linked": 8940,
+    "linked_fraud": 65,
+    "delta": 3.8283698544638867e-08,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km+txn_count_last_24h",
+    "linked": 229444,
+    "linked_fraud": 4873,
+    "delta": -1.020795043715772e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km+card_age_months",
+    "linked": 157885,
+    "linked_fraud": 2883,
+    "delta": -3.150263621076732e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "distance_from_home_km+customer_age",
+    "linked": 70441,
+    "linked_fraud": 1081,
+    "delta": -1.5491225121566643e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km+cvv_retry_count",
+    "linked": 45800,
+    "linked_fraud": 676,
+    "delta": 6.023467620241973e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "distance_from_home_km+time_of_day_hour",
+    "linked": 151387,
+    "linked_fraud": 2308,
+    "delta": -1.5058669045053819e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km+day_of_week",
+    "linked": 244803,
+    "linked_fraud": 3930,
+    "delta": 2.0925521548864623e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km+prior_disputes",
+    "linked": 60979,
+    "linked_fraud": 1028,
+    "delta": -1.6470691174275132e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "distance_from_home_km+merchant_category",
+    "linked": 227365,
+    "linked_fraud": 3771,
+    "delta": -1.049719123813464e-05,
+    "folds_up": 0
+   },
+   {
+    "key": "distance_from_home_km+card_type",
+    "linked": 139163,
+    "linked_fraud": 2585,
+    "delta": 8.446030252962089e-08,
+    "folds_up": 1
+   },
+   {
+    "key": "distance_from_home_km+auth_method",
+    "linked": 215810,
+    "linked_fraud": 4106,
+    "delta": -1.4570178998862815e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "distance_from_home_km+channel",
+    "linked": 193762,
+    "linked_fraud": 3383,
+    "delta": 3.186993598025545e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "distance_from_home_km+device_type",
+    "linked": 217158,
+    "linked_fraud": 3756,
+    "delta": 6.206806760000738e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "distance_from_home_km+is_foreign_transaction",
+    "linked": 22514,
+    "linked_fraud": 181,
+    "delta": -2.1181574844097995e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "distance_from_home_km+is_new_merchant",
+    "linked": 61886,
+    "linked_fraud": 1040,
+    "delta": -4.0447721791903035e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "distance_from_home_km+used_vpn",
+    "linked": 28570,
+    "linked_fraud": 799,
+    "delta": -9.91025739360829e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "distance_from_home_km+ip_country_mismatch",
+    "linked": 21197,
+    "linked_fraud": 218,
+    "delta": -1.7993338270461123e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "distance_from_home_km+billing_shipping_mismatch",
+    "linked": 20394,
+    "linked_fraud": 101,
+    "delta": -2.7556805017869834e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "distance_from_home_km+is_ai_generated_scam_attempt",
+    "linked": 17427,
+    "linked_fraud": 105,
+    "delta": -9.47397238992842e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "velocity_score+txn_count_last_24h",
+    "linked": 17827,
+    "linked_fraud": 420,
+    "delta": 2.0290981666004626e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "velocity_score+card_age_months",
+    "linked": 146076,
+    "linked_fraud": 2798,
+    "delta": 7.359668134920838e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "velocity_score+customer_age",
+    "linked": 221663,
+    "linked_fraud": 3939,
+    "delta": -1.0061962763763255e-05,
+    "folds_up": 1
+   },
+   {
+    "key": "velocity_score+cvv_retry_count",
+    "linked": 2377,
+    "linked_fraud": 128,
+    "delta": 8.638691695317391e-08,
+    "folds_up": 2
+   },
+   {
+    "key": "velocity_score+time_of_day_hour",
+    "linked": 157449,
+    "linked_fraud": 2763,
+    "delta": 5.477800618658435e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "velocity_score+day_of_week",
+    "linked": 15725,
+    "linked_fraud": 195,
+    "delta": -1.2020211227481425e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "velocity_score+prior_disputes",
+    "linked": 3205,
+    "linked_fraud": 58,
+    "delta": -2.5232437472766378e-08,
+    "folds_up": 1
+   },
+   {
+    "key": "velocity_score+merchant_category",
+    "linked": 46388,
+    "linked_fraud": 699,
+    "delta": 8.799035757789397e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "velocity_score+card_type",
+    "linked": 9253,
+    "linked_fraud": 126,
+    "delta": 2.0993885307962756e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "velocity_score+auth_method",
+    "linked": 7715,
+    "linked_fraud": 34,
+    "delta": 2.69539610675551e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "velocity_score+channel",
+    "linked": 9038,
+    "linked_fraud": 106,
+    "delta": 7.854994557021655e-07,
+    "folds_up": 4
+   },
+   {
+    "key": "velocity_score+device_type",
+    "linked": 23461,
+    "linked_fraud": 578,
+    "delta": 2.4679312752295957e-06,
+    "folds_up": 4
+   },
+   {
+    "key": "velocity_score+is_foreign_transaction",
+    "linked": 2145,
+    "linked_fraud": 41,
+    "delta": -1.7401681207118713e-09,
+    "folds_up": 2
+   },
+   {
+    "key": "velocity_score+is_new_merchant",
+    "linked": 1220,
+    "linked_fraud": 0,
+    "delta": -6.500770866058048e-08,
+    "folds_up": 1
+   },
+   {
+    "key": "velocity_score+used_vpn",
+    "linked": 2003,
+    "linked_fraud": 12,
+    "delta": 1.6979068873101966e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "velocity_score+ip_country_mismatch",
+    "linked": 1999,
+    "linked_fraud": 4,
+    "delta": 2.3616567368378583e-08,
+    "folds_up": 2
+   },
+   {
+    "key": "velocity_score+billing_shipping_mismatch",
+    "linked": 2490,
+    "linked_fraud": 0,
+    "delta": 8.16511737555814e-07,
+    "folds_up": 4
+   },
+   {
+    "key": "velocity_score+is_ai_generated_scam_attempt",
+    "linked": 1050,
+    "linked_fraud": 9,
+    "delta": 1.4841148054944853e-07,
+    "folds_up": 3
+   },
+   {
+    "key": "merchant_risk_score+txn_count_last_24h",
+    "linked": 35111,
+    "linked_fraud": 600,
+    "delta": 2.494158094390464e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+card_age_months",
+    "linked": 182467,
+    "linked_fraud": 3352,
+    "delta": -1.7552081355010074e-06,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+customer_age",
+    "linked": 229462,
+    "linked_fraud": 4279,
+    "delta": -1.1948740038514316e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "merchant_risk_score+cvv_retry_count",
+    "linked": 3568,
+    "linked_fraud": 60,
+    "delta": 3.827126867639308e-07,
+    "folds_up": 4
+   },
+   {
+    "key": "merchant_risk_score+time_of_day_hour",
+    "linked": 205344,
+    "linked_fraud": 2684,
+    "delta": 1.4915726653796924e-08,
+    "folds_up": 1
+   },
+   {
+    "key": "merchant_risk_score+day_of_week",
+    "linked": 30044,
+    "linked_fraud": 429,
+    "delta": -6.869313617929862e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+prior_disputes",
+    "linked": 3959,
+    "linked_fraud": 3,
+    "delta": 9.309899395848475e-08,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+merchant_category",
+    "linked": 46161,
+    "linked_fraud": 648,
+    "delta": -2.6679884588265423e-06,
+    "folds_up": 0
+   },
+   {
+    "key": "merchant_risk_score+card_type",
+    "linked": 15022,
+    "linked_fraud": 344,
+    "delta": -3.489658551014685e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "merchant_risk_score+auth_method",
+    "linked": 13671,
+    "linked_fraud": 427,
+    "delta": -1.5125789817327373e-06,
+    "folds_up": 1
+   },
+   {
+    "key": "merchant_risk_score+channel",
+    "linked": 16746,
+    "linked_fraud": 361,
+    "delta": -6.621339662116199e-07,
+    "folds_up": 1
+   },
+   {
+    "key": "merchant_risk_score+device_type",
+    "linked": 37438,
+    "linked_fraud": 703,
+    "delta": 1.9814299903053723e-06,
+    "folds_up": 3
+   },
+   {
+    "key": "merchant_risk_score+is_foreign_transaction",
+    "linked": 2599,
+    "linked_fraud": 158,
+    "delta": 3.890518708304924e-07,
+    "folds_up": 4
+   },
+   {
+    "key": "merchant_risk_score+is_new_merchant",
+    "linked": 2107,
+    "linked_fraud": 38,
+    "delta": 1.5736091640849992e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+used_vpn",
+    "linked": 2796,
+    "linked_fraud": 23,
+    "delta": -2.702232481111011e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+ip_country_mismatch",
+    "linked": 2552,
+    "linked_fraud": 7,
+    "delta": 1.4803858738865472e-07,
+    "folds_up": 5
+   },
+   {
+    "key": "merchant_risk_score+billing_shipping_mismatch",
+    "linked": 2989,
+    "linked_fraud": 26,
+    "delta": 2.824044249560842e-07,
+    "folds_up": 2
+   },
+   {
+    "key": "merchant_risk_score+is_ai_generated_scam_attempt",
+    "linked": 962,
+    "linked_fraud": 4,
+    "delta": -5.1832150127495424e-08,
+    "folds_up": 1
+   }
+  ]
+ },
+ "minutes": 5.8803341627120975
+}
