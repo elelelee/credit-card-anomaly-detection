@@ -29,3 +29,6 @@ done 428-stack-swap-mlpfe-split 10:26
 done 425 mlpplr-fe 10:58
 done 426 mlpplr-fe 11:45
 start 425 resnet-fe 11:45
+done 425 resnet-fe 12:41
+paused 426 resnet-fe 12:47 (user request, processes suspended)
+stopped 426 resnet-fe 12:47 — user decision, not resumed; realmlp-fe not run

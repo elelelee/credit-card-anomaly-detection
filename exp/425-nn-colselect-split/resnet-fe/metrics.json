@@ -1,0 +1,101 @@
+{
+ "0": {
+  "n_start": 122,
+  "n_kept": 122,
+  "removed": [],
+  "rounds": 2,
+  "minutes": 7.9
+ },
+ "1": {
+  "n_start": 122,
+  "n_kept": 122,
+  "removed": [],
+  "rounds": 2,
+  "minutes": 9.0
+ },
+ "2": {
+  "n_start": 122,
+  "n_kept": 122,
+  "removed": [],
+  "rounds": 2,
+  "minutes": 9.1
+ },
+ "3": {
+  "n_start": 122,
+  "n_kept": 107,
+  "removed": [
+   "prior_disputes",
+   "auth_method",
+   "merchant_risk_score_cnt",
+   "cvv_boolpat",
+   "gz_hrs_by_q20_vel",
+   "pred_amt",
+   "mahalanobis",
+   "km_dist_4",
+   "km_dist_5",
+   "rk_hrs_plus_vel",
+   "rk_vel_plus_mrisk",
+   "te_card_auth",
+   "te_auth_dev",
+   "te_auth_chan_dev",
+   "te_auth_boolpat"
+  ],
+  "rounds": 3,
+  "minutes": 13.5
+ },
+ "4": {
+  "n_start": 122,
+  "n_kept": 107,
+  "removed": [
+   "account_balance_usd",
+   "time_of_day_hour",
+   "auth_method",
+   "distance_from_home_km_cnt",
+   "gz_amt_by_mcat",
+   "gz_mrisk_by_mcat",
+   "pred_ip_country_mismatch",
+   "pca_3",
+   "iso_score",
+   "te_card_auth",
+   "te_auth_chan",
+   "te_auth_dev",
+   "te_auth_chan_dev",
+   "te_cvv_boolpat",
+   "te_x_bal"
+  ],
+  "rounds": 3,
+  "minutes": 15.6
+ },
+ "full": {
+  "rule": "majority 3/5",
+  "n_kept": 122,
+  "votes": {
+   "account_balance_usd": 4,
+   "time_of_day_hour": 4,
+   "prior_disputes": 4,
+   "auth_method": 3,
+   "distance_from_home_km_cnt": 4,
+   "merchant_risk_score_cnt": 4,
+   "cvv_boolpat": 4,
+   "gz_amt_by_mcat": 4,
+   "gz_mrisk_by_mcat": 4,
+   "gz_hrs_by_q20_vel": 4,
+   "pred_amt": 4,
+   "pred_ip_country_mismatch": 4,
+   "pca_3": 4,
+   "mahalanobis": 4,
+   "km_dist_4": 4,
+   "km_dist_5": 4,
+   "iso_score": 4,
+   "rk_hrs_plus_vel": 4,
+   "rk_vel_plus_mrisk": 4,
+   "te_auth_boolpat": 4,
+   "te_auth_chan": 4,
+   "te_auth_chan_dev": 3,
+   "te_auth_dev": 3,
+   "te_card_auth": 3,
+   "te_cvv_boolpat": 4,
+   "te_x_bal": 4
+  }
+ }
+}

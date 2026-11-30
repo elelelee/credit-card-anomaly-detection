@@ -929,12 +929,12 @@
 - 해석: 같은 모델의 판 비교로는 개선이 아니다. 세 신호: 개선폭 +0.00037은 변동폭(0.00034)과 같은 크기, 일관성 3/5이지만 오른 세 fold 중 두 fold(3·4)는 열이 안 빠진 재실행이고 열을 가장 많이 뺀 fold 2가 −0.00097로 가장 크게 내려갔다, 분산은 seed std가 0.00040 → 0.00148로 네 배다. 오른 몫은 재실행 잡음에서 나온다.
   fold 2는 holdout logloss를 0.00092 낮췄는데 바깥 fold에서는 내려갔다 — 같은 holdout 행으로 4라운드에 걸쳐 50열 중 고르다 보니 holdout에 맞춘 선택이 됐다고 본다. 열 선택이 fold마다 0~24열로 갈리고 과반에서 빠진 열이 없는 것도 `414`와 같다. 어려운 행에서는 원래 판과 0.0006 안이고 잡음 기준선에 크게 못 미쳐 같은 행에서 틀린다. 스택 몫은 `424`: t008보다 −0.000022 (1/5)
 
-## `426-nn-colsel-split` — 신경망 멤버마다 확인용 holdout을 더한 규칙(`425`)으로 바깥 fold마다 고른 열로 다시 학습 (mlp-valcat·mlp-fe·TabM·DCN·DeepFM·DenseLight·MLP-PLR, ResNet·RealMLP는 도는 중) · 진행중(멤버)
+## `426-nn-colsel-split` — 신경망 멤버마다 확인용 holdout을 더한 규칙(`425`)으로 바깥 fold마다 고른 열로 다시 학습 (mlp-valcat·mlp-fe·TabM·DCN·DeepFM·DenseLight·MLP-PLR — ResNet은 열 선택까지, RealMLP는 안 돌림) · 진행중(멤버)
 
 - 파이프라인: `03-nn`
 - 대조: 칸마다 원래 판 — `390-nn-grid-seedavg/{mlp-valcat, mlp-fe, tabm-fe, dcn-fe, deepfm-fe, mlpplr-fe}`, `412-denselight-seedavg/fe` (모두 진행중(멤버)). 같은 모델·seed 3개·nested·refit, 입력 열만 다르다. 스택 몫은 `427`·`428`(MLP 자리 바꿔 넣기)·`430`(t008에 DenseLight 더하기)
 - 바꾼 것: 열은 `425-nn-colselect-split/<칸>`이 골랐다. MLP 두 칸은 `413`의 방법(`src/col_select.py` — 열마다 다시 학습 + placebo), 나머지는 지우기 중요도(`src/col_select_ablate.py`). 규칙은 `413`·`422`와 같되 확인용 holdout을 더했다(사용자 결정 2026-11-30): 학습 fold에서 고르는 holdout A(10%, 멈춤·Δ)와 겹치지 않는 B(10%)를 더 떼고, 라운드마다 열을 줄여 다시 학습한 기준 모델을 B의 AUC로 직전 라운드와 비교해 조금이라도 나빠지면 되돌리고 멈춘다. 마지막 라운드(4)에 뺀 열도 기준 모델을 한 번 더 학습해 같은 확인을 거친다. 열 선택 모델은 학습 행 80%, 멤버 학습은 원래 판과 같은 90% + 멈춤용 10%
-- 조건: folds.csv v1 · `es_holdout: 0.1` · `test_refit: true` · 결정적 연산 켬(원래 판들은 끈 채로 돌았다) · 두 줄 동시 실행(lane_mlp.sh · lane_ablate.sh), 01:20 시작 · 02:38 사용자 요청으로 얼렸다가 컴퓨터를 꺼 프로세스가 사라짐 — 03:23에 다시 띄워 끝난 fold는 건너뛰고 끊긴 fold(mlp-valcat 4, TabM 3)는 처음부터(끊긴 기록은 rounds_interrupted.jsonl) · 같은 규칙 없이 돌던 `419`(지우기 중요도)·`420`은 TabM fold 0까지 돌고 이 실험으로 바꿨다(결과 없음) · exp/425-nn-colselect-split/<칸>/config.yaml(rounds.jsonl), exp/426-nn-colsel-split/<칸>/config.yaml
+- 조건: folds.csv v1 · `es_holdout: 0.1` · `test_refit: true` · 결정적 연산 켬(원래 판들은 끈 채로 돌았다) · 두 줄 동시 실행(lane_mlp.sh · lane_ablate.sh), 01:20 시작 · 02:38 사용자 요청으로 얼렸다가 컴퓨터를 꺼 프로세스가 사라짐 — 03:23에 다시 띄워 끝난 fold는 건너뛰고 끊긴 fold(mlp-valcat 4, TabM 3)는 처음부터(끊긴 기록은 rounds_interrupted.jsonl) · 같은 규칙 없이 돌던 `419`(지우기 중요도)·`420`은 TabM fold 0까지 돌고 이 실험으로 바꿨다(결과 없음) · exp/425-nn-colselect-split/<칸>/config.yaml(rounds.jsonl), exp/426-nn-colsel-split/<칸>/config.yaml · ResNet은 열 선택까지 했다(f3·f4 107열, 나머지 fold는 첫 라운드 빼기를 B가 되돌려 122열, test refit 122열). 멤버 학습은 seed 42 fold 0까지 돌다 멈췄고(12:47), RealMLP 칸은 돌리지 않았다 — 앞의 일곱 칸에서 다르게 틀리는 멤버가 나오지 않아 그만두었다(사용자 결정 2026-11-30)
 - 결과 (어려운 행은 `417`과 같은 방법 — 386 멤버 10개가 모두 맞힌 행을 뺀 상위 1P, 스택 386 0.17753, 같은 상관의 '스택 + 잡음' 0.26461 · exp/426-nn-colsel-split/complement/):
 
   | 칸 | 열이 바뀐 fold (남은 열) · test refit 열 | OOF AUC (원래 판 대비) | 열이 바뀐 fold의 차이 | 열이 안 바뀐 fold의 차이 | 어려운 행 1P (원래 판) | 구간 안 AUC (원래 판) |
