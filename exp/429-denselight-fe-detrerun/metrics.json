@@ -1,0 +1,64 @@
+{
+  "exp_id": "429-denselight-fe-detrerun",
+  "oof_auc": 0.9456,
+  "fold_auc": [
+    0.94384,
+    0.94673,
+    0.9513,
+    0.94637,
+    0.94112
+  ],
+  "fold_std": 0.00338,
+  "minutes": 15.9,
+  "iters": [
+    3,
+    3,
+    2,
+    3,
+    2
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94182,
+      "minutes": 5.34
+    },
+    {
+      "seed": 43,
+      "oof_auc": 0.94189,
+      "minutes": 5.29
+    },
+    {
+      "seed": 44,
+      "oof_auc": 0.94288,
+      "minutes": 5.27
+    }
+  ],
+  "seed_avg": 3,
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94329,
+      0.94513,
+      0.94552,
+      0.93761,
+      0.94078
+    ]
+  },
+  "seed_std": 0.00059,
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      3,
+      2,
+      3
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "minutes": 3.33,
+    "test_spearman_vs_ref": 0.97664
+  }
+}

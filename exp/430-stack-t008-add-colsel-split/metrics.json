@@ -1,0 +1,27 @@
+{
+  "exp_id": "430-stack-t008-add-colsel-split",
+  "base": "400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat",
+  "final_stack": "400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat",
+  "added": [],
+  "n_trials": 1,
+  "oof_auc": 0.95199,
+  "fold_auc": [
+    0.95097,
+    0.95245,
+    0.95713,
+    0.95232,
+    0.94751
+  ],
+  "fold_std": 0.00309,
+  "vs_base": 0.0,
+  "vs_base_fold": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "vs_base_up": 0,
+  "max_not_up": 1,
+  "minutes": 11.2
+}
