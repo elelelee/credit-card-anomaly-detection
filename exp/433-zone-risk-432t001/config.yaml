@@ -1,0 +1,10 @@
+# 432의 첫 시도에서 남은 스택(t008 + Takehiro Yasuda의 공개 RealMLP `431/n2060-realmlp`를 메타 7개에)에 403과 같은 사기 0건 구간 후처리.
+# 사용자 요청 2026-11-30 "한번 제출해봐" — t008 대비 +0.000024 (5/5)로 남은 스택을 우리 스택 제출의 형태(346·403과 같은 후처리)로 낸다.
+# 432는 후보 다섯 중 첫째만 돌고 멈춘 판이라 이 스택도 중간 판이다
+exp_id: 433-zone-risk-432t001
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+base: 432-stack-t008-add-next2060/t001-431-public-next2060__n2060-realmlp
+zones:
+- col: merchant_risk_score
+  side: low
