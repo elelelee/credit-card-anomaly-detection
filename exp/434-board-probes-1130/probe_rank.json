@@ -1,0 +1,115 @@
+{
+  "exp_id": "434-board-probes-1130",
+  "base": "402",
+  "n_equations": 105,
+  "eta": 0.75,
+  "forecast_now": 28.4,
+  "n_candidates": 375,
+  "top": [
+    {
+      "name": "209-public-wide/gpjbank-lgb-raw-l4-cnt",
+      "pred": -1131.2,
+      "sd": 32.0,
+      "noise_sd": 2.0,
+      "gain": 4.05
+    },
+    {
+      "name": "209-public-wide/sk-lgbm-exp015",
+      "pred": -1202.4,
+      "sd": 44.0,
+      "noise_sd": 2.1,
+      "gain": 4.05
+    },
+    {
+      "name": "209-public-wide/sk-lgbm-exp016-colsample-0-3",
+      "pred": -1202.4,
+      "sd": 44.0,
+      "noise_sd": 2.1,
+      "gain": 4.05
+    },
+    {
+      "name": "209-public-wide/alex-lightgbm-4-leaves",
+      "pred": -931.2,
+      "sd": 23.2,
+      "noise_sd": 1.9,
+      "gain": 4.04
+    },
+    {
+      "name": "209-public-wide/alex-xgboost-deep",
+      "pred": -987.8,
+      "sd": 27.7,
+      "noise_sd": 2.0,
+      "gain": 4.04
+    },
+    {
+      "name": "318-member-fullfit/165-nested-es__001-lgbm-base",
+      "pred": -1246.8,
+      "sd": 37.2,
+      "noise_sd": 2.1,
+      "gain": 4.04
+    },
+    {
+      "name": "209-public-wide/alex-xgboost",
+      "pred": -989.7,
+      "sd": 30.1,
+      "noise_sd": 2.0,
+      "gain": 4.03
+    },
+    {
+      "name": "209-public-wide/golem-b",
+      "pred": -1307.2,
+      "sd": 65.3,
+      "noise_sd": 2.1,
+      "gain": 4.03
+    },
+    {
+      "name": "209-public-wide/sk-lgb-exp018",
+      "pred": -1209.9,
+      "sd": 40.9,
+      "noise_sd": 2.1,
+      "gain": 4.03
+    },
+    {
+      "name": "209-public-wide/sk-lgbm-exp013",
+      "pred": -1233.0,
+      "sd": 38.8,
+      "noise_sd": 2.1,
+      "gain": 4.03
+    },
+    {
+      "name": "318-member-fullfit/165-nested-es__062-tabm-fe",
+      "pred": -1035.2,
+      "sd": 42.7,
+      "noise_sd": 2.0,
+      "gain": 4.03
+    },
+    {
+      "name": "318-member-fullfit/181-xrfm-fe",
+      "pred": -1889.2,
+      "sd": 156.2,
+      "noise_sd": 2.3,
+      "gain": 4.03
+    },
+    {
+      "name": "209-public-wide/busy-rmlp-dl",
+      "pred": -885.8,
+      "sd": 44.6,
+      "noise_sd": 1.9,
+      "gain": 4.02
+    },
+    {
+      "name": "209-public-wide/subodh-lgb",
+      "pred": -1185.5,
+      "sd": 25.9,
+      "noise_sd": 2.0,
+      "gain": 4.02
+    },
+    {
+      "name": "318-member-fullfit/165-nested-es__023-lgbm-deep",
+      "pred": -1271.0,
+      "sd": 46.0,
+      "noise_sd": 2.1,
+      "gain": 4.02
+    }
+  ]
+}
