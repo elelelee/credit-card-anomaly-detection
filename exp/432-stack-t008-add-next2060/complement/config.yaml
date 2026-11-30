@@ -1,0 +1,19 @@
+# 432 보조 진단: Takehiro Yasuda의 공개 예측 다섯(431)이 채택된 스택 t008의 기존 멤버가 틀리는 행을 맞히는지 (src/complement.py, --hard 포함, 417과 같은 방법·문턱)
+exp_id: 432-stack-t008-add-next2060/complement
+pipeline: 01-gbdt
+n_bins: 1000
+ref_corr: 0.92
+base:
+- 400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat
+members:
+- 431-public-next2060/n2060-realmlp
+- 431-public-next2060/n2060-glmboost-pair-cnt
+- 431-public-next2060/n2060-glmboost-cnt
+- 431-public-next2060/n2060-glmboost-pair
+- 431-public-next2060/n2060-glmboost
+hard:
+  pools:
+    t008: {from: exp/400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat/config.yaml}
+  stacks:
+    t008: 400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat
+  k_mult: [1, 2]

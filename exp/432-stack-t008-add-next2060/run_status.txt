@@ -1,0 +1,2 @@
+start 432 15:28
+stopped 432 15:49 (user decision; trial 1 done, trial 2 at its third meta)

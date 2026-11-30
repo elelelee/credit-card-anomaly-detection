@@ -1,0 +1,39 @@
+{
+  "exp_id": "431-public-next2060/n2060-glmboost-pair-cnt",
+  "source": "next2060__s6e11-next2060-oof/oof.csv · test.csv {'oof_col': 'glmboost_pair_cnt', 'test_col': 'glmboost_pair_cnt_refit3'}",
+  "license": "CC0 (Takehiro Yasuda, s6e11-next2060-oof)",
+  "note": null,
+  "checks": {
+    "logit_q_diff": {
+      "q1": -0.17,
+      "q10": -0.06,
+      "q50": -0.013,
+      "q90": -0.029,
+      "q99": 0.01
+    },
+    "ks": 0.0059
+  },
+  "sha256": {
+    "oof.csv": "dbfbb8119a5c1fde35458709781c31acddfac9dec59590c4ea160cc9cef8e44d",
+    "test.csv": "266bf1ba6591e332f44961e4781724a4fc2038474234199d532bad6d52915c81"
+  },
+  "conversion": {
+    "oof": "prob",
+    "test": "prob"
+  },
+  "oof_auc": 0.95102,
+  "fold_auc": [
+    0.95013,
+    0.95175,
+    0.95594,
+    0.95139,
+    0.94606
+  ],
+  "fold_std": 0.00317,
+  "oof_auc_raw": 0.951016,
+  "oof_auc_clipped": 0.951016,
+  "rows_below_clip": {
+    "oof": 741,
+    "test": 453
+  }
+}

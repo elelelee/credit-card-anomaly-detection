@@ -1,0 +1,723 @@
+exp_id: 432-stack-t008-add-next2060/t002-431-public-next2060__n2060-glmboost-pair-cnt
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members:
+- 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+- 318-member-fullfit/111-svm-rbf-te
+- 317-glm-boost-fullfit/boost
+- 317-glm-boost-fullfit/boost_c
+- 196-public-lm/lm-megayak
+- 196-public-lm/gpt2-masaya
+- 196-public-lm/gpt2-goodpjw-s2026
+- 196-public-lm/lm-goodpjw-s7
+- 365-realmlp-mega4-fixedfit
+- 368-realmlp-valcat-ep4-fixedfit
+- 390-nn-grid-seedavg/mlp-valcat
+- 431-public-next2060/n2060-realmlp
+- 431-public-next2060/n2060-glmboost-pair-cnt
+member_groups:
+  gbdt_raw: []
+  gbdt_fe:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  nn_raw:
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  nn_fe:
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  other_raw: []
+  other_fe:
+  - 318-member-fullfit/111-svm-rbf-te
+metas:
+- name: lr_rawin
+  model:
+    type: lr
+    C: 1.0
+  members:
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 431-public-next2060/n2060-realmlp
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.949902383351357
+  - 0.95163354363278
+  - 0.9566345930523442
+  - 0.951323984436599
+  - 0.9469222622152419
+- name: lr_pool_nr
+  model:
+    type: lr
+    C: 1.0
+    transform: normal_rank
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9504221459803192
+  - 0.9520943713116743
+  - 0.9568216453936781
+  - 0.9520162241370774
+  - 0.9472489388756822
+- name: lr_pool_l1
+  model:
+    type: lr
+    C: 0.01
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 390-nn-grid-seedavg/mlp-valcat
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9509116676766922
+  - 0.9524045690337049
+  - 0.9570964305653071
+  - 0.952213141780467
+  - 0.9475756776797575
+- name: lr_pool_l1a
+  model:
+    type: lr
+    C: 0.003
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9509264050217511
+  - 0.9524331799632565
+  - 0.9570962907421284
+  - 0.952207294064414
+  - 0.9475450641715684
+- name: lr_pool_l1c
+  model:
+    type: lr
+    C: 0.03
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9508705625759997
+  - 0.9523047492664036
+  - 0.9570723763177915
+  - 0.9521899715261594
+  - 0.9475466162088522
+- name: lr_pool
+  model:
+    type: lr
+    C: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 390-nn-grid-seedavg/mlp-valcat
+  - 431-public-next2060/n2060-realmlp
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9506891511738425
+  - 0.9519603756523076
+  - 0.9567893586681168
+  - 0.951979282853255
+  - 0.9475078587772968
+- name: lr_gbdt
+  model:
+    type: lr
+    C: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 431-public-next2060/n2060-realmlp
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9503366858539688
+  - 0.9515326316910937
+  - 0.9561802749192153
+  - 0.9519803936707304
+  - 0.9463929382682654
+- name: lr_nn
+  model:
+    type: lr
+    C: 1.0
+  members:
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9501932042312686
+  - 0.9518503472393678
+  - 0.9567970831219466
+  - 0.9515095127052848
+  - 0.9469736550013825
+- name: lr_other
+  model:
+    type: lr
+    C: 1.0
+  members:
+  - 318-member-fullfit/111-svm-rbf-te
+  - 431-public-next2060/n2060-realmlp
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9499342065047085
+  - 0.9507738610149896
+  - 0.9549162003646513
+  - 0.9504135801839259
+  - 0.9440349430925257
+- name: lr_fein
+  model:
+    type: lr
+    C: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 318-member-fullfit/111-svm-rbf-te
+  - 390-nn-grid-seedavg/mlp-valcat
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9505715352858466
+  - 0.9516271583742842
+  - 0.9561035446194966
+  - 0.9520258486325472
+  - 0.9464386666620763
+- name: xgb_raw
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-realmlp
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9503865910862499
+  - 0.9519944070604216
+  - 0.9568627860336356
+  - 0.9521112712732112
+  - 0.9468721402664368
+- name: resid_raw
+  raw: true
+  model:
+    type: xgb_resid
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.02
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+    lr_start_raw: false
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9506729901409462
+  - 0.9520556154337099
+  - 0.9568342341405374
+  - 0.9519662357970878
+  - 0.9471294335584056
+- name: mlp_pool
+  model:
+    type: mlp
+    seeds: 3
+    params:
+      hidden:
+      - 64
+      - 32
+      dropout: 0.1
+      lr: 0.001
+      weight_decay: 0.0001
+      batch_size: 4096
+      max_epochs: 60
+      patience: 6
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9480220305434817
+  - 0.9501659176017907
+  - 0.9549396285150444
+  - 0.9494769093703318
+  - 0.9452297942984782
+- name: rank_pool
+  model:
+    type: rank_lr
+    params:
+      pairs_per_pos: 50
+      l2: 0.0001
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9503825904612572
+  - 0.951749070203826
+  - 0.9566932566437792
+  - 0.9519144530596375
+  - 0.9468841510774904
+- name: mono_raw
+  raw: true
+  model:
+    type: xgb_resid
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.02
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+      monotone_members: true
+    lr_start_raw: false
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9506418446381374
+  - 0.9520216741338665
+  - 0.9568166909923782
+  - 0.9519662357970878
+  - 0.9472887030341244
+- name: lr_pool_l2s
+  model:
+    type: lr
+    C: 0.01
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9506618648597893
+  - 0.9520765143381584
+  - 0.9569697523189611
+  - 0.9520420960859166
+  - 0.9473972524285514
+- name: lr_pool_l1d
+  model:
+    type: lr
+    C: 0.1
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-realmlp
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9506665307013697
+  - 0.9521451644117372
+  - 0.9569702448072686
+  - 0.9521068683966716
+  - 0.9474424494942832
+- name: xgb_mem
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 390-nn-grid-seedavg/mlp-valcat
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9501689533564583
+  - 0.951891055981062
+  - 0.956880821670102
+  - 0.952250984146997
+  - 0.9469800216167876
+- name: xgb_d1
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 1
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 390-nn-grid-seedavg/mlp-valcat
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9501400910386203
+  - 0.9519392623523183
+  - 0.956868380514376
+  - 0.9521405595683841
+  - 0.946722330605555
+- name: xgb_raw_reg
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 2
+      learning_rate: 0.02
+      min_child_weight: 200
+      subsample: 0.8
+      colsample_bytree: 0.3
+      reg_lambda: 5.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9506142459209672
+  - 0.9518215964866374
+  - 0.9563233637459726
+  - 0.951907879816646
+  - 0.9467084492710881
+- name: lgbm_raw
+  raw: true
+  model:
+    type: lgbm
+    early_stopping_rounds: 200
+    params:
+      num_leaves: 8
+      learning_rate: 0.03
+      min_child_samples: 200
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 390-nn-grid-seedavg/mlp-valcat
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9507408406786534
+  - 0.9521672611347504
+  - 0.9569514354825466
+  - 0.9519563332088514
+  - 0.9468778403913567
+- name: cat_raw
+  raw: true
+  model:
+    type: cat
+    early_stopping_rounds: 200
+    params:
+      max_depth: 4
+      learning_rate: 0.05
+      reg_lambda: 3.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: lgbm_mem
+  model:
+    type: lgbm
+    early_stopping_rounds: 200
+    params:
+      num_leaves: 8
+      learning_rate: 0.03
+      min_child_samples: 200
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9508610972278233
+  - 0.952186635966551
+  - 0.9569355422478967
+  - 0.9522027839901045
+  - 0.9467814835781155
+- name: cat_mem
+  model:
+    type: cat
+    early_stopping_rounds: 200
+    params:
+      max_depth: 6
+      learning_rate: 0.05
+      reg_lambda: 3.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: xgb_only
+  digit: false
+  te: false
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 2
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 390-nn-grid-seedavg/mlp-valcat
+  - 431-public-next2060/n2060-realmlp
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9509313024457418
+  - 0.9522994499679297
+  - 0.9570850396370126
+  - 0.9522223328240829
+  - 0.9471926926716485
+- name: xgb_raw_d6
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 6
+      learning_rate: 0.02
+      min_child_weight: 200
+      subsample: 0.8
+      colsample_bytree: 0.5
+      reg_lambda: 5.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 431-public-next2060/n2060-glmboost-pair-cnt
+  gate_ref:
+  - 0.9505142334046376
+  - 0.9520755293615439
+  - 0.9563146620834824
+  - 0.9520025820556053
+  - 0.9466902971153061
+method: multi_meta
+C: 1.0
+meta_features:
+- digit
+meta_te:
+  cols:
+  - amount_usd
+  - hours_since_last_txn
+  - distance_from_home_km
+  - account_balance_usd
+  - velocity_score
+  - merchant_risk_score
+  - txn_count_last_24h
+  - cvv_retry_count
+  - prior_disputes
+  - customer_age
+  - card_age_months
+  - time_of_day_hour
+  - day_of_week
+  - merchant_category
+  - card_type
+  - auth_method
+  - channel
+  - device_type
+  smooth: 200
+level3_search:
+- caruana
+level3: caruana
+reuse:
+- 432-stack-t008-add-next2060/t001-431-public-next2060__n2060-realmlp
+gate_max_not_up: 1

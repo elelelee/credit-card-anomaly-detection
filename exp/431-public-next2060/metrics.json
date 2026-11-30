@@ -1,0 +1,200 @@
+{
+  "exp_id": "431-public-next2060",
+  "members": [
+    {
+      "exp_id": "431-public-next2060/n2060-glmboost",
+      "source": "next2060__s6e11-next2060-oof/oof.csv · test.csv {'oof_col': 'glmboost', 'test_col': 'glmboost_refit3'}",
+      "license": "CC0 (Takehiro Yasuda, s6e11-next2060-oof)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": -0.075,
+          "q10": -0.049,
+          "q50": -0.015,
+          "q90": -0.023,
+          "q99": 0.027
+        },
+        "ks": 0.0056
+      },
+      "sha256": {
+        "oof.csv": "dbfbb8119a5c1fde35458709781c31acddfac9dec59590c4ea160cc9cef8e44d",
+        "test.csv": "266bf1ba6591e332f44961e4781724a4fc2038474234199d532bad6d52915c81"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.95073,
+      "fold_auc": [
+        0.95016,
+        0.95136,
+        0.95559,
+        0.95125,
+        0.9455
+      ],
+      "fold_std": 0.00322,
+      "oof_auc_raw": 0.950733,
+      "oof_auc_clipped": 0.950733,
+      "rows_below_clip": {
+        "oof": 1100,
+        "test": 513
+      }
+    },
+    {
+      "exp_id": "431-public-next2060/n2060-glmboost-pair",
+      "source": "next2060__s6e11-next2060-oof/oof.csv · test.csv {'oof_col': 'glmboost_pair', 'test_col': 'glmboost_pair_refit3'}",
+      "license": "CC0 (Takehiro Yasuda, s6e11-next2060-oof)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": -0.099,
+          "q10": -0.045,
+          "q50": -0.014,
+          "q90": -0.025,
+          "q99": 0.026
+        },
+        "ks": 0.005
+      },
+      "sha256": {
+        "oof.csv": "dbfbb8119a5c1fde35458709781c31acddfac9dec59590c4ea160cc9cef8e44d",
+        "test.csv": "266bf1ba6591e332f44961e4781724a4fc2038474234199d532bad6d52915c81"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.95086,
+      "fold_auc": [
+        0.95009,
+        0.95153,
+        0.95593,
+        0.95118,
+        0.94574
+      ],
+      "fold_std": 0.00326,
+      "oof_auc_raw": 0.950864,
+      "oof_auc_clipped": 0.950864,
+      "rows_below_clip": {
+        "oof": 935,
+        "test": 479
+      }
+    },
+    {
+      "exp_id": "431-public-next2060/n2060-glmboost-cnt",
+      "source": "next2060__s6e11-next2060-oof/oof.csv · test.csv {'oof_col': 'glmboost_cnt', 'test_col': 'glmboost_cnt_refit3'}",
+      "license": "CC0 (Takehiro Yasuda, s6e11-next2060-oof)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": -0.072,
+          "q10": -0.051,
+          "q50": -0.016,
+          "q90": -0.029,
+          "q99": 0.013
+        },
+        "ks": 0.0054
+      },
+      "sha256": {
+        "oof.csv": "dbfbb8119a5c1fde35458709781c31acddfac9dec59590c4ea160cc9cef8e44d",
+        "test.csv": "266bf1ba6591e332f44961e4781724a4fc2038474234199d532bad6d52915c81"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.95089,
+      "fold_auc": [
+        0.95017,
+        0.95152,
+        0.95565,
+        0.9516,
+        0.94573
+      ],
+      "fold_std": 0.00319,
+      "oof_auc_raw": 0.950889,
+      "oof_auc_clipped": 0.950889,
+      "rows_below_clip": {
+        "oof": 1174,
+        "test": 540
+      }
+    },
+    {
+      "exp_id": "431-public-next2060/n2060-glmboost-pair-cnt",
+      "source": "next2060__s6e11-next2060-oof/oof.csv · test.csv {'oof_col': 'glmboost_pair_cnt', 'test_col': 'glmboost_pair_cnt_refit3'}",
+      "license": "CC0 (Takehiro Yasuda, s6e11-next2060-oof)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": -0.17,
+          "q10": -0.06,
+          "q50": -0.013,
+          "q90": -0.029,
+          "q99": 0.01
+        },
+        "ks": 0.0059
+      },
+      "sha256": {
+        "oof.csv": "dbfbb8119a5c1fde35458709781c31acddfac9dec59590c4ea160cc9cef8e44d",
+        "test.csv": "266bf1ba6591e332f44961e4781724a4fc2038474234199d532bad6d52915c81"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.95102,
+      "fold_auc": [
+        0.95013,
+        0.95175,
+        0.95594,
+        0.95139,
+        0.94606
+      ],
+      "fold_std": 0.00317,
+      "oof_auc_raw": 0.951016,
+      "oof_auc_clipped": 0.951016,
+      "rows_below_clip": {
+        "oof": 741,
+        "test": 453
+      }
+    },
+    {
+      "exp_id": "431-public-next2060/n2060-realmlp",
+      "source": "next2060__s6e11-next2060-oof/oof.csv · test.csv {'oof_col': 'realmlp', 'test_col': 'realmlp'}",
+      "license": "CC0 (Takehiro Yasuda, s6e11-next2060-oof)",
+      "note": null,
+      "checks": {
+        "logit_q_diff": {
+          "q1": 0.03,
+          "q10": 0.008,
+          "q50": 0.007,
+          "q90": -0.008,
+          "q99": 0.01
+        },
+        "ks": 0.0042
+      },
+      "sha256": {
+        "oof.csv": "dbfbb8119a5c1fde35458709781c31acddfac9dec59590c4ea160cc9cef8e44d",
+        "test.csv": "266bf1ba6591e332f44961e4781724a4fc2038474234199d532bad6d52915c81"
+      },
+      "conversion": {
+        "oof": "prob",
+        "test": "prob"
+      },
+      "oof_auc": 0.95003,
+      "fold_auc": [
+        0.95011,
+        0.95104,
+        0.95496,
+        0.95042,
+        0.94413
+      ],
+      "fold_std": 0.00347,
+      "oof_auc_raw": 0.950033,
+      "oof_auc_clipped": 0.950033,
+      "rows_below_clip": {
+        "oof": 0,
+        "test": 0
+      }
+    }
+  ]
+}
