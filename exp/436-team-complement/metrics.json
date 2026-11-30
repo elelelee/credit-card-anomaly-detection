@@ -1,0 +1,215 @@
+{
+ "400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat": {
+  "own_within_bin_auc": 0.5093
+ },
+ "rows": [
+  {
+   "base": "400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat",
+   "member": "__ref__",
+   "spearman": 0.9129,
+   "within_bin_auc": 0.50701,
+   "within_bin_auc_fold": [
+    0.49924,
+    0.51063,
+    0.51662,
+    0.50879,
+    0.49827
+   ],
+   "base_own_fold": [
+    0.49975,
+    0.501,
+    0.523,
+    0.52192,
+    0.50486
+   ],
+   "missed_fraud_promoted": 0.1856,
+   "band_normal_promoted": 0.1516,
+   "promote_ratio": 1.224,
+   "n_missed_fraud": 2516,
+   "top_auc_member": 0.66615,
+   "top_auc_base": 0.78186
+  },
+  {
+   "base": "400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat",
+   "member": "435-team-repro/e03-raw",
+   "spearman": 0.9561,
+   "within_bin_auc": 0.49343,
+   "within_bin_auc_fold": [
+    0.48389,
+    0.51203,
+    0.47798,
+    0.48915,
+    0.50395
+   ],
+   "base_own_fold": [
+    0.49975,
+    0.501,
+    0.523,
+    0.52192,
+    0.50486
+   ],
+   "missed_fraud_promoted": 0.1077,
+   "band_normal_promoted": 0.0729,
+   "promote_ratio": 1.477,
+   "n_missed_fraud": 2516,
+   "top_auc_member": 0.74456,
+   "top_auc_base": 0.78186
+  },
+  {
+   "base": "400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat",
+   "member": "435-team-repro/e03-llr",
+   "spearman": 0.9632,
+   "within_bin_auc": 0.49454,
+   "within_bin_auc_fold": [
+    0.48723,
+    0.51242,
+    0.47511,
+    0.48586,
+    0.51334
+   ],
+   "base_own_fold": [
+    0.49975,
+    0.501,
+    0.523,
+    0.52192,
+    0.50486
+   ],
+   "missed_fraud_promoted": 0.1049,
+   "band_normal_promoted": 0.0674,
+   "promote_ratio": 1.556,
+   "n_missed_fraud": 2516,
+   "top_auc_member": 0.74756,
+   "top_auc_base": 0.78186
+  },
+  {
+   "base": "400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat",
+   "member": "435-team-repro/e50-targeted",
+   "spearman": 0.9542,
+   "within_bin_auc": 0.49703,
+   "within_bin_auc_fold": [
+    0.48762,
+    0.51657,
+    0.48035,
+    0.49187,
+    0.50684
+   ],
+   "base_own_fold": [
+    0.49975,
+    0.501,
+    0.523,
+    0.52192,
+    0.50486
+   ],
+   "missed_fraud_promoted": 0.1097,
+   "band_normal_promoted": 0.0747,
+   "promote_ratio": 1.469,
+   "n_missed_fraud": 2516,
+   "top_auc_member": 0.74717,
+   "top_auc_base": 0.78186
+  },
+  {
+   "base": "400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat",
+   "member": "435-team-repro/jy-lgbm",
+   "spearman": 0.9566,
+   "within_bin_auc": 0.49611,
+   "within_bin_auc_fold": [
+    0.48646,
+    0.51287,
+    0.48106,
+    0.48759,
+    0.50944
+   ],
+   "base_own_fold": [
+    0.49975,
+    0.501,
+    0.523,
+    0.52192,
+    0.50486
+   ],
+   "missed_fraud_promoted": 0.1121,
+   "band_normal_promoted": 0.0732,
+   "promote_ratio": 1.53,
+   "n_missed_fraud": 2516,
+   "top_auc_member": 0.74567,
+   "top_auc_base": 0.78186
+  },
+  {
+   "base": "400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat",
+   "member": "435-team-repro/jy-xgb",
+   "spearman": 0.9589,
+   "within_bin_auc": 0.49509,
+   "within_bin_auc_fold": [
+    0.48909,
+    0.50814,
+    0.47997,
+    0.48897,
+    0.50777
+   ],
+   "base_own_fold": [
+    0.49975,
+    0.501,
+    0.523,
+    0.52192,
+    0.50486
+   ],
+   "missed_fraud_promoted": 0.1117,
+   "band_normal_promoted": 0.0719,
+   "promote_ratio": 1.554,
+   "n_missed_fraud": 2516,
+   "top_auc_member": 0.74768,
+   "top_auc_base": 0.78186
+  },
+  {
+   "base": "400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat",
+   "member": "435-team-repro/jy-cat",
+   "spearman": 0.9474,
+   "within_bin_auc": 0.48841,
+   "within_bin_auc_fold": [
+    0.47947,
+    0.5037,
+    0.47838,
+    0.47516,
+    0.50425
+   ],
+   "base_own_fold": [
+    0.49975,
+    0.501,
+    0.523,
+    0.52192,
+    0.50486
+   ],
+   "missed_fraud_promoted": 0.1021,
+   "band_normal_promoted": 0.0763,
+   "promote_ratio": 1.339,
+   "n_missed_fraud": 2516,
+   "top_auc_member": 0.74435,
+   "top_auc_base": 0.78186
+  },
+  {
+   "base": "400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat",
+   "member": "165-nested-es/022-lgbm-shallow",
+   "spearman": 0.9571,
+   "within_bin_auc": 0.4945,
+   "within_bin_auc_fold": [
+    0.48807,
+    0.51122,
+    0.47798,
+    0.4932,
+    0.50316
+   ],
+   "base_own_fold": [
+    0.49975,
+    0.501,
+    0.523,
+    0.52192,
+    0.50486
+   ],
+   "missed_fraud_promoted": 0.1053,
+   "band_normal_promoted": 0.0752,
+   "promote_ratio": 1.401,
+   "n_missed_fraud": 2516,
+   "top_auc_member": 0.74635,
+   "top_auc_base": 0.78186
+  }
+ ]
+}

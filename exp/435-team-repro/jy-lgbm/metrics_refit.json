@@ -1,0 +1,51 @@
+{
+  "exp_id": "435-team-repro/jy-lgbm",
+  "full_fit_ref": "435-team-repro/jy-lgbm",
+  "oof_copied_from": "435-team-repro/jy-lgbm",
+  "oof_auc": 0.94689,
+  "mode": "iters",
+  "iters": 918,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 4.87,
+  "test_spearman_vs_ref": 0.99735,
+  "test_logit_quantiles": {
+    "full": [
+      -11.095,
+      -8.825,
+      -6.357,
+      -3.744,
+      -0.587,
+      3.106
+    ],
+    "ref_fold_avg": [
+      -10.571,
+      -8.57,
+      -6.259,
+      -3.726,
+      -0.582,
+      2.806
+    ],
+    "oof": [
+      -10.776,
+      -8.616,
+      -6.27,
+      -3.717,
+      -0.593,
+      2.894
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

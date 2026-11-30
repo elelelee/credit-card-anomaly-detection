@@ -1,0 +1,50 @@
+{
+  "exp_id": "435-team-repro/jy-cat",
+  "oof_auc": 0.94548,
+  "fold_auc": [
+    0.9437,
+    0.94663,
+    0.95089,
+    0.94561,
+    0.94083
+  ],
+  "fold_std": 0.00333,
+  "minutes": 2.96,
+  "iters": [
+    929,
+    709,
+    982,
+    1183,
+    972
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94548,
+      "minutes": 2.96
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94671,
+      0.94852,
+      0.94997,
+      0.94199,
+      0.94085
+    ]
+  },
+  "test_refit": {
+    "mode": "iters",
+    "iters": 1350,
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 2.54,
+    "test_spearman_vs_ref": 0.99915
+  }
+}

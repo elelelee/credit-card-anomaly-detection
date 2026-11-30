@@ -1,0 +1,57 @@
+{
+  "exp_id": "435-team-repro/e03-raw",
+  "oof_auc": 0.94677,
+  "fold_auc": [
+    0.94413,
+    0.94901,
+    0.95138,
+    0.94764,
+    0.94204
+  ],
+  "fold_std": 0.00336,
+  "minutes": 8.2,
+  "iters": [
+    1045,
+    3763,
+    1889,
+    4005,
+    2176
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94677,
+      "minutes": 8.2
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94646,
+      0.95042,
+      0.9516,
+      0.94324,
+      0.94223
+    ]
+  },
+  "n_features": 24,
+  "group_gain_share": {
+    "raw": 1.0
+  },
+  "group_n_features": {
+    "raw": 24
+  },
+  "test_refit": {
+    "mode": "iters",
+    "iters": 3022,
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 14.51,
+    "test_spearman_vs_ref": 0.99832
+  }
+}

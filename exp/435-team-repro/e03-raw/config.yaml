@@ -1,0 +1,14 @@
+exp_id: 435-team-repro/e03-raw
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42) — 팀원 노트북과 같은 분할(행 단위로 확인)
+# 팀원 etc/LightGBM.ipynb·etc/LLR.ipynb의 e03_raw(아주 얕은 LightGBM, 원본 24열). 팀원은 점수 fold로 멈췄고 여기는 학습 fold 안 10% holdout
+es_holdout: 0.1
+test_refit: true
+data: train
+features: raw
+seeds: [42]
+model:
+  type: lgbm
+  early_stopping_rounds: 100
+  early_stopping_metric: auc
+  params: {objective: binary, n_estimators: 6000, learning_rate: 0.03, num_leaves: 3, max_depth: 2, min_child_samples: 50, reg_lambda: 3.0, n_jobs: 8}

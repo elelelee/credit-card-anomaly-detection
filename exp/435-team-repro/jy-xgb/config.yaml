@@ -1,0 +1,15 @@
+exp_id: 435-team-repro/jy-xgb
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42) — 팀원 노트북과 같은 분할
+# 팀원 etc/딥러닝_대회2 (1).ipynb 셀 6의 Shallow XGBoost (입력은 jy-lgbm과 같다). 팀원은 CPU hist, 여기는 GPU hist
+es_holdout: 0.1
+test_refit: true
+data: train
+features: raw
+team_feats: {parts: [jy]}
+seeds: [42]
+model:
+  type: xgb
+  early_stopping_rounds: 50
+  early_stopping_metric: auc
+  params: {n_estimators: 1200, learning_rate: 0.08, max_depth: 2, subsample: 0.8, colsample_bytree: 0.8}

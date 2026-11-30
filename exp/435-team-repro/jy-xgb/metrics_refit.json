@@ -1,0 +1,51 @@
+{
+  "exp_id": "435-team-repro/jy-xgb",
+  "full_fit_ref": "435-team-repro/jy-xgb",
+  "oof_copied_from": "435-team-repro/jy-xgb",
+  "oof_auc": 0.94689,
+  "mode": "iters",
+  "iters": 960,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 0.6,
+  "test_spearman_vs_ref": 0.99863,
+  "test_logit_quantiles": {
+    "full": [
+      -11.106,
+      -8.846,
+      -6.368,
+      -3.726,
+      -0.572,
+      3.02
+    ],
+    "ref_fold_avg": [
+      -10.918,
+      -8.763,
+      -6.333,
+      -3.718,
+      -0.593,
+      3.036
+    ],
+    "oof": [
+      -10.993,
+      -8.79,
+      -6.344,
+      -3.704,
+      -0.603,
+      3.107
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+# 436 진단: 팀원 모델(435, etc/ 노트북을 우리 fold·nested 규칙으로 다시 돌린 판)이 기존 멤버가 틀리는 행을 맞히는지 (src/complement.py --hard).
+# 사용자 질문 2026-11-30 "얘내는 기존 맴버들이 못맞추는거를 얼마나 잘 맞추지". 방법은 417과 같다.
+# 기존 멤버 = 채택된 스택 t008의 11개(404에 든 403의 기반). 비교용으로 우리 쪽 같은 계열(얕은 LightGBM 022의 nested 판)도 후보로 잰다
+exp_id: 436-team-complement
+pipeline: 01-gbdt
+n_bins: 1000
+ref_corr: 0.92
+base:
+- 400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat
+members:
+- 435-team-repro/e03-raw
+- 435-team-repro/e03-llr
+- 435-team-repro/e50-targeted
+- 435-team-repro/jy-lgbm
+- 435-team-repro/jy-xgb
+- 435-team-repro/jy-cat
+- 165-nested-es/022-lgbm-shallow
+# 맞힘: 멤버마다 자기 상위 k행(k = 사기 행 수 × k_mult)을 사기로 볼 때 사기는 그 안, 정상은 밖. 문턱 1P·2P는 417과 같게 돌리기 전에 정했다
+hard:
+  pools:
+    t008: {from: exp/400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat/config.yaml}
+  stacks:
+    t008: 400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat
+  k_mult: [1, 2]

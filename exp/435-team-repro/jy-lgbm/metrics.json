@@ -1,0 +1,59 @@
+{
+  "exp_id": "435-team-repro/jy-lgbm",
+  "oof_auc": 0.94689,
+  "fold_auc": [
+    0.9445,
+    0.94886,
+    0.95173,
+    0.94735,
+    0.94216
+  ],
+  "fold_std": 0.00333,
+  "minutes": 3.27,
+  "iters": [
+    311,
+    889,
+    661,
+    943,
+    514
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94689,
+      "minutes": 3.27
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.9469,
+      0.95044,
+      0.95187,
+      0.94328,
+      0.94252
+    ]
+  },
+  "n_features": 40,
+  "group_gain_share": {
+    "raw": 0.55078,
+    "team": 0.44922
+  },
+  "group_n_features": {
+    "raw": 24,
+    "team": 16
+  },
+  "test_refit": {
+    "mode": "iters",
+    "iters": 918,
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 4.87,
+    "test_spearman_vs_ref": 0.99735
+  }
+}

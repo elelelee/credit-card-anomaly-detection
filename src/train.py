@@ -924,7 +924,8 @@ def full_fit(cfg, exp_dir, X, y, fold, X_te, cat_cols, te, keep, n, y_held=None,
     rdir = ROOT / "exp" / ref
     rcfg = yaml.safe_load((rdir / "config.yaml").read_text(encoding="utf-8"))
     rmet = json.loads((rdir / "metrics.json").read_text(encoding="utf-8"))
-    if rcfg["model"] != cfg["model"] or rcfg.get("features") != cfg.get("features") or rcfg.get("target_enc") != cfg.get("target_enc"):
+    if (rcfg["model"] != cfg["model"] or rcfg.get("features") != cfg.get("features")
+            or rcfg.get("target_enc") != cfg.get("target_enc") or rcfg.get("team_feats") != cfg.get("team_feats")):
         raise ValueError(f"full_fit: 모델·피처·target_enc가 참조 {ref}와 같아야 한다")
     if rcfg.get("pseudo_test_fold") != cfg.get("pseudo_test_fold"):
         raise ValueError("full_fit: pseudo_test_fold가 참조와 같아야 한다")
@@ -1074,6 +1075,12 @@ def main(config_path):
             del both
         elif "class_knn" in cfg:
             raise ValueError("class_knn은 target_enc와 함께 쓴다 (같은 fold 규칙으로 붙는다)")
+        if "team_feats" in cfg:  # 팀원 노트북의 피처(src/team_feats.py). target_enc와 같은 자리(fold마다 붙는 열)에 들어간다
+            if te is not None or held is not None or cfg.get("data", "train") != "train":
+                raise ValueError("team_feats는 data: train에서 target_enc·pseudo_test_fold 없이 쓴다")
+            from team_feats import TeamFeats
+
+            te = TeamFeats(pd.concat([X, X_te], ignore_index=True), y, fold, cfg["team_feats"], cat_cols)
         src = None
         if "source_cols" in cfg:  # 원본 컬럼 묶음만 보는 멤버. 파생 열을 붙이기 전의 원본으로 열마다 출처를 잰다
             from features import RAW24, feature_sources

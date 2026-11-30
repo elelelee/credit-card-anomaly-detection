@@ -1,0 +1,59 @@
+{
+  "exp_id": "435-team-repro/e50-targeted",
+  "oof_auc": 0.94677,
+  "fold_auc": [
+    0.94527,
+    0.94883,
+    0.95091,
+    0.94729,
+    0.94196
+  ],
+  "fold_std": 0.00307,
+  "minutes": 8.77,
+  "iters": [
+    2941,
+    3296,
+    1220,
+    3127,
+    1412
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94677,
+      "minutes": 8.77
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94746,
+      0.94967,
+      0.95134,
+      0.94263,
+      0.94202
+    ]
+  },
+  "n_features": 45,
+  "group_gain_share": {
+    "raw": 0.85784,
+    "team": 0.14216
+  },
+  "group_n_features": {
+    "raw": 24,
+    "team": 21
+  },
+  "test_refit": {
+    "mode": "iters",
+    "iters": 4085,
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 19.86,
+    "test_spearman_vs_ref": 0.99549
+  }
+}

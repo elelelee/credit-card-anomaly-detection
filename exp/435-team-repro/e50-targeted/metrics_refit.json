@@ -1,0 +1,51 @@
+{
+  "exp_id": "435-team-repro/e50-targeted",
+  "full_fit_ref": "435-team-repro/e50-targeted",
+  "oof_copied_from": "435-team-repro/e50-targeted",
+  "oof_auc": 0.94677,
+  "mode": "iters",
+  "iters": 4085,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "minutes": 19.86,
+  "test_spearman_vs_ref": 0.99549,
+  "test_logit_quantiles": {
+    "full": [
+      -11.47,
+      -8.924,
+      -6.354,
+      -3.728,
+      -0.583,
+      2.932
+    ],
+    "ref_fold_avg": [
+      -10.607,
+      -8.559,
+      -6.239,
+      -3.702,
+      -0.633,
+      2.788
+    ],
+    "oof": [
+      -10.792,
+      -8.6,
+      -6.248,
+      -3.694,
+      -0.646,
+      2.866
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "exp_id": "435-team-repro/jy-xgb",
+  "oof_auc": 0.94689,
+  "fold_auc": [
+    0.94535,
+    0.94836,
+    0.95196,
+    0.94688,
+    0.94208
+  ],
+  "fold_std": 0.00327,
+  "minutes": 0.74,
+  "iters": [
+    691,
+    680,
+    884,
+    1167,
+    600
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94689,
+      "minutes": 0.74
+    }
+  ],
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94731,
+      0.94982,
+      0.95162,
+      0.94363,
+      0.94232
+    ]
+  },
+  "n_features": 40,
+  "group_gain_share": {
+    "raw": 0.69011,
+    "team": 0.30989
+  },
+  "group_n_features": {
+    "raw": 24,
+    "team": 16
+  },
+  "test_refit": {
+    "mode": "iters",
+    "iters": 960,
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "minutes": 0.6,
+    "test_spearman_vs_ref": 0.99863
+  }
+}
