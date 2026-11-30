@@ -1,0 +1,595 @@
+{
+  "exp_id": "439-board-437-refit",
+  "oof_auc": null,
+  "note": "public 점수로 만든 파일. OOF가 없다",
+  "base": "437",
+  "base_public": 0.95934,
+  "n_scored": 107,
+  "n_pos_prior": 1005.5,
+  "k": 0.0010115003060935616,
+  "eta": 0.75,
+  "step": {
+    "eta": 0.75,
+    "forecast": 13.2,
+    "prior_only": -3.9,
+    "one_minus_spearman_e4": 3.9,
+    "move_median": 0.0023,
+    "move_p99": 0.0303
+  },
+  "eta_grid": [
+    {
+      "eta": 0.5,
+      "forecast": 10.7,
+      "prior_only": -1.9,
+      "one_minus_spearman_e4": 2.3,
+      "move_median": 0.0016,
+      "move_p99": 0.0241
+    },
+    {
+      "eta": 0.75,
+      "forecast": 13.2,
+      "prior_only": -3.9,
+      "one_minus_spearman_e4": 3.9,
+      "move_median": 0.0023,
+      "move_p99": 0.0303
+    },
+    {
+      "eta": 1.0,
+      "forecast": 15.0,
+      "prior_only": -6.7,
+      "one_minus_spearman_e4": 5.9,
+      "move_median": 0.003,
+      "move_p99": 0.0362
+    },
+    {
+      "eta": 1.5,
+      "forecast": 16.2,
+      "prior_only": -15.8,
+      "one_minus_spearman_e4": 12.2,
+      "move_median": 0.0044,
+      "move_p99": 0.0499
+    }
+  ],
+  "loo": {
+    "rmse_prior": 68.7,
+    "rmse_loo": 2.7,
+    "files": {
+      "402": {
+        "actual": -37.0,
+        "prior": -9.3,
+        "loo": -33.1
+      },
+      "395": {
+        "actual": -56.0,
+        "prior": -21.3,
+        "loo": -55.3
+      },
+      "404": {
+        "actual": -627.0,
+        "prior": -559.3,
+        "loo": -626.1
+      },
+      "433": {
+        "actual": -703.0,
+        "prior": -625.7,
+        "loo": -702.4
+      },
+      "383": {
+        "actual": -79.0,
+        "prior": -40.4,
+        "loo": -79.5
+      },
+      "378": {
+        "actual": -87.0,
+        "prior": -47.2,
+        "loo": -87.1
+      },
+      "areebbb_0p95552": {
+        "actual": -382.0,
+        "prior": -323.4,
+        "loo": -382.1
+      },
+      "hosen_PM8r8b_0p95510": {
+        "actual": -424.0,
+        "prior": -365.7,
+        "loo": -424.7
+      },
+      "maly-forecast_0p95537": {
+        "actual": -397.0,
+        "prior": -338.1,
+        "loo": -396.7
+      },
+      "maly-round2_0p95539": {
+        "actual": -395.0,
+        "prior": -336.4,
+        "loo": -394.9
+      },
+      "maly-round3_0p95540": {
+        "actual": -394.0,
+        "prior": -335.2,
+        "loo": -393.6
+      },
+      "maly-round4_0p95541": {
+        "actual": -393.0,
+        "prior": -334.1,
+        "loo": -392.6
+      },
+      "maly-round5_0p95551": {
+        "actual": -383.0,
+        "prior": -324.5,
+        "loo": -383.2
+      },
+      "maly-round6_0p95557": {
+        "actual": -377.0,
+        "prior": -317.5,
+        "loo": -376.5
+      },
+      "maly-step_l_moved_0p95": {
+        "actual": -407.0,
+        "prior": -348.1,
+        "loo": -406.7
+      },
+      "maly-v42_0p95565": {
+        "actual": -369.0,
+        "prior": -309.6,
+        "loo": -369.1
+      },
+      "maly-v43_0p95567": {
+        "actual": -367.0,
+        "prior": -307.8,
+        "loo": -367.3
+      },
+      "sriram_orthogonal_0p95": {
+        "actual": -366.0,
+        "prior": -306.1,
+        "loo": -365.7
+      },
+      "step-j_0p95508": {
+        "actual": -426.0,
+        "prior": -367.0,
+        "loo": -425.9
+      },
+      "step-k_0p95519": {
+        "actual": -415.0,
+        "prior": -356.4,
+        "loo": -415.5
+      },
+      "step-l_0p95527": {
+        "actual": -407.0,
+        "prior": -348.2,
+        "loo": -407.0
+      },
+      "step-m_0p95531": {
+        "actual": -403.0,
+        "prior": -344.1,
+        "loo": -403.1
+      },
+      "step-n_0p95533": {
+        "actual": -401.0,
+        "prior": -342.2,
+        "loo": -401.1
+      },
+      "step-o_0p95536": {
+        "actual": -398.0,
+        "prior": -339.2,
+        "loo": -397.9
+      },
+      "step-p_0p95539": {
+        "actual": -395.0,
+        "prior": -336.8,
+        "loo": -395.4
+      },
+      "step-q_0p95540": {
+        "actual": -394.0,
+        "prior": -335.8,
+        "loo": -394.5
+      },
+      "step-r_0p95546": {
+        "actual": -388.0,
+        "prior": -329.6,
+        "loo": -388.0
+      },
+      "step-b": {
+        "actual": -488.0,
+        "prior": -428.8,
+        "loo": -488.7
+      },
+      "step-c": {
+        "actual": -484.0,
+        "prior": -423.7,
+        "loo": -483.0
+      },
+      "step-d": {
+        "actual": -452.0,
+        "prior": -393.5,
+        "loo": -452.4
+      },
+      "step-e": {
+        "actual": -447.0,
+        "prior": -388.2,
+        "loo": -447.1
+      },
+      "step-f": {
+        "actual": -445.0,
+        "prior": -385.8,
+        "loo": -444.4
+      },
+      "step-g": {
+        "actual": -436.0,
+        "prior": -377.9,
+        "loo": -436.9
+      },
+      "step-h": {
+        "actual": -430.0,
+        "prior": -371.3,
+        "loo": -430.1
+      },
+      "step-s": {
+        "actual": -386.0,
+        "prior": -327.8,
+        "loo": -386.6
+      },
+      "step-t": {
+        "actual": -381.0,
+        "prior": -321.6,
+        "loo": -380.2
+      },
+      "step-u": {
+        "actual": -379.0,
+        "prior": -319.4,
+        "loo": -378.2
+      },
+      "step-v": {
+        "actual": -376.0,
+        "prior": -317.0,
+        "loo": -376.2
+      },
+      "step-w": {
+        "actual": -375.0,
+        "prior": -316.1,
+        "loo": -375.5
+      },
+      "step-x": {
+        "actual": -374.0,
+        "prior": -315.2,
+        "loo": -374.5
+      },
+      "step-z": {
+        "actual": -372.0,
+        "prior": -312.6,
+        "loo": -372.0
+      },
+      "step-aa": {
+        "actual": -367.0,
+        "prior": -306.6,
+        "loo": -366.0
+      },
+      "step-ab": {
+        "actual": -365.0,
+        "prior": -305.5,
+        "loo": -365.2
+      },
+      "step-ad": {
+        "actual": -352.0,
+        "prior": -292.8,
+        "loo": -352.2
+      },
+      "ladder": {
+        "actual": -502.0,
+        "prior": -442.7,
+        "loo": -504.5
+      },
+      "ladder-cv": {
+        "actual": -555.0,
+        "prior": -492.2,
+        "loo": -552.9
+      },
+      "377": {
+        "actual": -114.0,
+        "prior": -71.5,
+        "loo": -114.3
+      },
+      "376": {
+        "actual": -157.0,
+        "prior": -110.8,
+        "loo": -157.3
+      },
+      "369": {
+        "actual": -208.0,
+        "prior": -157.2,
+        "loo": -205.8
+      },
+      "AG": {
+        "actual": -247.0,
+        "prior": -195.1,
+        "loo": -248.6
+      },
+      "AE": {
+        "actual": -337.0,
+        "prior": -279.5,
+        "loo": -336.4
+      },
+      "AC": {
+        "actual": -364.0,
+        "prior": -304.4,
+        "loo": -364.2
+      },
+      "I": {
+        "actual": -430.0,
+        "prior": -370.5,
+        "loo": -429.5
+      },
+      "yash-wide-x2": {
+        "actual": -628.0,
+        "prior": -562.1,
+        "loo": -628.6
+      },
+      "372": {
+        "actual": -628.0,
+        "prior": -561.7,
+        "loo": -628.4
+      },
+      "364": {
+        "actual": -699.0,
+        "prior": -628.8,
+        "loo": -698.5
+      },
+      "362": {
+        "actual": -739.0,
+        "prior": -667.7,
+        "loo": -738.8
+      },
+      "346": {
+        "actual": -699.0,
+        "prior": -629.8,
+        "loo": -699.8
+      },
+      "332": {
+        "actual": -721.0,
+        "prior": -651.3,
+        "loo": -722.1
+      },
+      "331": {
+        "actual": -616.0,
+        "prior": -550.5,
+        "loo": -615.5
+      },
+      "326": {
+        "actual": -610.0,
+        "prior": -545.2,
+        "loo": -610.8
+      },
+      "323": {
+        "actual": -742.0,
+        "prior": -669.9,
+        "loo": -743.3
+      },
+      "321": {
+        "actual": -744.0,
+        "prior": -672.5,
+        "loo": -743.2
+      },
+      "275": {
+        "actual": -762.0,
+        "prior": -689.0,
+        "loo": -760.3
+      },
+      "269": {
+        "actual": -794.0,
+        "prior": -720.9,
+        "loo": -797.1
+      },
+      "235": {
+        "actual": -837.0,
+        "prior": -763.4,
+        "loo": -836.7
+      },
+      "224": {
+        "actual": -934.0,
+        "prior": -856.9,
+        "loo": -934.1
+      },
+      "221": {
+        "actual": -835.0,
+        "prior": -761.9,
+        "loo": -835.5
+      },
+      "211": {
+        "actual": -697.0,
+        "prior": -627.1,
+        "loo": -697.1
+      },
+      "208": {
+        "actual": -779.0,
+        "prior": -707.5,
+        "loo": -779.9
+      },
+      "206": {
+        "actual": -902.0,
+        "prior": -825.5,
+        "loo": -897.0
+      },
+      "200": {
+        "actual": -778.0,
+        "prior": -705.9,
+        "loo": -777.1
+      },
+      "197": {
+        "actual": -800.0,
+        "prior": -727.5,
+        "loo": -801.0
+      },
+      "193": {
+        "actual": -833.0,
+        "prior": -762.4,
+        "loo": -837.1
+      },
+      "189": {
+        "actual": -911.0,
+        "prior": -835.1,
+        "loo": -909.2
+      },
+      "187": {
+        "actual": -902.0,
+        "prior": -827.7,
+        "loo": -902.4
+      },
+      "167": {
+        "actual": -905.0,
+        "prior": -830.1,
+        "loo": -904.6
+      },
+      "140": {
+        "actual": -911.0,
+        "prior": -835.7,
+        "loo": -909.1
+      },
+      "132": {
+        "actual": -893.0,
+        "prior": -819.3,
+        "loo": -894.6
+      },
+      "122": {
+        "actual": -887.0,
+        "prior": -813.4,
+        "loo": -886.2
+      },
+      "080": {
+        "actual": -1027.0,
+        "prior": -950.1,
+        "loo": -1029.7
+      },
+      "069": {
+        "actual": -904.0,
+        "prior": -830.0,
+        "loo": -905.0
+      },
+      "067": {
+        "actual": -911.0,
+        "prior": -836.1,
+        "loo": -909.9
+      },
+      "063": {
+        "actual": -923.0,
+        "prior": -847.8,
+        "loo": -922.6
+      },
+      "043": {
+        "actual": -911.0,
+        "prior": -837.4,
+        "loo": -911.7
+      },
+      "042": {
+        "actual": -946.0,
+        "prior": -872.5,
+        "loo": -946.2
+      },
+      "039": {
+        "actual": -1049.0,
+        "prior": -970.9,
+        "loo": -1048.2
+      },
+      "033": {
+        "actual": -1150.0,
+        "prior": -1066.3,
+        "loo": -1149.9
+      },
+      "030": {
+        "actual": -1169.0,
+        "prior": -1084.7,
+        "loo": -1169.2
+      },
+      "006": {
+        "actual": -1219.0,
+        "prior": -1133.5,
+        "loo": -1221.9
+      },
+      "p-mathson-lgb-teacher": {
+        "actual": -1229.0,
+        "prior": -1145.3,
+        "loo": -1230.5
+      },
+      "p-224-tabm-glm-numparts": {
+        "actual": -921.0,
+        "prior": -845.5,
+        "loo": -922.4
+      },
+      "p-alex-lightgbm-features": {
+        "actual": -1086.0,
+        "prior": -1004.2,
+        "loo": -1082.7
+      },
+      "p-alex-lightgbm-4-leaves-plus": {
+        "actual": -935.0,
+        "prior": -862.0,
+        "loo": -944.5
+      },
+      "p-alex-lightgbm-from-original": {
+        "actual": -1160.0,
+        "prior": -1077.1,
+        "loo": -1157.2
+      },
+      "p-wgues-encoded-lightgbm": {
+        "actual": -1114.0,
+        "prior": -1020.4,
+        "loo": -1100.3
+      },
+      "p-165-nested-es__110-hgb-fe": {
+        "actual": -1200.0,
+        "prior": -1108.8,
+        "loo": -1190.9
+      },
+      "p-165-nested-es__121-hgb-fe-l2": {
+        "actual": -1046.0,
+        "prior": -964.2,
+        "loo": -1048.9
+      },
+      "p-165-nested-es__083-tabm-fe-note": {
+        "actual": -1274.0,
+        "prior": -1176.6,
+        "loo": -1261.7
+      },
+      "p-165-nested-es__092-xgb-te-glmm": {
+        "actual": -980.0,
+        "prior": -900.1,
+        "loo": -976.9
+      },
+      "p-165-nested-es__090-xgb-fe-fourier": {
+        "actual": -942.0,
+        "prior": -863.9,
+        "loo": -940.1
+      },
+      "p-165-nested-es__091-xgb-fe-emb": {
+        "actual": -996.0,
+        "prior": -911.5,
+        "loo": -990.3
+      },
+      "p-179-xgb-fe-seedavg": {
+        "actual": -956.0,
+        "prior": -880.8,
+        "loo": -960.0
+      },
+      "p-165-nested-es__050-xgb-fe-deep": {
+        "actual": -1128.0,
+        "prior": -1005.4,
+        "loo": -1125.3
+      },
+      "p-sk-lgb-exp019": {
+        "actual": -1279.0,
+        "prior": -1174.3,
+        "loo": -1276.7
+      },
+      "p-165-nested-es__048-xgb-fe-note": {
+        "actual": -1202.0,
+        "prior": -1115.2,
+        "loo": -1202.7
+      },
+      "p-gpjbank-lgb-raw-l4-cnt": {
+        "actual": -1157.0,
+        "prior": -1080.0,
+        "loo": -1157.8
+      }
+    }
+  },
+  "zone_rows": 16730
+}

@@ -1,0 +1,115 @@
+{
+  "exp_id": "440-board-probes-1130b",
+  "base": "439",
+  "n_equations": 108,
+  "eta": 0.75,
+  "forecast_now": 3.4,
+  "n_candidates": 374,
+  "top": [
+    {
+      "name": "318-member-fullfit/181-xrfm-fe",
+      "pred": -1940.0,
+      "sd": 157.2,
+      "noise_sd": 2.3,
+      "gain": 4.28
+    },
+    {
+      "name": "209-public-wide/alex-xgboost-deep",
+      "pred": -1037.7,
+      "sd": 27.8,
+      "noise_sd": 2.0,
+      "gain": 4.27
+    },
+    {
+      "name": "209-public-wide/sk-lgbm-exp015",
+      "pred": -1250.7,
+      "sd": 44.1,
+      "noise_sd": 2.1,
+      "gain": 4.27
+    },
+    {
+      "name": "209-public-wide/sk-lgbm-exp016-colsample-0-3",
+      "pred": -1250.7,
+      "sd": 44.1,
+      "noise_sd": 2.1,
+      "gain": 4.27
+    },
+    {
+      "name": "318-member-fullfit/165-nested-es__023-lgbm-deep",
+      "pred": -1318.7,
+      "sd": 46.2,
+      "noise_sd": 2.1,
+      "gain": 4.27
+    },
+    {
+      "name": "209-public-wide/sk-lgb-exp018",
+      "pred": -1258.3,
+      "sd": 40.8,
+      "noise_sd": 2.1,
+      "gain": 4.26
+    },
+    {
+      "name": "318-member-fullfit/165-nested-es__001-lgbm-base",
+      "pred": -1295.0,
+      "sd": 37.4,
+      "noise_sd": 2.1,
+      "gain": 4.26
+    },
+    {
+      "name": "318-member-fullfit/165-nested-es__062-tabm-fe",
+      "pred": -1084.6,
+      "sd": 42.8,
+      "noise_sd": 2.0,
+      "gain": 4.26
+    },
+    {
+      "name": "318-member-fullfit/198-numparts-members__092-xgb-te-glmm",
+      "pred": -929.7,
+      "sd": 33.1,
+      "noise_sd": 1.9,
+      "gain": 4.26
+    },
+    {
+      "name": "209-public-wide/alex-lightgbm-4-leaves",
+      "pred": -981.5,
+      "sd": 23.1,
+      "noise_sd": 2.0,
+      "gain": 4.25
+    },
+    {
+      "name": "209-public-wide/alex-xgboost",
+      "pred": -1039.1,
+      "sd": 30.0,
+      "noise_sd": 2.0,
+      "gain": 4.25
+    },
+    {
+      "name": "209-public-wide/golem-b",
+      "pred": -1355.3,
+      "sd": 65.5,
+      "noise_sd": 2.1,
+      "gain": 4.25
+    },
+    {
+      "name": "209-public-wide/sk-lgbm-exp013",
+      "pred": -1282.1,
+      "sd": 39.0,
+      "noise_sd": 2.1,
+      "gain": 4.25
+    },
+    {
+      "name": "209-public-wide/alex-lightgbm-4-leaves-b",
+      "pred": -970.5,
+      "sd": 24.4,
+      "noise_sd": 2.0,
+      "gain": 4.24
+    },
+    {
+      "name": "209-public-wide/busy-rmlp-dl",
+      "pred": -935.9,
+      "sd": 44.7,
+      "noise_sd": 1.9,
+      "gain": 4.24
+    }
+  ]
+}
