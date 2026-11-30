@@ -1,0 +1,56 @@
+# 429: 412-denselight-seedavg/fe를 설정 그대로 결정적 연산(train.py 기본, 2026-11-29부터)으로 다시 돌린 대조. 412는 결정적 연산을 켜기 전에 돌아
+# 426 denselight-fe(425로 고른 열) 대 412의 차이에 PLE 학습의 재실행 차이가 섞인다. 426과 같은 조건의 '열 전부' 판으로 열 선택 효과만 떼어 본다
+exp_id: 429-denselight-fe-detrerun
+pipeline: 03-nn
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+es_holdout: 0.1
+test_refit: true
+data: train
+features:
+- raw
+- ratio
+- freq
+- digit
+- digit_all
+- digitx
+- arith
+- cyc
+- flag
+- count
+- grpstat
+- resid
+- unsup
+- rowstat
+- noise
+target_enc:
+  smooth: 30
+feature_keep:
+  from: exp/047-xgb-fe-noorig/importance.csv
+  noise_mult: 1.0
+seeds:
+- 42
+- 43
+- 44
+seed_avg: true
+model:
+  type: nn
+  early_stopping_rounds: 5
+  early_stopping_metric: logloss
+  params:
+    arch: denselight
+    num_embedding: ple
+    n_bins: 32
+    d_num: 16
+    hidden:
+    - 512
+    - 512
+    - 512
+    dropout: 0.1
+    input_dropout: 0.1
+    detach_input: true
+    lr: 0.0003
+    weight_decay: 0.0
+    batch_size: 1024
+    emb_dim_max: 8
+    max_epochs: 20
+    onehot_max_unique: 30

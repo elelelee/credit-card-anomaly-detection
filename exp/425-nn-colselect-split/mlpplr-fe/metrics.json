@@ -1,0 +1,48 @@
+{
+ "0": {
+  "n_start": 122,
+  "n_kept": 107,
+  "removed": [
+   "hours_since_last_txn",
+   "card_age_months",
+   "prior_disputes",
+   "is_foreign_transaction",
+   "is_ai_generated_scam_attempt",
+   "distance_from_home_km_cnt",
+   "merchant_risk_score_cnt",
+   "vel_dg_p0",
+   "mrisk_dg_p0",
+   "gz_amt_by_mcat",
+   "gz_hrs_by_q20_vel",
+   "rk_std",
+   "rk_vel_plus_mrisk",
+   "valcnt_min",
+   "te_q20hrs_q20dist"
+  ],
+  "rounds": 3,
+  "minutes": 16.6
+ },
+ "1": {
+  "n_start": 122,
+  "n_kept": 107,
+  "removed": [
+   "auth_method",
+   "channel",
+   "device_type",
+   "pca_1",
+   "pca_3",
+   "te_age",
+   "te_card_auth",
+   "te_auth_dev",
+   "te_card_auth_chan",
+   "te_card_auth_dev",
+   "te_auth_chan_dev",
+   "te_age_cardage",
+   "te_x_amt",
+   "te_x_vel",
+   "te_q20vel_cvv"
+  ],
+  "rounds": 3,
+  "minutes": 16.2
+ }
+}

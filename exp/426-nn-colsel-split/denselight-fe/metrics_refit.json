@@ -1,0 +1,53 @@
+{
+  "exp_id": "426-nn-colsel-split/denselight-fe",
+  "full_fit_ref": "426-nn-colsel-split/denselight-fe",
+  "oof_copied_from": "426-nn-colsel-split/denselight-fe",
+  "oof_auc": 0.94634,
+  "mode": "holdout",
+  "iters": [
+    3,
+    3,
+    3
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "minutes": 3.42,
+  "test_spearman_vs_ref": 0.96568,
+  "test_logit_quantiles": {
+    "full": [
+      -9.606,
+      -8.52,
+      -6.53,
+      -3.857,
+      -0.697,
+      2.326
+    ],
+    "ref_fold_avg": [
+      -8.501,
+      -7.816,
+      -6.374,
+      -3.757,
+      -0.577,
+      2.408
+    ],
+    "oof": [
+      -9.093,
+      -7.955,
+      -6.41,
+      -3.745,
+      -0.576,
+      2.501
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

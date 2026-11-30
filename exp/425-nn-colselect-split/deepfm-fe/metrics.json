@@ -1,0 +1,74 @@
+{
+ "0": {
+  "n_start": 122,
+  "n_kept": 122,
+  "removed": [],
+  "rounds": 2,
+  "minutes": 7.0
+ },
+ "1": {
+  "n_start": 122,
+  "n_kept": 122,
+  "removed": [],
+  "rounds": 2,
+  "minutes": 5.6
+ },
+ "2": {
+  "n_start": 122,
+  "n_kept": 122,
+  "removed": [],
+  "rounds": 2,
+  "minutes": 5.4
+ },
+ "3": {
+  "n_start": 122,
+  "n_kept": 107,
+  "removed": [
+   "auth_method",
+   "billing_shipping_mismatch",
+   "amount_usd_cnt",
+   "cnt_boolpat",
+   "mahalanobis",
+   "te_card_auth",
+   "te_auth_chan",
+   "te_auth_dev",
+   "te_card_auth_dev",
+   "te_auth_chan_dev",
+   "te_boolpat",
+   "te_auth_boolpat",
+   "te_chan_boolpat",
+   "te_k4_hrs_dist_bal",
+   "te_q50_hrs"
+  ],
+  "rounds": 3,
+  "minutes": 5.9
+ },
+ "4": {
+  "n_start": 122,
+  "n_kept": 122,
+  "removed": [],
+  "rounds": 2,
+  "minutes": 4.0
+ },
+ "full": {
+  "rule": "majority 3/5",
+  "n_kept": 122,
+  "votes": {
+   "auth_method": 4,
+   "billing_shipping_mismatch": 4,
+   "amount_usd_cnt": 4,
+   "cnt_boolpat": 4,
+   "mahalanobis": 4,
+   "te_auth_boolpat": 4,
+   "te_auth_chan": 4,
+   "te_auth_chan_dev": 4,
+   "te_auth_dev": 4,
+   "te_boolpat": 4,
+   "te_card_auth": 4,
+   "te_card_auth_dev": 4,
+   "te_chan_boolpat": 4,
+   "te_k4_hrs_dist_bal": 4,
+   "te_q50_hrs": 4
+  }
+ }
+}

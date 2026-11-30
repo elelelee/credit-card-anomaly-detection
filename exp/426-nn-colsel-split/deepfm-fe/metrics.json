@@ -1,0 +1,64 @@
+{
+  "exp_id": "426-nn-colsel-split/deepfm-fe",
+  "oof_auc": 0.94627,
+  "fold_auc": [
+    0.94521,
+    0.94746,
+    0.95182,
+    0.94553,
+    0.94196
+  ],
+  "fold_std": 0.00324,
+  "minutes": 13.7,
+  "iters": [
+    1,
+    1,
+    1,
+    1,
+    2
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94371,
+      "minutes": 4.71
+    },
+    {
+      "seed": 43,
+      "oof_auc": 0.94465,
+      "minutes": 4.39
+    },
+    {
+      "seed": 44,
+      "oof_auc": 0.94297,
+      "minutes": 4.6
+    }
+  ],
+  "seed_avg": 3,
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94433,
+      0.94736,
+      0.94883,
+      0.94187,
+      0.94013
+    ]
+  },
+  "seed_std": 0.00084,
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      1,
+      1,
+      1
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "minutes": 2.65,
+    "test_spearman_vs_ref": 0.9763
+  }
+}

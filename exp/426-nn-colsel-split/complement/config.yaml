@@ -1,0 +1,26 @@
+# 426 보조 진단: 확인용 holdout을 더한 규칙(425)으로 고른 열의 멤버들이 기존 멤버가 틀리는 행을 맞히는지 (src/complement.py --hard, 417·421·424와 같은 방법·문턱).
+# 칸마다 원래 판을 나란히 둔다
+exp_id: 426-nn-colsel-split/complement
+pipeline: 03-nn
+n_bins: 1000
+ref_corr: 0.92
+base:
+- 386-stack-370pool-metas26
+members:
+- 426-nn-colsel-split/mlp-valcat
+- 390-nn-grid-seedavg/mlp-valcat
+- 426-nn-colsel-split/mlp-fe
+- 390-nn-grid-seedavg/mlp-fe
+- 426-nn-colsel-split/tabm-fe
+- 390-nn-grid-seedavg/tabm-fe
+- 426-nn-colsel-split/deepfm-fe
+- 390-nn-grid-seedavg/deepfm-fe
+- 426-nn-colsel-split/denselight-fe
+- 412-denselight-seedavg/fe
+hard:
+  pools:
+    p386: {from: exp/386-stack-370pool-metas26/config.yaml}
+  stacks:
+    s386: 386-stack-370pool-metas26
+    t008: 400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat
+  k_mult: [1, 2]

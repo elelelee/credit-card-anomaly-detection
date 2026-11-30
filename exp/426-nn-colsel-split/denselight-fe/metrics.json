@@ -1,0 +1,64 @@
+{
+  "exp_id": "426-nn-colsel-split/denselight-fe",
+  "oof_auc": 0.94634,
+  "fold_auc": [
+    0.94402,
+    0.94728,
+    0.9519,
+    0.94731,
+    0.94185
+  ],
+  "fold_std": 0.00341,
+  "minutes": 17.15,
+  "iters": [
+    4,
+    3,
+    2,
+    2,
+    2
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94387,
+      "minutes": 6.74
+    },
+    {
+      "seed": 43,
+      "oof_auc": 0.94258,
+      "minutes": 5.27
+    },
+    {
+      "seed": 44,
+      "oof_auc": 0.9438,
+      "minutes": 5.14
+    }
+  ],
+  "seed_avg": 3,
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94429,
+      0.94537,
+      0.94852,
+      0.93962,
+      0.94258
+    ]
+  },
+  "seed_std": 0.00072,
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      3,
+      3,
+      3
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "minutes": 3.42,
+    "test_spearman_vs_ref": 0.96568
+  }
+}

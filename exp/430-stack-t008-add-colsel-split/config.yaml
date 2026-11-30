@@ -1,0 +1,18 @@
+# 430: 채택된 스택 t008(386 + 390 mlp-valcat)에 426 denselight-fe(확인용 holdout을 더한 규칙 425로 고른 열의 DenseLight)를 넣어 메타를 다시 맞춘다.
+# 규칙은 418과 같다(src/seq_stack.py). 같은 모델의 원래 판(412 fe)은 418에서 t008 대비 −0.000001 (2/5). CatBoost 메타 둘은 418처럼 건너뛴다
+exp_id: 430-stack-t008-add-colsel-split
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+base: 400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat
+max_not_up: 1
+passes: 1
+skip_metas:
+- cat_raw
+- cat_mem
+workers: 1
+keep_rejected: true
+candidates:
+- 426-nn-colsel-split/denselight-fe
+groups:
+  nn_fe:
+  - 426-nn-colsel-split/denselight-fe

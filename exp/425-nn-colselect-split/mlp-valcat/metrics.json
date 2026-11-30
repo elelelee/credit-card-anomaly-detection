@@ -5,5 +5,73 @@
   "removed": [],
   "rounds": 1,
   "minutes": 9.5
+ },
+ "1": {
+  "n_start": 50,
+  "n_kept": 49,
+  "removed": [
+   "vc_int_disp"
+  ],
+  "rounds": 2,
+  "minutes": 23.7
+ },
+ "2": {
+  "n_start": 50,
+  "n_kept": 50,
+  "removed": [],
+  "rounds": 2,
+  "minutes": 20.8
+ },
+ "3": {
+  "n_start": 50,
+  "n_kept": 35,
+  "removed": [
+   "distance_from_home_km",
+   "card_age_months",
+   "account_balance_usd",
+   "merchant_category",
+   "vc_int_amt",
+   "vc_int_hrs",
+   "vc_int_dist",
+   "vc_int_cardage",
+   "vc_int_hour",
+   "vc_int_dow",
+   "vc_dec_vel",
+   "vc_dec_dist",
+   "vn_dec_dist",
+   "vc_q1000_hrs",
+   "vc_x_mcat_card_txn"
+  ],
+  "rounds": 2,
+  "minutes": 18.9
+ },
+ "4": {
+  "n_start": 50,
+  "n_kept": 50,
+  "removed": [],
+  "rounds": 2,
+  "minutes": 19.1
+ },
+ "full": {
+  "rule": "majority 3/5",
+  "n_kept": 50,
+  "votes": {
+   "distance_from_home_km": 4,
+   "card_age_months": 4,
+   "account_balance_usd": 4,
+   "merchant_category": 4,
+   "vc_int_amt": 4,
+   "vc_int_hrs": 4,
+   "vc_int_dist": 4,
+   "vc_int_disp": 4,
+   "vc_int_cardage": 4,
+   "vc_int_hour": 4,
+   "vc_int_dow": 4,
+   "vc_dec_vel": 4,
+   "vc_dec_dist": 4,
+   "vn_dec_dist": 4,
+   "vc_q1000_hrs": 4,
+   "vc_x_mcat_card_txn": 4
+  }
  }
 }

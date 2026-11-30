@@ -1,0 +1,64 @@
+{
+  "exp_id": "426-nn-colsel-split/tabm-fe",
+  "oof_auc": 0.94819,
+  "fold_auc": [
+    0.94698,
+    0.94965,
+    0.95311,
+    0.94819,
+    0.94333
+  ],
+  "fold_std": 0.00321,
+  "minutes": 150.35,
+  "iters": [
+    8,
+    10,
+    10,
+    10,
+    13
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94792,
+      "minutes": 42.18
+    },
+    {
+      "seed": 43,
+      "oof_auc": 0.94715,
+      "minutes": 50.95
+    },
+    {
+      "seed": 44,
+      "oof_auc": 0.94739,
+      "minutes": 57.22
+    }
+  ],
+  "seed_avg": 3,
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94942,
+      0.95162,
+      0.95199,
+      0.94483,
+      0.94512
+    ]
+  },
+  "seed_std": 0.00039,
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      11,
+      4,
+      12
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "minutes": 39.07,
+    "test_spearman_vs_ref": 0.99389
+  }
+}

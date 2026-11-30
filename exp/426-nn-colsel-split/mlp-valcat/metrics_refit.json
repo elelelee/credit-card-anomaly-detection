@@ -1,0 +1,53 @@
+{
+  "exp_id": "426-nn-colsel-split/mlp-valcat",
+  "full_fit_ref": "426-nn-colsel-split/mlp-valcat",
+  "oof_copied_from": "426-nn-colsel-split/mlp-valcat",
+  "oof_auc": 0.9444,
+  "mode": "holdout",
+  "iters": [
+    4,
+    5,
+    4
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "minutes": 4.77,
+  "test_spearman_vs_ref": 0.96832,
+  "test_logit_quantiles": {
+    "full": [
+      -9.34,
+      -8.184,
+      -6.28,
+      -3.685,
+      -0.34,
+      1.807
+    ],
+    "ref_fold_avg": [
+      -8.702,
+      -7.766,
+      -6.109,
+      -3.62,
+      -0.374,
+      1.741
+    ],
+    "oof": [
+      -9.252,
+      -7.935,
+      -6.161,
+      -3.613,
+      -0.366,
+      1.784
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

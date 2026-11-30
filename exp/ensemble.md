@@ -3253,3 +3253,27 @@
   - 어려운 행·구간 안 AUC는 `423` 항목
 - 가설: 열을 고른 mlp-valcat이 원래 판보다 다르게 틀리면, 스택의 MLP 자리에서 원래 판보다 더 보탠다.
 - 해석: 바꿔 넣으면 손해다. 423은 메타 6개에서 몫이 있었지만 모두 3단계가 쓰지 않는 메타였다. 원래 mlp-valcat은 같은 자리에서 lr_pool_l1·lr_fein·xgb_only에 들어가 t008을 만들었다. 423이 어려운 행에서 원래 판과 같은 행에서 틀리는 것(`423` 항목)과 맞는다. `421`(mlp-fe를 고친 414)과 같은 결론이라, MLP의 열 선택은 스택 쪽으로도 이득이 없다
+
+## `427-stack-swap-mlpvalcat-split` — t008의 MLP 자리 바꿔 넣기: 386에 390 mlp-valcat 대신 426 mlp-valcat(확인용 holdout을 더한 규칙으로 고른 열)을 넣어 메타 전부·3단계를 다시 맞춤 · 진행중
+
+- 파이프라인: `01-gbdt`
+- 대조: `400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat` (OOF AUC 0.951989). 시작 스택 `386` (0.951967)
+- 바꾼 것: 후보 `426-nn-colsel-split/mlp-valcat`을 386에 넣는다. 규칙은 `424`와 같다(`src/seq_stack.py`, `keep_rejected: true`)
+- 조건: folds.csv v1 · CatBoost 메타 둘은 건너뜀(메타 21개) · 12분 · lane_mlp.sh 끝에서 돌았다 · exp/427-stack-swap-mlpvalcat-split/config.yaml, trials.jsonl
+- 결과: 386 + 426 mlp-valcat OOF AUC 0.951972
+  - 386 대비 +0.000006 (3/5) → seq_stack 규칙으로는 남지 않음. 넣은 메타 5개/21개: lr_pool +0.000027 (4) · lr_fein +0.000117 (5) · resid_raw +0.000053 (4) · mono_raw +0.000033 (4) · xgb_mem +0.000084 (4). 3단계 caruana는 lr_pool_l1a 0.735 · xgb_only 0.176 · lr_fein 0.088 (lr_fein에만 426이 든다)
+  - **t008 대비 −0.000017, fold별 [+0.000004, −0.000017, −0.000019, −0.000028, −0.000025] (1/5)**
+- 가설: 고르는 행과 확인하는 행을 나눠 고른 열의 mlp-valcat은 원래 판보다 스택의 MLP 자리에서 더 보탠다.
+- 해석: 바꿔 넣으면 손해다. `424`(같은 칸, 확인용 holdout 없는 규칙 — t008 대비 −0.000022)와 같은 결론이다. 426 mlp-valcat은 3단계가 쓰는 메타 중 lr_fein에만 들어갔고, 원래 판은 lr_pool_l1·lr_fein·xgb_only에 들어가 t008을 만들었다. 어려운 행에서 원래 판과 같은 행에서 틀리는 것(`426` 항목)과 맞는다
+
+## `428-stack-swap-mlpfe-split` — t008의 MLP 자리 바꿔 넣기: 386에 390 mlp-valcat 대신 426 mlp-fe(확인용 holdout을 더한 규칙으로 고른 열)를 넣어 메타 전부·3단계를 다시 맞춤 · 진행중
+
+- 파이프라인: `01-gbdt`
+- 대조: `400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat` (OOF AUC 0.951989). 시작 스택 `386` (0.951967)
+- 바꾼 것: 후보 `426-nn-colsel-split/mlp-fe`를 386에 넣는다. 규칙은 `421`과 같다(`src/seq_stack.py`, `keep_rejected: true`). 스택의 MLP(mlp-valcat)와 입력이 다른 멤버다
+- 조건: folds.csv v1 · CatBoost 메타 둘은 건너뜀(메타 21개) · 23분 · lane_mlp.sh 끝에서 427 다음에 돌았다 · exp/428-stack-swap-mlpfe-split/config.yaml, trials.jsonl
+- 결과: 386 + 426 mlp-fe OOF AUC 0.951962
+  - 386 대비 −0.000005 (1/5) → 남지 않음. 넣은 메타 5개/21개: lr_pool_l1c +0.000009 (4) · lr_fein +0.000088 (5) · lr_pool_l1d +0.000012 (4) · xgb_mem +0.000020 (4) · lgbm_raw +0.000011 (4). 3단계 caruana는 lr_pool_l1a 0.759 · xgb_only 0.172 · lr_fein 0.069
+  - **t008 대비 −0.000027, fold별 [−0.000013, −0.000038, −0.000006, −0.000037, −0.000037] (0/5)**
+- 가설: 고르는 행과 확인하는 행을 나눠 고른 열의 mlp-fe는 스택의 MLP 자리에서 mlp-valcat보다 더 보탠다.
+- 해석: 바꿔 넣으면 손해다. `421`(같은 칸, 확인용 holdout 없는 규칙 — t008 대비 −0.000021, 0/5)과 같은 결론이다. 427과 함께, MLP의 열 선택은 규칙을 고쳐도 스택에서 이득이 없다

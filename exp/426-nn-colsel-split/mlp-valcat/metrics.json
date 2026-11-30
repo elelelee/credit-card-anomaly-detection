@@ -1,0 +1,64 @@
+{
+  "exp_id": "426-nn-colsel-split/mlp-valcat",
+  "oof_auc": 0.9444,
+  "fold_auc": [
+    0.94233,
+    0.94557,
+    0.95107,
+    0.94479,
+    0.93937
+  ],
+  "fold_std": 0.00388,
+  "minutes": 19.27,
+  "iters": [
+    3,
+    5,
+    3,
+    6,
+    6
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.93918,
+      "minutes": 7.13
+    },
+    {
+      "seed": 43,
+      "oof_auc": 0.93929,
+      "minutes": 6.11
+    },
+    {
+      "seed": 44,
+      "oof_auc": 0.93789,
+      "minutes": 6.03
+    }
+  ],
+  "seed_avg": 3,
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94332,
+      0.94239,
+      0.94486,
+      0.93828,
+      0.93403
+    ]
+  },
+  "seed_std": 0.00078,
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      4,
+      5,
+      4
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "minutes": 4.77,
+    "test_spearman_vs_ref": 0.96832
+  }
+}

@@ -1,0 +1,119 @@
+{
+ "0": {
+  "n_start": 122,
+  "n_kept": 122,
+  "removed": [],
+  "rounds": 2,
+  "minutes": 42.8
+ },
+ "1": {
+  "n_start": 122,
+  "n_kept": 122,
+  "removed": [],
+  "rounds": 2,
+  "minutes": 160.4
+ },
+ "2": {
+  "n_start": 122,
+  "n_kept": 113,
+  "removed": [
+   "channel",
+   "hours_since_last_txn_cnt",
+   "valcnt_min",
+   "te_k4_amt_dist",
+   "te_amt_frac2",
+   "te_dist_frac2",
+   "te_x_dist",
+   "te_q20dist_txn",
+   "te_q20hrs_q20dist"
+  ],
+  "rounds": 3,
+  "minutes": 39.6
+ },
+ "3": {
+  "n_start": 122,
+  "n_kept": 103,
+  "removed": [
+   "txn_count_last_24h",
+   "card_age_months",
+   "customer_age",
+   "time_of_day_hour",
+   "velocity_x_merchant_risk",
+   "hours_since_last_txn_cnt",
+   "gz_mrisk_by_mcat",
+   "gratio_mrisk_by_mcat",
+   "pred_ip_country_mismatch",
+   "pca_3",
+   "km_dist_10",
+   "te_amt_dg_p0",
+   "te_vel_dg_m1",
+   "te_auth_chan",
+   "te_auth_boolpat",
+   "te_k4_hrs_dist_bal",
+   "te_q20hrs_txn",
+   "te_q20hrs_q20dist",
+   "te_nb_digits"
+  ],
+  "rounds": 3,
+  "minutes": 41.2
+ },
+ "4": {
+  "n_start": 122,
+  "n_kept": 112,
+  "removed": [
+   "prior_disputes",
+   "is_new_merchant",
+   "mrisk_dg_p0",
+   "cnt_xmrisk_mcat",
+   "gz_hrs_by_q20_vel",
+   "km_dist_4",
+   "rk_hrs_plus_vel",
+   "te_mcat_chan",
+   "te_card_auth_chan",
+   "te_k4_amt_dist"
+  ],
+  "rounds": 3,
+  "minutes": 41.5
+ },
+ "full": {
+  "rule": "majority 3/5",
+  "n_kept": 122,
+  "votes": {
+   "txn_count_last_24h": 4,
+   "card_age_months": 4,
+   "customer_age": 4,
+   "time_of_day_hour": 4,
+   "prior_disputes": 4,
+   "channel": 4,
+   "is_new_merchant": 4,
+   "velocity_x_merchant_risk": 4,
+   "hours_since_last_txn_cnt": 3,
+   "mrisk_dg_p0": 4,
+   "cnt_xmrisk_mcat": 4,
+   "gz_mrisk_by_mcat": 4,
+   "gratio_mrisk_by_mcat": 4,
+   "gz_hrs_by_q20_vel": 4,
+   "pred_ip_country_mismatch": 4,
+   "pca_3": 4,
+   "km_dist_4": 4,
+   "km_dist_10": 4,
+   "rk_hrs_plus_vel": 4,
+   "valcnt_min": 4,
+   "te_amt_dg_p0": 4,
+   "te_vel_dg_m1": 4,
+   "te_mcat_chan": 4,
+   "te_auth_chan": 4,
+   "te_card_auth_chan": 4,
+   "te_auth_boolpat": 4,
+   "te_k4_amt_dist": 3,
+   "te_k4_hrs_dist_bal": 4,
+   "te_amt_frac2": 4,
+   "te_dist_frac2": 4,
+   "te_q20hrs_txn": 4,
+   "te_x_dist": 4,
+   "te_q20dist_txn": 4,
+   "te_q20hrs_q20dist": 3,
+   "te_nb_digits": 4
+  }
+ }
+}

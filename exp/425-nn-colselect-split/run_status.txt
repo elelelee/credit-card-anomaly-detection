@@ -1,3 +1,28 @@
 # 425: 확인용 holdout B를 더한 열 선택 (사용자 결정 2026-11-30 — MLP부터 다시). 두 줄: lane_mlp.sh · lane_ablate.sh
 start 425 mlp-valcat 01:20
 start 425 tabm-fe 01:20
+# 02:38 사용자 요청('잠시 중단')으로 두 줄의 학습 프로세스(35220 mlp-valcat, 27196 tabm-fe)를 얼림(NtSuspendProcess)
+# 03:23 컴퓨터를 꺼서 얼려 둔 프로세스가 사라짐 — 끝난 fold(mlp-valcat 0~3, tabm-fe 0~2)는 열 목록이 남아 건너뛰고, 끊긴 fold(mlp-valcat 4, tabm-fe 3)는 처음부터. 끊긴 fold의 라운드 기록은 rounds_interrupted.jsonl로 옮김
+start 425 mlp-valcat 03:23
+start 425 tabm-fe 03:23
+done 425 mlp-valcat 03:44
+done 425 tabm-fe 04:08
+done 426 mlp-valcat 04:08
+start 425 mlp-fe 04:08
+done 426 tabm-fe 07:18
+start 425 dcn-fe 07:18
+done 425 dcn-fe 07:36
+done 426 dcn-fe 07:52
+start 425 deepfm-fe 07:52
+done 425 deepfm-fe 08:21
+done 426 deepfm-fe 08:38
+start 425 denselight-fe 08:38
+done 425 denselight-fe 09:27
+done 425 mlp-fe 09:34
+done 426 denselight-fe 09:49
+start 425 mlpplr-fe 09:49
+done 426 mlp-fe 09:51
+start 427-stack-swap-mlpvalcat-split 09:51
+done 427-stack-swap-mlpvalcat-split 10:03
+start 428-stack-swap-mlpfe-split 10:03
+done 428-stack-swap-mlpfe-split 10:26
