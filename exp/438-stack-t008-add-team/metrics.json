@@ -1,0 +1,41 @@
+{
+  "exp_id": "438-stack-t008-add-team",
+  "base": "400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat",
+  "final_stack": "438-stack-t008-add-team/t002-435-team-repro__jy-xgb",
+  "added": [
+    {
+      "candidate": "435-team-repro/jy-xgb",
+      "metas": [
+        "lr_rawin",
+        "lr_pool_l1",
+        "lr_pool_l1a",
+        "lr_pool",
+        "lr_gbdt",
+        "lr_other",
+        "xgb_raw",
+        "xgb_mem"
+      ]
+    }
+  ],
+  "n_trials": 6,
+  "oof_auc": 0.95199,
+  "fold_auc": [
+    0.95097,
+    0.95247,
+    0.95713,
+    0.95231,
+    0.94752
+  ],
+  "fold_std": 0.00309,
+  "vs_base": 5e-06,
+  "vs_base_fold": [
+    0.0,
+    2e-05,
+    0.0,
+    -0.0,
+    2e-05
+  ],
+  "vs_base_up": 4,
+  "max_not_up": 1,
+  "minutes": 65.6
+}

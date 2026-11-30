@@ -1,0 +1,560 @@
+exp_id: 438-stack-t008-add-team/t004-435-team-repro__e03-llr
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+members:
+- 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+- 318-member-fullfit/111-svm-rbf-te
+- 317-glm-boost-fullfit/boost
+- 317-glm-boost-fullfit/boost_c
+- 196-public-lm/lm-megayak
+- 196-public-lm/gpt2-masaya
+- 196-public-lm/gpt2-goodpjw-s2026
+- 196-public-lm/lm-goodpjw-s7
+- 365-realmlp-mega4-fixedfit
+- 368-realmlp-valcat-ep4-fixedfit
+- 390-nn-grid-seedavg/mlp-valcat
+- 435-team-repro/jy-xgb
+- 435-team-repro/e03-llr
+member_groups:
+  gbdt_raw: []
+  gbdt_fe:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  nn_raw:
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  nn_fe:
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  other_raw: []
+  other_fe:
+  - 318-member-fullfit/111-svm-rbf-te
+metas:
+- name: lr_rawin
+  model:
+    type: lr
+    C: 1.0
+  members:
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 435-team-repro/jy-xgb
+  - 435-team-repro/e03-llr
+- name: lr_pool_nr
+  model:
+    type: lr
+    C: 1.0
+    transform: normal_rank
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: lr_pool_l1
+  model:
+    type: lr
+    C: 0.01
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 390-nn-grid-seedavg/mlp-valcat
+  - 435-team-repro/jy-xgb
+- name: lr_pool_l1a
+  model:
+    type: lr
+    C: 0.003
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 435-team-repro/jy-xgb
+- name: lr_pool_l1c
+  model:
+    type: lr
+    C: 0.03
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: lr_pool
+  model:
+    type: lr
+    C: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 390-nn-grid-seedavg/mlp-valcat
+  - 435-team-repro/jy-xgb
+  - 435-team-repro/e03-llr
+- name: lr_gbdt
+  model:
+    type: lr
+    C: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 435-team-repro/jy-xgb
+  - 435-team-repro/e03-llr
+- name: lr_nn
+  model:
+    type: lr
+    C: 1.0
+  members:
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: lr_other
+  model:
+    type: lr
+    C: 1.0
+  members:
+  - 318-member-fullfit/111-svm-rbf-te
+  - 435-team-repro/jy-xgb
+  - 435-team-repro/e03-llr
+- name: lr_fein
+  model:
+    type: lr
+    C: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 318-member-fullfit/111-svm-rbf-te
+  - 390-nn-grid-seedavg/mlp-valcat
+- name: xgb_raw
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 435-team-repro/jy-xgb
+- name: resid_raw
+  raw: true
+  model:
+    type: xgb_resid
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.02
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+    lr_start_raw: false
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: mlp_pool
+  model:
+    type: mlp
+    seeds: 3
+    params:
+      hidden:
+      - 64
+      - 32
+      dropout: 0.1
+      lr: 0.001
+      weight_decay: 0.0001
+      batch_size: 4096
+      max_epochs: 60
+      patience: 6
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: rank_pool
+  model:
+    type: rank_lr
+    params:
+      pairs_per_pos: 50
+      l2: 0.0001
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: mono_raw
+  raw: true
+  model:
+    type: xgb_resid
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.02
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+      monotone_members: true
+    lr_start_raw: false
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 435-team-repro/e03-llr
+- name: lr_pool_l2s
+  model:
+    type: lr
+    C: 0.01
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: lr_pool_l1d
+  model:
+    type: lr
+    C: 0.1
+    lr_kwargs:
+      l1_ratio: 1.0
+      solver: liblinear
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: xgb_mem
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 3
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 390-nn-grid-seedavg/mlp-valcat
+  - 435-team-repro/jy-xgb
+- name: xgb_d1
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 1
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 390-nn-grid-seedavg/mlp-valcat
+- name: xgb_raw_reg
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 2
+      learning_rate: 0.02
+      min_child_weight: 200
+      subsample: 0.8
+      colsample_bytree: 0.3
+      reg_lambda: 5.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: lgbm_raw
+  raw: true
+  model:
+    type: lgbm
+    early_stopping_rounds: 200
+    params:
+      num_leaves: 8
+      learning_rate: 0.03
+      min_child_samples: 200
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 390-nn-grid-seedavg/mlp-valcat
+- name: cat_raw
+  raw: true
+  model:
+    type: cat
+    early_stopping_rounds: 200
+    params:
+      max_depth: 4
+      learning_rate: 0.05
+      reg_lambda: 3.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: lgbm_mem
+  model:
+    type: lgbm
+    early_stopping_rounds: 200
+    params:
+      num_leaves: 8
+      learning_rate: 0.03
+      min_child_samples: 200
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: cat_mem
+  model:
+    type: cat
+    early_stopping_rounds: 200
+    params:
+      max_depth: 6
+      learning_rate: 0.05
+      reg_lambda: 3.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+- name: xgb_only
+  digit: false
+  te: false
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 2
+      learning_rate: 0.03
+      min_child_weight: 50
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 1.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+  - 390-nn-grid-seedavg/mlp-valcat
+- name: xgb_raw_d6
+  raw: true
+  model:
+    type: xgb
+    early_stopping_rounds: 200
+    params:
+      max_depth: 6
+      learning_rate: 0.02
+      min_child_weight: 200
+      subsample: 0.8
+      colsample_bytree: 0.5
+      reg_lambda: 5.0
+  members:
+  - 318-member-fullfit/198-numparts-members__179-xgb-fe-seedavg
+  - 318-member-fullfit/111-svm-rbf-te
+  - 317-glm-boost-fullfit/boost
+  - 317-glm-boost-fullfit/boost_c
+  - 196-public-lm/lm-megayak
+  - 196-public-lm/gpt2-masaya
+  - 196-public-lm/gpt2-goodpjw-s2026
+  - 196-public-lm/lm-goodpjw-s7
+  - 365-realmlp-mega4-fixedfit
+  - 368-realmlp-valcat-ep4-fixedfit
+method: multi_meta
+C: 1.0
+meta_features:
+- digit
+meta_te:
+  cols:
+  - amount_usd
+  - hours_since_last_txn
+  - distance_from_home_km
+  - account_balance_usd
+  - velocity_score
+  - merchant_risk_score
+  - txn_count_last_24h
+  - cvv_retry_count
+  - prior_disputes
+  - customer_age
+  - card_age_months
+  - time_of_day_hour
+  - day_of_week
+  - merchant_category
+  - card_type
+  - auth_method
+  - channel
+  - device_type
+  smooth: 200
+level3_search:
+- caruana
+level3: caruana
+reuse:
+- 438-stack-t008-add-team/t002-435-team-repro__jy-xgb

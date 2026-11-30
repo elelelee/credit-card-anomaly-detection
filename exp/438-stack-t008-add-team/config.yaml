@@ -1,0 +1,32 @@
+# 438: 채택된 스택 t008(386 + 390 mlp-valcat)에 팀원 모델 여섯(435, 우리 fold·nested로 다시 돌린 판)을 하나씩 넣어 메타를 다시 맞춘다 (사용자 요청 2026-11-30, "일단 스택 fit해봐").
+# 규칙은 418·430·432와 같다(src/seq_stack.py). 넣는 순서는 436의 문턱 1P 어려운 행 AUC가 높은 순서로, 돌리기 전에 정했다.
+# 436에서 여섯 모두 어려운 행 AUC가 스택 t008보다 낮았다(−0.004~−0.008). 432의 n2060-realmlp도 같은 진단이 낮았는데 스택에는 +0.000024로 남았다.
+# 묶음: e03-raw는 원본 입력이라 gbdt_raw, 나머지는 피처를 더한 판이라 gbdt_fe.
+# CatBoost 메타 둘은 418·430·432처럼 건너뛴다(같은 조건의 비교).
+exp_id: 438-stack-t008-add-team
+pipeline: 01-gbdt
+folds: folds.csv v1 (StratifiedKFold 5, seed 42)
+base: 400-stack-seqadd-fullfit/t008-390-nn-grid-seedavg__mlp-valcat
+max_not_up: 1
+passes: 1
+skip_metas:
+- cat_raw
+- cat_mem
+workers: 1
+keep_rejected: true
+candidates:
+- 435-team-repro/e50-targeted
+- 435-team-repro/jy-xgb
+- 435-team-repro/jy-lgbm
+- 435-team-repro/e03-llr
+- 435-team-repro/jy-cat
+- 435-team-repro/e03-raw
+groups:
+  gbdt_raw:
+  - 435-team-repro/e03-raw
+  gbdt_fe:
+  - 435-team-repro/e50-targeted
+  - 435-team-repro/jy-xgb
+  - 435-team-repro/jy-lgbm
+  - 435-team-repro/e03-llr
+  - 435-team-repro/jy-cat

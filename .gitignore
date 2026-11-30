@@ -245,3 +245,6 @@ __pycache__/
 *.pyc
 .claude/settings.local.json
 catboost_info/
+
+# 팀원 노트북 (참고용, 커밋하지 않음)
+etc/
