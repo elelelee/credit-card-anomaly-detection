@@ -1,0 +1,53 @@
+{
+  "exp_id": "426-nn-colsel-split/mlpplr-fe",
+  "full_fit_ref": "426-nn-colsel-split/mlpplr-fe",
+  "oof_copied_from": "426-nn-colsel-split/mlpplr-fe",
+  "oof_auc": 0.94904,
+  "mode": "holdout",
+  "iters": [
+    7,
+    8,
+    8
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "minutes": 8.85,
+  "test_spearman_vs_ref": 0.99725,
+  "test_logit_quantiles": {
+    "full": [
+      -12.046,
+      -9.626,
+      -6.532,
+      -3.585,
+      -0.536,
+      3.099
+    ],
+    "ref_fold_avg": [
+      -11.747,
+      -9.457,
+      -6.543,
+      -3.642,
+      -0.608,
+      2.584
+    ],
+    "oof": [
+      -11.957,
+      -9.51,
+      -6.563,
+      -3.629,
+      -0.625,
+      2.631
+    ],
+    "q": [
+      0.01,
+      0.1,
+      0.5,
+      0.9,
+      0.99,
+      0.999
+    ]
+  }
+}

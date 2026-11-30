@@ -288,6 +288,58 @@
    "n_missed_fraud": 2518,
    "top_auc_member": 0.74744,
    "top_auc_base": 0.78129
+  },
+  {
+   "base": "386-stack-370pool-metas26",
+   "member": "426-nn-colsel-split/mlpplr-fe",
+   "spearman": 0.9782,
+   "within_bin_auc": 0.48971,
+   "within_bin_auc_fold": [
+    0.47823,
+    0.50027,
+    0.47989,
+    0.49112,
+    0.49649
+   ],
+   "base_own_fold": [
+    0.50353,
+    0.49983,
+    0.5051,
+    0.51115,
+    0.49509
+   ],
+   "missed_fraud_promoted": 0.0902,
+   "band_normal_promoted": 0.0534,
+   "promote_ratio": 1.69,
+   "n_missed_fraud": 2518,
+   "top_auc_member": 0.75401,
+   "top_auc_base": 0.78129
+  },
+  {
+   "base": "386-stack-370pool-metas26",
+   "member": "390-nn-grid-seedavg/mlpplr-fe",
+   "spearman": 0.9784,
+   "within_bin_auc": 0.4896,
+   "within_bin_auc_fold": [
+    0.48096,
+    0.49538,
+    0.48167,
+    0.49349,
+    0.48852
+   ],
+   "base_own_fold": [
+    0.50353,
+    0.49983,
+    0.5051,
+    0.51115,
+    0.49509
+   ],
+   "missed_fraud_promoted": 0.089,
+   "band_normal_promoted": 0.0521,
+   "promote_ratio": 1.707,
+   "n_missed_fraud": 2518,
+   "top_auc_member": 0.75419,
+   "top_auc_base": 0.78129
   }
  ]
 }

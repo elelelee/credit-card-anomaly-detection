@@ -17,6 +17,8 @@ members:
 - 390-nn-grid-seedavg/deepfm-fe
 - 426-nn-colsel-split/denselight-fe
 - 412-denselight-seedavg/fe
+- 426-nn-colsel-split/mlpplr-fe
+- 390-nn-grid-seedavg/mlpplr-fe
 hard:
   pools:
     p386: {from: exp/386-stack-370pool-metas26/config.yaml}

@@ -1,0 +1,64 @@
+{
+  "exp_id": "426-nn-colsel-split/mlpplr-fe",
+  "oof_auc": 0.94904,
+  "fold_auc": [
+    0.94753,
+    0.94972,
+    0.95455,
+    0.9492,
+    0.94454
+  ],
+  "fold_std": 0.00327,
+  "minutes": 37.79,
+  "iters": [
+    9,
+    3,
+    9,
+    10,
+    15
+  ],
+  "seeds": [
+    {
+      "seed": 42,
+      "oof_auc": 0.94836,
+      "minutes": 14.12
+    },
+    {
+      "seed": 43,
+      "oof_auc": 0.94791,
+      "minutes": 11.6
+    },
+    {
+      "seed": 44,
+      "oof_auc": 0.94896,
+      "minutes": 12.07
+    }
+  ],
+  "seed_avg": 3,
+  "es_holdout": {
+    "frac": 0.1,
+    "holdout_auc": [
+      0.94871,
+      0.95048,
+      0.95246,
+      0.94374,
+      0.94382
+    ]
+  },
+  "seed_std": 0.00053,
+  "test_refit": {
+    "mode": "holdout",
+    "iters": [
+      7,
+      8,
+      8
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "minutes": 8.85,
+    "test_spearman_vs_ref": 0.99725
+  }
+}

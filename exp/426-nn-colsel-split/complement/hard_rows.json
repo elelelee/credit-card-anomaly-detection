@@ -575,6 +575,56 @@
    },
    {
     "kind": "cand",
+    "name": "426-nn-colsel-split/mlpplr-fe",
+    "hard_auc": 0.17037,
+    "hard_auc_fold": [
+     0.15782,
+     0.16901,
+     0.18317,
+     0.16883,
+     0.17084
+    ],
+    "hard_fraud_right": 0.1691,
+    "hard_normal_right": 0.4612,
+    "none_fraud_right": 0.0064,
+    "none_normal_right": 0.017,
+    "none_auc": 0.00049,
+    "none_auc_fold": [
+     0.00023,
+     0.00106,
+     0.00059,
+     0.00015,
+     0.00035
+    ],
+    "all_auc": 0.94904
+   },
+   {
+    "kind": "cand",
+    "name": "390-nn-grid-seedavg/mlpplr-fe",
+    "hard_auc": 0.16955,
+    "hard_auc_fold": [
+     0.15721,
+     0.16766,
+     0.18395,
+     0.16935,
+     0.16889
+    ],
+    "hard_fraud_right": 0.169,
+    "hard_normal_right": 0.4603,
+    "none_fraud_right": 0.0058,
+    "none_normal_right": 0.0135,
+    "none_auc": 0.0003,
+    "none_auc_fold": [
+     0.0002,
+     0.00037,
+     0.00036,
+     0.00013,
+     0.00019
+    ],
+    "all_auc": 0.94925
+   },
+   {
+    "kind": "cand",
     "name": "__ref__s386",
     "hard_auc": 0.26461,
     "hard_auc_fold": [
@@ -1198,6 +1248,56 @@
      0.00149
     ],
     "all_auc": 0.9456
+   },
+   {
+    "kind": "cand",
+    "name": "426-nn-colsel-split/mlpplr-fe",
+    "hard_auc": 0.20233,
+    "hard_auc_fold": [
+     0.19535,
+     0.19224,
+     0.22592,
+     0.19518,
+     0.20108
+    ],
+    "hard_fraud_right": 0.22,
+    "hard_normal_right": 0.4278,
+    "none_fraud_right": 0.0042,
+    "none_normal_right": 0.0119,
+    "none_auc": 0.00034,
+    "none_auc_fold": [
+     0.00019,
+     0.00086,
+     0.00015,
+     5e-05,
+     0.00042
+    ],
+    "all_auc": 0.94904
+   },
+   {
+    "kind": "cand",
+    "name": "390-nn-grid-seedavg/mlpplr-fe",
+    "hard_auc": 0.20051,
+    "hard_auc_fold": [
+     0.19475,
+     0.18893,
+     0.22539,
+     0.19632,
+     0.19787
+    ],
+    "hard_fraud_right": 0.2188,
+    "hard_normal_right": 0.4253,
+    "none_fraud_right": 0.0035,
+    "none_normal_right": 0.0106,
+    "none_auc": 0.00025,
+    "none_auc_fold": [
+     0.00022,
+     0.00049,
+     5e-05,
+     4e-05,
+     0.00036
+    ],
+    "all_auc": 0.94925
    },
    {
     "kind": "cand",
